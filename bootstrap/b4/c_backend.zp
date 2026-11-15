@@ -383,4 +383,4 @@ export fn c_backend_generate(bytecode):
     return result["lines"]
 
 export fn c_backend_ownership():
-    return {"complete_language": false, "implemented_opcode_families": ["scalar_constants", "scalar_arithmetic", "scalar_boolean_logic", "scalar_comparison", "scalar_print", "scalar_stack_dup", "numeric_list_handles", "numeric_map_handles", "numeric_struct_handles"], "owner": "zap", "reference_owner": "python_c_backend", "status": "zap_owned_scalar_collection_object_backend_slice", "schema_version": 1}
+    return {"complete_language": false, "implemented_opcode_families": ["scalar_constants", "scalar_arithmetic", "scalar_boolean_logic", "scalar_comparison", "scalar_print", "scalar_stack_dup", "numeric_list_handles", "numeric_map_handles", "numeric_struct_handles"], "owner": "zap", "ownership_slice": "zap_owned_scalar_backend", "reference_owner": "python_c_backend", "status": "zap_owned_scalar_collection_object_backend_slice", "schema_version": 1}
