@@ -735,9 +735,9 @@ impl UserRepository for SqliteRepository {
                 .prepare("SELECT id, name, email FROM users WHERE id = ?1")
                 .map_err(map_sqlite_error)?;
             statement
-                .query_row([user_id], |row| {
+                .query_row([user_id as i64], |row| {
                     Ok(DbUser {
-                        id: row.get(0)?,
+                        id: row.get::<_, i64>(0)? as u64,
                         name: row.get(1)?,
                         email: row.get(2)?,
                     })
@@ -792,9 +792,9 @@ impl UserRepository for SqliteRepository {
                 .prepare("SELECT id, name, email FROM users WHERE id > ?1 ORDER BY id ASC LIMIT ?2")
                 .map_err(map_sqlite_error)?;
             let rows = statement
-                .query_map((after_id.unwrap_or(0), limit as u64), |row| {
+                .query_map((after_id.unwrap_or(0) as i64, limit as i64), |row| {
                     Ok(DbUser {
-                        id: row.get(0)?,
+                        id: row.get::<_, i64>(0)? as u64,
                         name: row.get(1)?,
                         email: row.get(2)?,
                     })
