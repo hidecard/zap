@@ -1,6 +1,6 @@
 ﻿# Zap Remaining TODO
 
-**စစ်ဆေး/Update သည့်နေ့:** 2026-10-20
+**စစ်ဆေး/Update သည့်နေ့:** 2026-11-15
 **Repository:** [hidecard/zap](https://github.com/hidecard/zap)
 **Latest published release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18)
 **Current branch:** `master`
@@ -19,7 +19,7 @@ The supplied AI-native roadmap is now the planning umbrella for this register. T
 | Phase 4 | No production MCP/tool server is claimed | Prototype read-only context/check tools first, then add explicit write/execute permissions |
 | Phase 5–7 | Web, SQLite, package, AI starter, examples, and community foundations exist | Validate representative applications, provider contracts, tutorials, and transparent adoption evidence |
 
-**Current hosted blocker:** CI run [42849365359](https://github.com/hidecard/zap/actions/runs/42849365359) passed the Linux, Windows, macOS C-backend jobs and cross-platform comparison, but failed the Rust-quality `run_zap()` portability smoke because `scripts/bootstrap/verify_b4_source_to_vm_break_payload_10.sh` has a Bash parse failure and the sweep leaked `.zap-c3-gate.7fFkJW`. This is an engineering blocker, not B4 certification evidence.
+**Current hosted status:** CI run `43656799635` passed the Linux, Windows, and macOS C-backend jobs plus cross-platform comparison, but failed only the Rust-quality `Verify Zap-owned C backend structure` step because the ownership declaration lacked the explicit `zap_owned_scalar_backend` marker. Commit `1b3f6c6` adds that marker; run `43657981564` is the hosted confirmation. This is an engineering verification item, not B4 certification evidence.
 
 **Portability remediation prepared (2026-11-14):** `verify_b4_source_to_vm_break_payload_10.sh` was normalized from mixed CRLF/LF to LF, its duplicated `run_case()` definition was removed, and both the break-payload and C3-MRO gates now use strict-mode-safe EXIT cleanup traps. Local `bash -n` parsing passes for all 158 refactored scripts; forced-failure cleanup tests confirm that `.zap-break-gate.*` and `.zap-c3-gate.*` directories are removed. Hosted CI confirmation is required before marking the blocker closed.
 
@@ -300,6 +300,7 @@ Zap သည် established languages များနှင့် feature အရ �
 - [x] Migrate generic list semantics: `in` and `index` now route through the Zap-owned list runtime, and `<`, `<=`, `>`, `>=` compare strings lexicographically while preserving numeric behavior. Map-specific indexing and broader mixed container tagging remain open.
 - [x] Remove list/map handle ambiguity for generic dispatch: map handles now use a separate deterministic tagged range, and generic `in`/`index` dispatches to list membership/indexing or map key lookup. Full pointer/tagged-value unification for all runtime families remains open.
 - [x] Begin option/error migration: bounded tagged option handles now support `option_none`, `option_some`, `option_is_none`, `option_is_some`, `option_unwrap`, and `option_unwrap_or`; bounded error handles support `error_new`, `error_message`, `error_is_error`, and fail-closed `error_unwrap`. Full Result propagation and unified value tagging remain open.
+- [ ] Next backend slice: add explicit Result success/error propagation semantics to the Zap-owned C backend, then replace the separate string/list/map/option/error handle ranges with one pointer/tagged-value representation. Add emitted-C execution and reference-parity fixtures before changing production routing; do not treat the bounded handle implementation as full-language ownership.
 - [x] Begin function-runtime migration with bounded Zap-owned locals: `store` and `load` now emit a deterministic 64-slot local table with update/read semantics and unknown-local failure. Full function definitions, call frames, closures, and return dispatch remain explicitly open for the next slice.
 - [x] Add the first Zap-owned function control path: `function_def` skips bodies during top-level flow, `call` resolves canonical definitions, binds bounded arguments into per-frame locals, and `return_value`/`return_none` dispatch through bounded return labels with a 32-frame limit. Closure capture, methods, constructor returns, and full VM exception unwinding remain open.
 - [x] Add bounded closure capture: closure-bound `function_def` instructions snapshot up to 16 captured values into a 64-entry closure table; closure calls restore captures into the callee frame before executing the body. Method/constructor receiver semantics, mutable capture cells, and exception unwinding remain open.
