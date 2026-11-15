@@ -8,6 +8,8 @@
 # backend. The Zap-owned backend validates and emits exactly this set, so it
 # can never accept an opcode that it is unable to lower to C. Builtins are not
 # opcodes: they are `call` sites whose callee name matches a builtin.
+import "bootstrap/b4/backend/result.zp"
+
 export fn c_backend_opcode_manifest():
     return ["add", "and", "async_new", "await", "call", "const", "divide", "dup", "equal", "error_is_error", "error_message", "error_new", "error_unwrap", "export_value", "function_def", "greater", "greater_equal", "halt", "import_module", "import_symbol", "in", "index", "jump", "jump_if_false", "jump_if_true", "less", "less_equal", "list_append", "list_contains", "list_get", "list_len", "list_reverse", "list_set", "load", "make_list", "make_map", "map_get", "map_has_key", "map_keys", "map_set", "map_set_pair", "map_values", "multiply", "not", "not_equal", "option_is_none", "option_is_some", "option_none", "option_some", "option_unwrap", "option_unwrap_or", "or", "pop", "print", "remainder", "return_none", "return_value", "store", "str_concat", "struct_field_names", "struct_get", "struct_has_field", "struct_new", "struct_set", "subtract"]
 
@@ -383,4 +385,4 @@ export fn c_backend_generate(bytecode):
     return result["lines"]
 
 export fn c_backend_ownership():
-    return {"complete_language": false, "implemented_opcode_families": ["scalar_constants", "scalar_arithmetic", "scalar_boolean_logic", "scalar_comparison", "scalar_print", "scalar_stack_dup", "numeric_list_handles", "numeric_map_handles", "numeric_struct_handles"], "owner": "zap", "ownership_slice": "zap_owned_scalar_backend", "reference_owner": "python_c_backend", "status": "zap_owned_scalar_collection_object_backend_slice", "schema_version": 1}
+    return {"complete_language": false, "implemented_opcode_families": ["scalar_constants", "scalar_arithmetic", "scalar_boolean_logic", "scalar_comparison", "scalar_print", "scalar_stack_dup", "numeric_list_handles", "numeric_map_handles", "numeric_struct_handles"], "owner": "zap", "ownership_slice": "zap_owned_scalar_backend", "reference_owner": "python_c_backend", "result_contract": c_backend_result_contract(), "status": "zap_owned_scalar_collection_object_backend_slice", "schema_version": 1}

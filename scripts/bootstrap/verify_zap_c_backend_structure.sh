@@ -15,10 +15,12 @@ fi
 echo "PASS: Zap C backend module exists"
 
 for required in \
+    'import "bootstrap/b4/backend/result.zp"' \
     'export fn c_backend_validate_bytecode(' \
     'export fn c_backend_emit(' \
     'export fn c_backend_ownership(' \
-    'zap_owned_scalar_backend'; do
+    'zap_owned_scalar_backend' \
+    'result_contract'; do
     if ! grep -Fq "$required" bootstrap/b4/c_backend.zp; then
         echo "FAIL: Zap C backend missing required ownership slice: $required"
         exit 1
@@ -26,6 +28,16 @@ for required in \
 done
 
 echo "PASS: Zap C backend validation and ownership slice present"
+
+if ! grep -Fq 'export fn c_backend_result_contract(' bootstrap/b4/backend/result.zp; then
+    echo "FAIL: Result contract module missing ownership export"
+    exit 1
+fi
+if ! grep -Fq 'zap_owned_result_contract_slice' bootstrap/b4/backend/result.zp; then
+    echo "FAIL: Result contract must retain its explicit bounded status"
+    exit 1
+fi
+echo "PASS: Zap Result contract boundary present"
 
 # Try to compile the Zap C backend module with the current Zap binary
 ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"

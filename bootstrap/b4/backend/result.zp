@@ -1,0 +1,15 @@
+# Zap-owned C backend Result contract boundary.
+#
+# This module intentionally describes the migration boundary without claiming
+# complete Result propagation. The current emitter represents success values as
+# ordinary tagged runtime values and errors through the bounded error table.
+# Future Result lowering must replace this contract with explicit propagation
+# and unified pointer/tagged values before production routing changes.
+export fn c_backend_result_contract():
+    return {"complete_language": false, "constructors": ["error_new", "option_some", "option_none"], "error_representation": "bounded_error_handles", "owner": "zap", "propagation": "fail_closed_unwrap", "reference_owner": "python_c_backend", "status": "zap_owned_result_contract_slice", "value_representation": "separate_bounded_handle_ranges", "schema_version": 1}
+
+export fn c_backend_result_opcode_supported(op):
+    return op == "error_new" or op == "error_message" or op == "error_is_error" or op == "error_unwrap" or op == "option_some" or op == "option_none" or op == "option_is_some" or op == "option_is_none" or op == "option_unwrap" or op == "option_unwrap_or"
+
+export fn c_backend_result_requires_propagation_migration():
+    return true
