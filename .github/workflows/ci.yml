@@ -332,6 +332,9 @@ jobs:
       - name: Verify Zap-owned C backend structure
         run: bash scripts/bootstrap/verify_zap_c_backend_structure.sh
 
+      - name: Verify Zap-owned C backend Result contract
+        run: bash scripts/bootstrap/verify_b4_c_backend_result_contract.sh
+
       - name: Upload B4 full acceptance matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
