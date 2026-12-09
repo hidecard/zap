@@ -172,6 +172,12 @@ export fn c_backend_emit_header():
     lines = append(lines, "static int zap_module_index(long handle) { if (!zap_is_module(handle)) { fprintf(stderr, \"module handle invalid\\n\"); exit(1); } return (int)(handle - 6001); }")
     lines = append(lines, "static long zap_module_new(long value) { if (zap_module_count >= 64) { fprintf(stderr, \"module limit exceeded\\n\"); exit(1); } zap_modules[zap_module_count] = value; zap_module_count += 1; return 6000 + zap_module_count; }")
     lines = append(lines, "static long zap_module_get(long handle) { int index = zap_module_index(handle); return zap_modules[index]; }")
+    lines = append(lines, "static void zap_json_scalar(char *buffer, size_t size, long value) { if (zap_is_string(value)) { strncat(buffer, zap_string_get(value), size - strlen(buffer) - 1); return; } if (zap_is_option(value)) { int option = zap_option_index(value); if (!zap_option_some[option]) { strncat(buffer, \"none\", size - strlen(buffer) - 1); return; } strncat(buffer, \"some(\", size - strlen(buffer) - 1); zap_json_scalar(buffer, size, zap_options[option]); strncat(buffer, \")\", size - strlen(buffer) - 1); return; } if (zap_is_error(value)) { long message = zap_errors[zap_error_index(value)]; strncat(buffer, \"error(\\\"\", size - strlen(buffer) - 1); if (zap_is_string(message)) strncat(buffer, zap_string_get(message), size - strlen(buffer) - 1); strncat(buffer, \"\\\")\", size - strlen(buffer) - 1); return; } if (zap_is_task(value)) { char task[48]; snprintf(task, sizeof(task), \"<task %d>\", (int)(value - 5000)); strncat(buffer, task, size - strlen(buffer) - 1); return; } { char number[32]; snprintf(number, sizeof(number), \"%ld\", value); strncat(buffer, number, size - strlen(buffer) - 1); } }")
+    lines = append(lines, "static long zap_json_value(long value) { char buffer[256]; buffer[0] = 0; if (zap_is_list(value)) { int list = zap_list_index(value); int i; strncat(buffer, \"[\", sizeof(buffer) - strlen(buffer) - 1); for (i = 0; i < zap_list_lengths[list]; ++i) { if (i > 0) strncat(buffer, \", \", sizeof(buffer) - strlen(buffer) - 1); zap_json_scalar(buffer, sizeof(buffer), zap_lists[list][i]); } strncat(buffer, \"]\", sizeof(buffer) - strlen(buffer) - 1); return zap_string_new(buffer); } if (zap_is_map(value)) { int map = zap_map_index(value); int i; strncat(buffer, \"{\", sizeof(buffer) - strlen(buffer) - 1); for (i = 0; i < zap_map_lengths[map]; ++i) { if (i > 0) strncat(buffer, \", \", sizeof(buffer) - strlen(buffer) - 1); zap_json_scalar(buffer, sizeof(buffer), zap_map_keys[map][i]); strncat(buffer, \": \", sizeof(buffer) - strlen(buffer) - 1); zap_json_scalar(buffer, sizeof(buffer), zap_map_values[map][i]); } strncat(buffer, \"}\", sizeof(buffer) - strlen(buffer) - 1); return zap_string_new(buffer); } zap_json_scalar(buffer, sizeof(buffer), value); return zap_string_new(buffer); }")
+    lines = append(lines, "static long zap_read_file(long path) { char buffer[256]; const char *name = zap_is_string(path) ? zap_string_get(path) : \"\"; FILE *fh = fopen(name, \"rb\"); if (fh == NULL) return zap_error_new(zap_string_new(\"read_file_failed\")); size_t len = fread(buffer, 1, sizeof(buffer) - 1, fh); fclose(fh); buffer[len] = 0; return zap_string_new(buffer); }")
+    lines = append(lines, "static long zap_write_file(long path, long content) { const char *name = zap_is_string(path) ? zap_string_get(path) : \"\"; FILE *fh = fopen(name, \"wb\"); if (fh == NULL) return 0; if (zap_is_string(content)) fputs(zap_string_get(content), fh); fclose(fh); return 1; }")
+    lines = append(lines, "static long zap_file_exists(long path) { const char *name = zap_is_string(path) ? zap_string_get(path) : \"\"; FILE *fh = fopen(name, \"rb\"); if (fh == NULL) return 0; fclose(fh); return 1; }")
+    lines = append(lines, "static long zap_diagnostic(long code, long message) { char buffer[256]; const char *code_text = zap_is_string(code) ? zap_string_get(code) : \"ZAP-DIAG-000\"; const char *message_text = zap_is_string(message) ? zap_string_get(message) : \"\"; snprintf(buffer, sizeof(buffer), \"%s %s\", code_text, message_text); return zap_string_new(buffer); }")
     lines = append(lines, "static int g_argc = 0;")
     lines = append(lines, "static long g_argv_list = 0;")
     lines = append(lines, "static void init_argv(int argc, char **argv) {")
@@ -199,14 +205,14 @@ export fn c_backend_find_function_binding(bytecode, binding, index):
     return c_backend_find_function_binding(bytecode, binding, index + 1)
 
 export fn c_backend_builtin_manifest():
-    return ["argc", "argv", "async", "await", "contains", "equal", "error", "error_message", "has_key", "is_error", "is_none", "is_some", "join", "keys", "len_str", "none", "option_is_none", "option_is_some", "option_unwrap_or", "push", "reverse", "some", "str", "int", "unwrap", "values"]
+    return ["argc", "argv", "async", "await", "contains", "diagnostic", "equal", "error", "error_message", "exists", "has_key", "is_error", "is_none", "is_some", "join", "json", "keys", "len_str", "none", "option_is_none", "option_is_some", "option_unwrap_or", "push", "read_file", "reverse", "some", "str", "int", "unwrap", "values", "write_file"]
 
 export fn c_backend_builtin_arity(name):
     if name == "argc" or name == "argv" or name == "none":
         return 0
-    if name == "contains" or name == "equal" or name == "has_key" or name == "join" or name == "option_unwrap_or" or name == "push":
+    if name == "contains" or name == "equal" or name == "has_key" or name == "join" or name == "option_unwrap_or" or name == "push" or name == "write_file" or name == "diagnostic":
         return 2
-    if name == "async" or name == "await" or name == "error" or name == "error_message" or name == "is_error" or name == "is_none" or name == "is_some" or name == "keys" or name == "len_str" or name == "option_is_none" or name == "option_is_some" or name == "reverse" or name == "some" or name == "str" or name == "int" or name == "unwrap" or name == "values":
+    if name == "async" or name == "await" or name == "error" or name == "error_message" or name == "is_error" or name == "is_none" or name == "is_some" or name == "keys" or name == "len_str" or name == "option_is_none" or name == "option_is_some" or name == "reverse" or name == "some" or name == "str" or name == "int" or name == "unwrap" or name == "values" or name == "json" or name == "read_file" or name == "exists":
         return 1
     return 0 - 1
 
@@ -262,6 +268,16 @@ export fn c_backend_emit_builtin_call(name, argc):
         return ["{ long value = zap_pop(); zap_push(zap_task_new(value)); }"]
     if name == "await":
         return ["{ long handle = zap_pop(); zap_push(zap_task_run(handle)); }"]
+    if name == "json":
+        return ["zap_push(zap_json_value(zap_pop()));"]
+    if name == "read_file":
+        return ["zap_push(zap_read_file(zap_pop()));"]
+    if name == "exists":
+        return ["zap_push(zap_file_exists(zap_pop()));"]
+    if name == "write_file":
+        return ["{ long content = zap_pop(); long path = zap_pop(); zap_push(zap_write_file(path, content)); }"]
+    if name == "diagnostic":
+        return ["{ long message = zap_pop(); long code = zap_pop(); zap_push(zap_diagnostic(code, message)); }"]
     return []
 
 export fn c_backend_emit_instruction(instruction):

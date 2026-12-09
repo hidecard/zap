@@ -22,6 +22,15 @@ sys.path.insert(0, str(ROOT / "host" / "zap-bootstrap"))
 import c_backend  # noqa: E402
 
 
+# Scratch file for the file_builtins fixture. The emitted program runs with
+# the repository root as its working directory, so the fixture uses an
+# absolute forward-slash path under the OS temp dir (fopen accepts forward
+# slashes on Windows too). verify_fixture removes any stale copy first, so a
+# leftover file cannot mask a failed write, and removes it again afterwards.
+FILE_BUILTIN_SCRATCH = Path(tempfile.gettempdir()) / "zap-file-builtin-test.txt"
+FILE_BUILTIN_SCRATCH_POSIX = FILE_BUILTIN_SCRATCH.as_posix()
+
+
 # Canonical bytecode programs expressed in the shared opcode contract.
 # Each entry is (name, instructions, expected stdout lines).
 FIXTURES = [
@@ -264,6 +273,48 @@ FIXTURES = [
         ],
         ["4"],
     ),
+    (
+        "file_builtins",
+        [
+            {"op": "const", "value": 42},
+            {"op": "call", "name": "json", "argc": 1},
+            {"op": "print"},
+            {"op": "const", "value": "zap"},
+            {"op": "call", "name": "json", "argc": 1},
+            {"op": "print"},
+            {"op": "const", "value": 1},
+            {"op": "const", "value": 2},
+            {"op": "const", "value": 3},
+            {"op": "make_list", "count": 3},
+            {"op": "call", "name": "json", "argc": 1},
+            {"op": "print"},
+            {"op": "make_map"},
+            {"op": "const", "value": "a"},
+            {"op": "const", "value": 10},
+            {"op": "map_set_pair"},
+            {"op": "call", "name": "json", "argc": 1},
+            {"op": "print"},
+            {"op": "const", "value": "ZAP-DIAG-001"},
+            {"op": "const", "value": "bad input"},
+            {"op": "call", "name": "diagnostic", "argc": 2},
+            {"op": "print"},
+            {"op": "const", "value": FILE_BUILTIN_SCRATCH_POSIX},
+            {"op": "const", "value": "hello zap"},
+            {"op": "call", "name": "write_file", "argc": 2},
+            {"op": "print"},
+            {"op": "const", "value": FILE_BUILTIN_SCRATCH_POSIX},
+            {"op": "call", "name": "exists", "argc": 1},
+            {"op": "print"},
+            {"op": "const", "value": FILE_BUILTIN_SCRATCH_POSIX},
+            {"op": "call", "name": "read_file", "argc": 1},
+            {"op": "print"},
+            {"op": "const", "value": FILE_BUILTIN_SCRATCH_POSIX + "-missing"},
+            {"op": "call", "name": "exists", "argc": 1},
+            {"op": "print"},
+            {"op": "halt"},
+        ],
+        ["42", "zap", "[1, 2, 3]", "{a: 10}", "ZAP-DIAG-001 bad input", "1", "1", "hello zap", "0"],
+    ),
 ]
 
 STATUS_MARKER = "ZAP-C-BACKEND-STATUS:"
@@ -349,6 +400,8 @@ def run_executable(exe_path):
 
 
 def verify_fixture(seed, name, instructions, expected):
+    if name == "file_builtins":
+        FILE_BUILTIN_SCRATCH.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix=f"zap-c-backend-{name}-") as temp:
         work_dir = Path(temp)
         c_source = emit_c(seed, work_dir, instructions)
@@ -367,6 +420,8 @@ def verify_fixture(seed, name, instructions, expected):
         repeat_source = emit_c(seed, work_dir, instructions)
         if repeat_source != c_source:
             raise AssertionError("emitted C differs across fresh Zap processes")
+        if name == "file_builtins":
+            FILE_BUILTIN_SCRATCH.unlink(missing_ok=True)
         return {
             "c_sha256": sha256_bytes(c_source.encode("utf-8")),
             "exe_sha256": sha256_bytes(exe_path.read_bytes()),
