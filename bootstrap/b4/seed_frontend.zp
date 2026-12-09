@@ -1,0 +1,144 @@
+# Zap-owned seed-frontend slice: expression tokenizer.
+#
+# This module owns the first stage of the Python seed compiler's frontend
+# (`host/zap-bootstrap/compile.py` `_tokenize_expr`): Zap expression source
+# text -> token list. It is a corpus-limited candidate slice, not a
+# replacement for the Python seed compiler: the expression parser
+# (`_ExprParser`), the statement parser (`_parse_stmt` / `_parse_block`),
+# and lowering (`_compile_expr` / `_lower`) remain Python-owned until their
+# own slices land behind this same boundary.
+#
+# Contract: for ASCII seed-corpus input, `seed_tokenize_expr(text)` returns
+# exactly the token list `_tokenize_expr(text)` returns, as a list of
+# {"kind": ..., "value": ...} maps. NUMBER values are numbers, produced with
+# `from_json` exactly as `bootstrap/b1/parser.zp` `number()` does; every
+# other value is text. Deliberate bounds, matching the repo's
+# corpus-limited candidate pattern:
+# - Identifiers are ASCII letters, digits, and "_". Python `isalpha` /
+#   `isalnum` accept non-ASCII letters, which this slice drops silently
+#   (the same silent drop Python applies to characters it does not
+#   recognise). Non-ASCII identifiers are out of the slice.
+# - Numbers are digit runs that are valid JSON numbers ("0", or a run with
+#   no leading zero, at most 19 digits, following the
+#   `bootstrap/b1/lexer.zp` bound). Fixtures use small integers only.
+# - Strings have no escape processing, exactly like the Python reference:
+#   the value is the raw text between the quotes. An unterminated string
+#   still yields one STRING token with the text up to end of input.
+# - Characters Python does not recognise (for example "@") are dropped
+#   silently, exactly like the Python reference.
+# - No end token is emitted: the Python reference returns only the tokens
+#   it found, and empty input yields [].
+#
+# This module uses only language builtins (`char_at`, `substring`, `len`,
+# `contains`, `from_json`, `append`) already proven in
+# `bootstrap/b1/lexer.zp`, `bootstrap/b1/parser.zp`, and
+# `bootstrap/b3/lower.zp`. It imports nothing, so the slice is
+# dependency-free and cannot pull the C backend into the frontend.
+
+let SEED_DIGITS = "0123456789"
+
+let SEED_IDENT_START = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+
+let SEED_IDENT_CONTINUE = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789"
+
+export fn seed_is_digit(ch):
+    return contains(SEED_DIGITS, ch)
+
+export fn seed_is_ident_start(ch):
+    return contains(SEED_IDENT_START, ch)
+
+export fn seed_is_ident_continue(ch):
+    return contains(SEED_IDENT_CONTINUE, ch)
+
+export fn seed_tokenize_expr(text):
+    let tokens = []
+    let i = 0
+    let n = len(text)
+    while true:
+        if i >= n:
+            break
+        let ch = char_at(text, i)
+        if ch == " " or ch == "\t" or ch == "\r":
+            i = i + 1
+        else:
+            if ch == "\"":
+                let j = i + 1
+                let value = ""
+                while true:
+                    if j >= n:
+                        break
+                    if char_at(text, j) == "\"":
+                        break
+                    value = value + char_at(text, j)
+                    j = j + 1
+                tokens = append(tokens, {"kind": "STRING", "value": value})
+                i = j + 1
+            else:
+                if ch == "[":
+                    tokens = append(tokens, {"kind": "LBRACKET", "value": ch})
+                    i = i + 1
+                else:
+                    if ch == "]":
+                        tokens = append(tokens, {"kind": "RBRACKET", "value": ch})
+                        i = i + 1
+                    else:
+                        if ch == "{":
+                            tokens = append(tokens, {"kind": "LBRACE", "value": ch})
+                            i = i + 1
+                        else:
+                            if ch == "}":
+                                tokens = append(tokens, {"kind": "RBRACE", "value": ch})
+                                i = i + 1
+                            else:
+                                if ch == ":":
+                                    tokens = append(tokens, {"kind": "OP", "value": ch})
+                                    i = i + 1
+                                else:
+                                    if seed_is_digit(ch):
+                                        let start = i
+                                        while true:
+                                            if i >= n:
+                                                break
+                                            if not seed_is_digit(char_at(text, i)):
+                                                break
+                                            i = i + 1
+                                        tokens = append(tokens, {"kind": "NUMBER", "value": from_json(substring(text, start, i))})
+                                    else:
+                                        if seed_is_ident_start(ch):
+                                            let start = i
+                                            while true:
+                                                if i >= n:
+                                                    break
+                                                if not seed_is_ident_continue(char_at(text, i)):
+                                                    break
+                                                i = i + 1
+                                            tokens = append(tokens, {"kind": "ID", "value": substring(text, start, i)})
+                                        else:
+                                            let two = ""
+                                            if i + 1 < n:
+                                                two = substring(text, i, i + 2)
+                                            if two == "==":
+                                                tokens = append(tokens, {"kind": "OP", "value": two})
+                                                i = i + 2
+                                            else:
+                                                if two == "!=":
+                                                    tokens = append(tokens, {"kind": "OP", "value": two})
+                                                    i = i + 2
+                                                else:
+                                                    if two == "<=":
+                                                        tokens = append(tokens, {"kind": "OP", "value": two})
+                                                        i = i + 2
+                                                    else:
+                                                        if two == ">=":
+                                                            tokens = append(tokens, {"kind": "OP", "value": two})
+                                                            i = i + 2
+                                                        else:
+                                                            if ch == "+" or ch == "-" or ch == "*" or ch == "/" or ch == "%" or ch == "<" or ch == ">" or ch == "(" or ch == ")" or ch == "[" or ch == "]" or ch == "=" or ch == "," or ch == ":":
+                                                                tokens = append(tokens, {"kind": "OP", "value": ch})
+                                                                i = i + 1
+                                                            else:
+                                                                i = i + 1
+    return tokens
+
+export fn seed_frontend_ownership():
+    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/seed_frontend.zp", "stage": "seed_expression_tokenizer", "status": "zap_owned"}], "owner": "zap", "reference_owner": "python_compile", "reference_source": "host/zap-bootstrap/compile.py", "schema_version": 1, "status": "zap_owned_seed_tokenizer_slice"}
