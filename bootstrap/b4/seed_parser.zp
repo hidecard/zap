@@ -1,0 +1,340 @@
+# Zap-owned seed-frontend slice 2: expression parser.
+#
+# This module owns the second stage of the Python seed compiler's frontend
+# (`host/zap-bootstrap/compile.py` `_ExprParser`): token list -> expression
+# AST node. It consumes exactly the token list `seed_tokenize_expr`
+# (`bootstrap/b4/seed_frontend.zp`) returns, as a list of
+# {"kind": ..., "value": ...} maps, and returns AST nodes with exactly the
+# shapes `_ExprParser` builds: {"kind": "num"/"str"/"bool"/"var", ...},
+# {"kind": "binop", "op": ..., "left": ..., "right": ...},
+# {"kind": "not"/"unary", ...}, {"kind": "call", "name": ..., "args": [...]},
+# {"kind": "len", "arg": ...}, {"kind": "<builtin>", "args": [...]} for
+# keys/values/has_key/contains/append/map_get/map_set,
+# {"kind": "list", "elements": [...]},
+# {"kind": "map", "entries": [[key, value], ...]},
+# {"kind": "index_expr", "base": ..., "index": ...}.
+# Map entries are two-element lists, so `json()` renders them exactly as
+# Python renders the reference (key, value) tuples.
+#
+# Precedence, lowest to highest, exactly like the Python reference:
+# or -> and -> not -> comparison (< > == != <= >=, in) -> additive (+ -) ->
+# multiplicative (* / %) -> postfix ([index]) -> primary (literals, names,
+# calls, list/map literals, parentheses, unary +/-).
+#
+# State threading: the Python parser carries a mutable `pos` cursor. Every
+# function here takes (tokens, pos) and returns {"node": ..., "pos": ...};
+# callers always continue from the returned pos.
+#
+# Deliberate bounds, matching the repo's corpus-limited candidate pattern:
+# - Well-formed expressions only. The Python reference raises IndexError on
+#   empty input and on a trailing operator ("1 +"); this slice instead
+#   returns a {"kind": "num", "value": 0} node for the missing operand and
+#   never raises. Malformed input is out of the slice and has no fixtures.
+# - Trailing tokens are ignored, exactly like the Python reference:
+#   `parse()` returns the first expression and never checks that the
+#   token list is exhausted.
+# - The unary +/- number branch returns {"kind": "num"} directly without
+#   postfix indexing, exactly like the Python reference ("-5[0]" parses
+#   as -5 with "[0]" left unconsumed).
+# - "true"/"false" are recognised as booleans only when not followed by
+#   "(", exactly like the Python reference ("true(1)" parses as a call).
+#
+# This module imports only the slice-1 tokenizer
+# (`bootstrap/b4/seed_frontend.zp`); it imports no other module and
+# references no Rust/native fallback.
+
+import "bootstrap/b4/seed_frontend.zp"
+
+export fn seed_parse_peek(tokens, pos):
+    if pos >= len(tokens):
+        return {"kind": "EOF", "value": ""}
+    return tokens[pos]
+
+export fn seed_parse_is_comparison_op(value):
+    if value == "<" or value == ">" or value == "==" or value == "!=" or value == "<=" or value == ">=":
+        return true
+    return false
+
+export fn seed_parse_is_additive_op(value):
+    if value == "+" or value == "-":
+        return true
+    return false
+
+export fn seed_parse_is_multiplicative_op(value):
+    if value == "*" or value == "/" or value == "%":
+        return true
+    return false
+
+export fn seed_parse_is_map_builtin(name):
+    if name == "keys" or name == "values" or name == "has_key" or name == "contains" or name == "append" or name == "map_get" or name == "map_set":
+        return true
+    return false
+
+export fn seed_parse_or(tokens, pos):
+    let p = pos
+    let result = seed_parse_and(tokens, p)
+    let left = result["node"]
+    p = result["pos"]
+    while true:
+        let tok = seed_parse_peek(tokens, p)
+        if tok["kind"] == "ID" and tok["value"] == "or":
+            p = p + 1
+            let right_result = seed_parse_and(tokens, p)
+            let right = right_result["node"]
+            p = right_result["pos"]
+            left = {"kind": "binop", "left": left, "op": "or", "right": right}
+        else:
+            break
+    return {"node": left, "pos": p}
+
+export fn seed_parse_and(tokens, pos):
+    let p = pos
+    let result = seed_parse_not(tokens, p)
+    let left = result["node"]
+    p = result["pos"]
+    while true:
+        let tok = seed_parse_peek(tokens, p)
+        if tok["kind"] == "ID" and tok["value"] == "and":
+            p = p + 1
+            let right_result = seed_parse_not(tokens, p)
+            let right = right_result["node"]
+            p = right_result["pos"]
+            left = {"kind": "binop", "left": left, "op": "and", "right": right}
+        else:
+            break
+    return {"node": left, "pos": p}
+
+export fn seed_parse_not(tokens, pos):
+    let p = pos
+    let tok = seed_parse_peek(tokens, p)
+    if tok["kind"] == "ID" and tok["value"] == "not":
+        let inner = seed_parse_not(tokens, p + 1)
+        return {"node": {"kind": "not", "operand": inner["node"]}, "pos": inner["pos"]}
+    else:
+        return seed_parse_comparison(tokens, p)
+
+export fn seed_parse_comparison(tokens, pos):
+    let p = pos
+    let result = seed_parse_additive(tokens, p)
+    let left = result["node"]
+    p = result["pos"]
+    while true:
+        let tok = seed_parse_peek(tokens, p)
+        if tok["kind"] == "OP" and seed_parse_is_comparison_op(tok["value"]):
+            let op = tok["value"]
+            p = p + 1
+            let right_result = seed_parse_additive(tokens, p)
+            let right = right_result["node"]
+            p = right_result["pos"]
+            left = {"kind": "binop", "left": left, "op": op, "right": right}
+        else:
+            if tok["kind"] == "ID" and tok["value"] == "in":
+                p = p + 1
+                let right_result = seed_parse_additive(tokens, p)
+                let right = right_result["node"]
+                p = right_result["pos"]
+                left = {"kind": "binop", "left": left, "op": "in", "right": right}
+            else:
+                break
+    return {"node": left, "pos": p}
+
+export fn seed_parse_additive(tokens, pos):
+    let p = pos
+    let result = seed_parse_multiplicative(tokens, p)
+    let left = result["node"]
+    p = result["pos"]
+    while true:
+        let tok = seed_parse_peek(tokens, p)
+        if tok["kind"] == "OP" and seed_parse_is_additive_op(tok["value"]):
+            let op = tok["value"]
+            p = p + 1
+            let right_result = seed_parse_multiplicative(tokens, p)
+            let right = right_result["node"]
+            p = right_result["pos"]
+            left = {"kind": "binop", "left": left, "op": op, "right": right}
+        else:
+            break
+    return {"node": left, "pos": p}
+
+export fn seed_parse_multiplicative(tokens, pos):
+    let p = pos
+    let result = seed_parse_primary(tokens, p)
+    let left = result["node"]
+    p = result["pos"]
+    while true:
+        let tok = seed_parse_peek(tokens, p)
+        if tok["kind"] == "OP" and seed_parse_is_multiplicative_op(tok["value"]):
+            let op = tok["value"]
+            p = p + 1
+            let right_result = seed_parse_primary(tokens, p)
+            let right = right_result["node"]
+            p = right_result["pos"]
+            left = {"kind": "binop", "left": left, "op": op, "right": right}
+        else:
+            break
+    return {"node": left, "pos": p}
+
+export fn seed_parse_postfix(tokens, pos, node):
+    let p = pos
+    let current = node
+    while true:
+        let tok = seed_parse_peek(tokens, p)
+        if tok["kind"] == "LBRACKET":
+            p = p + 1
+            let index_result = seed_parse_comparison(tokens, p)
+            let index = index_result["node"]
+            p = index_result["pos"]
+            p = p + 1
+            current = {"base": current, "index": index, "kind": "index_expr"}
+        else:
+            break
+    return {"node": current, "pos": p}
+
+export fn seed_parse_map_entry(tokens, pos):
+    let p = pos
+    let key_result = seed_parse_comparison(tokens, p)
+    let key = key_result["node"]
+    p = key_result["pos"]
+    let sep = seed_parse_peek(tokens, p)
+    if sep["kind"] == "OP" and sep["value"] == ":":
+        p = p + 1
+    let value_result = seed_parse_comparison(tokens, p)
+    let value = value_result["node"]
+    p = value_result["pos"]
+    let entry = []
+    entry = append(entry, key)
+    entry = append(entry, value)
+    return {"entry": entry, "pos": p}
+
+export fn seed_parse_primary(tokens, pos):
+    let p = pos
+    let tok = seed_parse_peek(tokens, p)
+    if tok["kind"] == "OP":
+        if tok["value"] == "+" or tok["value"] == "-":
+            let op = tok["value"]
+            p = p + 1
+            let next_tok = seed_parse_peek(tokens, p)
+            if next_tok["kind"] == "NUMBER":
+                let value = next_tok["value"]
+                p = p + 1
+                if op == "-":
+                    return {"node": {"kind": "num", "value": 0 - value}, "pos": p}
+                else:
+                    return {"node": {"kind": "num", "value": value}, "pos": p}
+            let operand_result = seed_parse_primary(tokens, p)
+            return {"node": {"kind": "unary", "op": op, "operand": operand_result["node"]}, "pos": operand_result["pos"]}
+    if tok["kind"] == "NUMBER":
+        return {"node": {"kind": "num", "value": tok["value"]}, "pos": p + 1}
+    if tok["kind"] == "STRING":
+        return {"node": {"kind": "str", "value": tok["value"]}, "pos": p + 1}
+    if tok["kind"] == "ID":
+        let name = tok["value"]
+        p = p + 1
+        let after = seed_parse_peek(tokens, p)
+        if name == "len" and after["kind"] == "OP" and after["value"] == "(":
+            p = p + 1
+            let arg_result = seed_parse_comparison(tokens, p)
+            let arg = arg_result["node"]
+            p = arg_result["pos"]
+            p = p + 1
+            return seed_parse_postfix(tokens, p, {"arg": arg, "kind": "len"})
+        if seed_parse_is_map_builtin(name) and after["kind"] == "OP" and after["value"] == "(":
+            p = p + 1
+            let args = []
+            let first_result = seed_parse_comparison(tokens, p)
+            args = append(args, first_result["node"])
+            p = first_result["pos"]
+            while true:
+                let sep = seed_parse_peek(tokens, p)
+                if sep["kind"] == "OP" and sep["value"] == ",":
+                    p = p + 1
+                    let next_result = seed_parse_comparison(tokens, p)
+                    args = append(args, next_result["node"])
+                    p = next_result["pos"]
+                else:
+                    break
+            p = p + 1
+            return seed_parse_postfix(tokens, p, {"args": args, "kind": name})
+        if after["kind"] == "OP" and after["value"] == "(":
+            p = p + 1
+            let args = []
+            let close = seed_parse_peek(tokens, p)
+            if close["kind"] == "OP" and close["value"] == ")":
+                p = p + 1
+            else:
+                let first_result = seed_parse_comparison(tokens, p)
+                args = append(args, first_result["node"])
+                p = first_result["pos"]
+                while true:
+                    let sep = seed_parse_peek(tokens, p)
+                    if sep["kind"] == "OP" and sep["value"] == ",":
+                        p = p + 1
+                        let next_result = seed_parse_comparison(tokens, p)
+                        args = append(args, next_result["node"])
+                        p = next_result["pos"]
+                    else:
+                        break
+                p = p + 1
+            return seed_parse_postfix(tokens, p, {"args": args, "kind": "call", "name": name})
+        if name == "true":
+            return {"node": {"kind": "bool", "value": true}, "pos": p}
+        if name == "false":
+            return {"node": {"kind": "bool", "value": false}, "pos": p}
+        return seed_parse_postfix(tokens, p, {"kind": "var", "name": name})
+    if tok["kind"] == "LBRACKET":
+        p = p + 1
+        let elements = []
+        let first = seed_parse_peek(tokens, p)
+        if first["kind"] != "RBRACKET":
+            let first_result = seed_parse_comparison(tokens, p)
+            elements = append(elements, first_result["node"])
+            p = first_result["pos"]
+            while true:
+                let sep = seed_parse_peek(tokens, p)
+                if sep["kind"] == "OP" and sep["value"] == ",":
+                    p = p + 1
+                    let next_result = seed_parse_comparison(tokens, p)
+                    elements = append(elements, next_result["node"])
+                    p = next_result["pos"]
+                else:
+                    break
+        p = p + 1
+        return seed_parse_postfix(tokens, p, {"elements": elements, "kind": "list"})
+    if tok["kind"] == "LBRACE":
+        p = p + 1
+        let entries = []
+        let first = seed_parse_peek(tokens, p)
+        if first["kind"] != "RBRACE":
+            let first_result = seed_parse_map_entry(tokens, p)
+            entries = append(entries, first_result["entry"])
+            p = first_result["pos"]
+            while true:
+                let sep = seed_parse_peek(tokens, p)
+                if sep["kind"] == "OP" and sep["value"] == ",":
+                    p = p + 1
+                    let next_result = seed_parse_map_entry(tokens, p)
+                    entries = append(entries, next_result["entry"])
+                    p = next_result["pos"]
+                else:
+                    break
+        p = p + 1
+        return seed_parse_postfix(tokens, p, {"entries": entries, "kind": "map"})
+    if tok["kind"] == "OP" and tok["value"] == "(":
+        p = p + 1
+        let inner_result = seed_parse_comparison(tokens, p)
+        let node = inner_result["node"]
+        p = inner_result["pos"]
+        p = p + 1
+        return seed_parse_postfix(tokens, p, node)
+    p = p + 1
+    return {"node": {"kind": "num", "value": 0}, "pos": p}
+
+export fn seed_parse_expr_tokens(tokens):
+    let result = seed_parse_or(tokens, 0)
+    return result["node"]
+
+export fn seed_parse_expr(text):
+    return seed_parse_expr_tokens(seed_tokenize_expr(text))
+
+export fn seed_parser_ownership():
+    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/seed_parser.zp", "stage": "seed_expression_parser", "status": "zap_owned"}], "owner": "zap", "reference_owner": "python_compile", "reference_source": "host/zap-bootstrap/compile.py", "schema_version": 1, "status": "zap_owned_seed_parser_slice"}

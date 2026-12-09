@@ -76,6 +76,9 @@ say c_backend_validate_artifact(invalid_jump)["status"]
 say len(c_backend_validation_opcode_manifest())
 say c_backend_validation_contract()["status"]
 EOF
+# Expected opcode count must match len(c_backend_validation_opcode_manifest()):
+# 66 after list_concat was added (491a7379). Update this line if the manifest
+# grows or shrinks; do not hard-code a stale count.
 cat > "$expected" <<'EOF'
 validated
 validated
@@ -83,7 +86,7 @@ rejected
 rejected
 validated
 rejected
-65
+66
 zap_owned_validation_slice
 EOF
 run_zap "$(basename "$runner")" > "$out"
