@@ -66,6 +66,17 @@
 # call-argument or/and unpinned. The gate pins all of these; see
 # scripts/bootstrap/verify_b4_seed_lowering_structure.sh (74 fixtures).
 #
+# Slice 6 (fixtures only -- no new code was needed): the slice-3 paths
+# already implement 3-level nested blocks with else arms under
+# short-circuit conditions, an if/else nested inside an else arm,
+# returns in both arms of an if/else inside a function, a short-circuit
+# let inside an if body, and `for` over a short-circuit iterable (the
+# iterable is compiled at base, then the usual for-head stores, so
+# `for v in xs or ys:` pins temp __zap_short_0 in the head and the
+# body base shifts with the iterable length). The gate pins all of
+# these; see scripts/bootstrap/verify_b4_seed_lowering_structure.sh
+# (93 fixtures).
+#
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
 #   raises IndexError on a block header with no following body line
