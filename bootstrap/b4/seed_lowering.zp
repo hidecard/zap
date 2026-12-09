@@ -105,6 +105,24 @@
 # all of these; see scripts/bootstrap/verify_b4_seed_lowering_structure.sh
 # (135 fixtures).
 #
+# Slice 9 (fixtures only -- no new code was needed): the slice-3 paths
+# already implement deeper same-var nesting (a 4-level same-var `for`
+# nest, and a same-var `for` inside a same-var while+`for`, at top level
+# and inside a `fn`); `set_index` via index chains (the chained index
+# is silently dropped by both the reference and the port -- `index_src`
+# is the text between the first `[` and the last char, parsed by
+# _parse_expr, which stops at the first index -- so `xs[i][j] = v`
+# lowers as `xs[i] = v`, while `xs[i or j][k] = g and h` keeps the
+# and/or index and the and/or value, with the value's and/or jump
+# targets computed from the fixed base + 2 exactly like slice 8);
+# index chains and map literals as and/or operands, and `len` /
+# `values` / `keys` as and/or operands, under nesting. Map-entry
+# and/or is deliberately NOT pinned: _map_entry parses key and value
+# with _comparison(), so it is the same comparison-level case as
+# slices 4/5/8. The gate pins all of these; see
+# scripts/bootstrap/verify_b4_seed_lowering_structure.sh
+# (159 fixtures).
+#
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
 #   raises IndexError on a block header with no following body line
