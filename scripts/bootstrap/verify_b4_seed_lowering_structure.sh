@@ -14,6 +14,11 @@
 # `compile_program`). Two fixtures additionally feed the lowered programs
 # into `bootstrap/b4/c_backend.zp` `c_backend_validate_bytecode`, proving
 # the emitted instructions are in the backend's accepted opcode set.
+# Slice 4 adds 26 fixtures (or + nested and/or short-circuiting, map
+# literals and map builtins, chained/expression indexes, set_index with
+# expression index/value, return_none and bare-return fall-through,
+# comment/blank-line/CRLF handling, multi-function programs, and two
+# more c_backend_validate_bytecode fixtures), bringing the total to 49.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -94,6 +99,32 @@ say json(seed_compile_expr({"kind": "unknown"}, 0))
 say json(seed_compile_program("fn add(a, b):\n    return a + b\nlet x = add(2, 3)\nsay x\nlet i = 0\nlet total = 0\nwhile i < 5:\n    total = total + i\n    i = i + 1\nsay total"))
 say json(c_backend_validate_bytecode(seed_compile_program("fn add(a, b):\n    return a + b\nlet x = add(2, 3)\nsay x\nlet i = 0\nlet total = 0\nwhile i < 5:\n    total = total + i\n    i = i + 1\nsay total"))["status"])
 say json(c_backend_validate_bytecode(seed_compile_program("for v in xs:\n    say v"))["status"])
+say json(seed_compile_program("say a or b"))
+say json(seed_compile_program("say a or b or c"))
+say json(seed_compile_program("say a and b or c"))
+say json(seed_compile_program("say a or b and c"))
+say json(seed_compile_program("say a and b or c and d"))
+say json(seed_compile_program("say a and b and c"))
+say json(seed_compile_program("say a or b == c"))
+say json(seed_compile_program("let m = {\"a\": 1, \"b\": 2}"))
+say json(seed_compile_program("let m = {}"))
+say json(seed_compile_program("say map_get(m, \"a\")"))
+say json(seed_compile_program("map_set(m, \"a\", 9)"))
+say json(seed_compile_program("say keys(m)"))
+say json(seed_compile_program("say has_key(m, \"a\")"))
+say json(seed_compile_program("say xs[0][1]"))
+say json(seed_compile_program("say xs[i + 1]"))
+say json(seed_compile_program("xs[i + 1] = y * 2"))
+say json(seed_compile_program("xs[0] = a and b"))
+say json(seed_lower_stmt({"kind": "return", "expr": none}, 0))
+say json(seed_compile_program("fn f():\n    return"))
+say json(seed_compile_program("return"))
+say json(seed_compile_program("# hi\r\n\r\nlet x = 5\r\n\r\n# note\r\nsay x\r\n"))
+say json(seed_compile_program("# only\n\n   \n# again\n"))
+say json(seed_parse_block(seed_split_lines("# c\r\n\r\nlet x = 5\r\nsay x"), 0, 0))
+say json(seed_compile_program("fn add(a, b):\n    return a + b\nfn double(x):\n    return add(x, x)\nlet y = double(4)\nsay y"))
+say json(c_backend_validate_bytecode(seed_compile_program("fn add(a, b):\n    return a + b\nfn double(x):\n    return add(x, x)\nlet y = double(4)\nsay y"))["status"])
+say json(c_backend_validate_bytecode(seed_compile_program("say a or b"))["status"])
 EOF
 
 "$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
@@ -122,8 +153,34 @@ zap_owned_seed_lowering_slice
 [{"end":5,"entry":1,"name":"add","op":"function_def","params":["a","b"]},{"name":"a","op":"load"},{"name":"b","op":"load"},{"op":"add"},{"op":"return_value"},{"op":"const","value":2},{"op":"const","value":3},{"argc":2,"name":"add","op":"call"},{"name":"x","op":"store"},{"name":"x","op":"load"},{"op":"print"},{"op":"const","value":0},{"name":"i","op":"store"},{"op":"const","value":0},{"name":"total","op":"store"},{"name":"i","op":"load"},{"op":"const","value":5},{"op":"less"},{"op":"jump_if_false","target":28},{"name":"total","op":"load"},{"name":"i","op":"load"},{"op":"add"},{"name":"total","op":"store"},{"name":"i","op":"load"},{"op":"const","value":1},{"op":"add"},{"name":"i","op":"store"},{"op":"jump","target":15},{"name":"total","op":"load"},{"op":"print"},{"op":"halt"}]
 "validated"
 "validated"
+[{"name":"a","op":"load"},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_true","target":8},{"name":"__zap_short_0","op":"load"},{"name":"b","op":"load"},{"op":"or"},{"op":"jump","target":9},{"op":"const","value":true},{"op":"print"},{"op":"halt"}]
+[{"name":"a","op":"load"},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_true","target":8},{"name":"__zap_short_0","op":"load"},{"name":"b","op":"load"},{"op":"or"},{"op":"jump","target":9},{"op":"const","value":true},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_true","target":16},{"name":"__zap_short_0","op":"load"},{"name":"c","op":"load"},{"op":"or"},{"op":"jump","target":17},{"op":"const","value":true},{"op":"print"},{"op":"halt"}]
+[{"name":"a","op":"load"},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_false","target":8},{"name":"__zap_short_0","op":"load"},{"name":"b","op":"load"},{"op":"and"},{"op":"jump","target":9},{"op":"const","value":false},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_true","target":16},{"name":"__zap_short_0","op":"load"},{"name":"c","op":"load"},{"op":"or"},{"op":"jump","target":17},{"op":"const","value":true},{"op":"print"},{"op":"halt"}]
+[{"name":"a","op":"load"},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_true","target":16},{"name":"__zap_short_0","op":"load"},{"name":"b","op":"load"},{"name":"__zap_short_5","op":"store"},{"name":"__zap_short_5","op":"load"},{"op":"jump_if_false","target":13},{"name":"__zap_short_5","op":"load"},{"name":"c","op":"load"},{"op":"and"},{"op":"jump","target":14},{"op":"const","value":false},{"op":"or"},{"op":"jump","target":17},{"op":"const","value":true},{"op":"print"},{"op":"halt"}]
+[{"name":"a","op":"load"},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_false","target":8},{"name":"__zap_short_0","op":"load"},{"name":"b","op":"load"},{"op":"and"},{"op":"jump","target":9},{"op":"const","value":false},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_true","target":24},{"name":"__zap_short_0","op":"load"},{"name":"c","op":"load"},{"name":"__zap_short_13","op":"store"},{"name":"__zap_short_13","op":"load"},{"op":"jump_if_false","target":21},{"name":"__zap_short_13","op":"load"},{"name":"d","op":"load"},{"op":"and"},{"op":"jump","target":22},{"op":"const","value":false},{"op":"or"},{"op":"jump","target":25},{"op":"const","value":true},{"op":"print"},{"op":"halt"}]
+[{"name":"a","op":"load"},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_false","target":8},{"name":"__zap_short_0","op":"load"},{"name":"b","op":"load"},{"op":"and"},{"op":"jump","target":9},{"op":"const","value":false},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_false","target":16},{"name":"__zap_short_0","op":"load"},{"name":"c","op":"load"},{"op":"and"},{"op":"jump","target":17},{"op":"const","value":false},{"op":"print"},{"op":"halt"}]
+[{"name":"a","op":"load"},{"name":"__zap_short_0","op":"store"},{"name":"__zap_short_0","op":"load"},{"op":"jump_if_true","target":10},{"name":"__zap_short_0","op":"load"},{"name":"b","op":"load"},{"name":"c","op":"load"},{"op":"equal"},{"op":"or"},{"op":"jump","target":11},{"op":"const","value":true},{"op":"print"},{"op":"halt"}]
+[{"op":"make_map"},{"op":"const","value":"a"},{"op":"const","value":1},{"op":"map_set_pair"},{"op":"const","value":"b"},{"op":"const","value":2},{"op":"map_set_pair"},{"name":"m","op":"store"},{"op":"halt"}]
+[{"op":"make_map"},{"name":"m","op":"store"},{"op":"halt"}]
+[{"name":"m","op":"load"},{"op":"const","value":"a"},{"op":"map_get"},{"op":"print"},{"op":"halt"}]
+[{"name":"m","op":"load"},{"op":"const","value":"a"},{"op":"const","value":9},{"op":"map_set"},{"op":"pop"},{"op":"halt"}]
+[{"name":"m","op":"load"},{"op":"map_keys"},{"op":"print"},{"op":"halt"}]
+[{"name":"m","op":"load"},{"op":"const","value":"a"},{"op":"map_has_key"},{"op":"print"},{"op":"halt"}]
+[{"name":"xs","op":"load"},{"op":"const","value":0},{"op":"list_get"},{"op":"const","value":1},{"op":"list_get"},{"op":"print"},{"op":"halt"}]
+[{"name":"xs","op":"load"},{"name":"i","op":"load"},{"op":"const","value":1},{"op":"add"},{"op":"list_get"},{"op":"print"},{"op":"halt"}]
+[{"name":"xs","op":"load"},{"name":"i","op":"load"},{"op":"const","value":1},{"op":"add"},{"name":"y","op":"load"},{"op":"const","value":2},{"op":"multiply"},{"op":"list_set"},{"op":"pop"},{"op":"halt"}]
+[{"name":"xs","op":"load"},{"op":"const","value":0},{"name":"a","op":"load"},{"name":"__zap_short_2","op":"store"},{"name":"__zap_short_2","op":"load"},{"op":"jump_if_false","target":10},{"name":"__zap_short_2","op":"load"},{"name":"b","op":"load"},{"op":"and"},{"op":"jump","target":11},{"op":"const","value":false},{"op":"list_set"},{"op":"pop"},{"op":"halt"}]
+[{"op":"return_none"}]
+[{"end":3,"entry":1,"name":"f","op":"function_def","params":[]},{"name":"return","op":"load"},{"op":"pop"},{"op":"halt"}]
+[{"name":"return","op":"load"},{"op":"pop"},{"op":"halt"}]
+[{"op":"const","value":5},{"name":"x","op":"store"},{"name":"x","op":"load"},{"op":"print"},{"op":"halt"}]
+[{"op":"halt"}]
+{"idx":2,"stmts":[{"expr":{"kind":"num","value":5},"kind":"let","name":"x"},{"expr":{"kind":"var","name":"x"},"kind":"say"}]}
+[{"end":5,"entry":1,"name":"add","op":"function_def","params":["a","b"]},{"name":"a","op":"load"},{"name":"b","op":"load"},{"op":"add"},{"op":"return_value"},{"end":10,"entry":6,"name":"double","op":"function_def","params":["x"]},{"name":"x","op":"load"},{"name":"x","op":"load"},{"argc":2,"name":"add","op":"call"},{"op":"return_value"},{"op":"const","value":4},{"argc":1,"name":"double","op":"call"},{"name":"y","op":"store"},{"name":"y","op":"load"},{"op":"print"},{"op":"halt"}]
+"validated"
+"validated"
 EOF
 
 cmp "$OUTPUT" "${OUTPUT}.expected" || fail "seed frontend lowering output changed"
-echo "PASS: Zap seed frontend lowering matches the Python reference on 23 fixtures"
+echo "PASS: Zap seed frontend lowering matches the Python reference on 49 fixtures"
 echo "Zap-owned seed frontend lowering structure verification passed"

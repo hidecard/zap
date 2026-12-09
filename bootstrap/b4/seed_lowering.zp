@@ -28,6 +28,23 @@
 #   __zap_short_<base> temporary), lists, maps, map/list builtins, len,
 #   index expressions, not, unary +/-.
 #
+# Slice 4 (fixtures only -- no new code was needed): the paths above
+# already implement `or` short-circuiting (jump_if_true, const true),
+# nested and/or (nested __zap_short_<base> temporaries, the right
+# operand compiled at base + len(left_copy) + 2), map literals
+# (make_map / map_set_pair), map_get / map_set / keys / has_key,
+# chained and expression indexes (list_get), set_index with an
+# expression index/value (including an and/or value, which pins the
+# base + 2 temporary name), the return_none path (a hand-built
+# {"kind": "return", "expr": none} statement), bare-`return`
+# fall-through (no trailing space -> an expression statement loading
+# the variable `return`), comment / blank-line / CRLF handling in
+# seed_split_lines, and multi-function programs (two fn defs, the
+# second calling the first). The gate pins all of these; see
+# scripts/bootstrap/verify_b4_seed_lowering_structure.sh (49 fixtures).
+# Deliberately NOT added in slice 4: BOM stripping (_strip_bom in
+# compile_program) -- noted as a slice 5 candidate.
+#
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
 #   raises IndexError on a block header with no following body line
