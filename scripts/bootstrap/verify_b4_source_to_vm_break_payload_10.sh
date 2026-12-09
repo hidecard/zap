@@ -34,9 +34,9 @@ run_case() {
   runner_name="$(basename "$runner_path")"
   cp "$runner_path" "$ROOT_DIR/.zap-break-$$-$runner_name"
   if [ -x "$ZAP_BIN" ]; then
-    (cd "$ROOT_DIR" && "$ZAP_BIN" ".zap-break-$$-$runner_name") > "$out" 2>&1
+    (cd "$ROOT_DIR" && "$ZAP_BIN" ".zap-break-$$-$runner_name") > "$out" 2> "$out.err"
   else
-    (cd "$ROOT_DIR" && run_zap ".zap-break-$$-$runner_name") > "$out" 2>&1
+    (cd "$ROOT_DIR" && run_zap ".zap-break-$$-$runner_name") > "$out" 2> "$out.err"
   fi
   rm -f "$ROOT_DIR/.zap-break-$$-$runner_name"
 }
@@ -179,6 +179,6 @@ compile_error
 unsupported_ast_statement:continue
 EOF
 
-cmp "$out" "$expected" || { echo '--- actual ---'; cat "$out"; echo '--- expected ---'; cat "$expected"; rm -rf "$TMPDIR_GATE" "$out" "$expected"; exit 1; }
+cmp "$out" "$expected" || { echo '--- actual ---'; cat "$out"; echo '--- expected ---'; cat "$expected"; echo '--- stderr ---'; cat "$TMPDIR_GATE"/*.out.err 2>/dev/null || true; rm -rf "$TMPDIR_GATE" "$out" "$expected"; exit 1; }
 rm -rf "$TMPDIR_GATE" "$out" "$expected"
 printf 'B4 break/payload gate passed: loop exits, continue skipping, nested loops, catch bindings, normal flow, and payload types\n'
