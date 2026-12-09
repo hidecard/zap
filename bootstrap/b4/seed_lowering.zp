@@ -77,6 +77,16 @@
 # these; see scripts/bootstrap/verify_b4_seed_lowering_structure.sh
 # (93 fixtures).
 #
+# Slice 7 (fixtures only -- no new code was needed): the slice-3 paths
+# already implement a `for` over a short-circuit iterable inside a
+# function body (the fn body lowers at base fdef_index + 1, so the
+# for-head temp is __zap_short_1), a short-circuit `while` condition
+# with a `for` body, nested `for` loops (including a 3-level nest and
+# an inner `for` over an or-iterable), and `let`/`say` with and/or
+# inside 3-level nested blocks. The gate pins all of these; see
+# scripts/bootstrap/verify_b4_seed_lowering_structure.sh
+# (113 fixtures).
+#
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
 #   raises IndexError on a block header with no following body line
