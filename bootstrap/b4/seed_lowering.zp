@@ -87,6 +87,24 @@
 # scripts/bootstrap/verify_b4_seed_lowering_structure.sh
 # (113 fixtures).
 #
+# Slice 8 (fixtures only -- no new code was needed): the slice-3 paths
+# already implement same-var nested `for` loops (the inner loop reuses
+# the outer loop's __for_iter_/__for_idx_/__for_len_ state, overwriting
+# it -- the reference _lower derives those names from the loop var
+# only), a `fn` with while+for+return, set_index with an and/or index
+# and value, and map_get/map_set/has_key/contains/append as and/or
+# operands under 3-level nesting. The set_index fixed-base quirk
+# (index at base + 1, value at base + 2) is pinned under nesting: the
+# value's and/or jump targets are computed from base + 2 even though
+# the value is emitted after the index, exactly like the reference.
+# Bare and/or inside comparison-level args (call/map/list/index args)
+# is deliberately NOT pinned: both the reference _comparison() and the
+# slice-2 port parse only a comparison there, so the `or` token is
+# silently consumed as the closing paren/bracket -- the same precedent
+# as slices 4/5 leaving call-argument or/and unpinned. The gate pins
+# all of these; see scripts/bootstrap/verify_b4_seed_lowering_structure.sh
+# (135 fixtures).
+#
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
 #   raises IndexError on a block header with no following body line
