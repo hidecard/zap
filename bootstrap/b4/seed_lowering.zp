@@ -41,9 +41,30 @@
 # the variable `return`), comment / blank-line / CRLF handling in
 # seed_split_lines, and multi-function programs (two fn defs, the
 # second calling the first). The gate pins all of these; see
-# scripts/bootstrap/verify_b4_seed_lowering_structure.sh (49 fixtures).
+# scripts/bootstrap/verify_b4_seed_lowering_structure.sh (49 fixtures
+# after slice 4, 74 after slice 5).
 # Deliberately NOT added in slice 4: BOM stripping (_strip_bom in
-# compile_program) -- noted as a slice 5 candidate.
+# compile_program) -- added in slice 5 instead (see below).
+#
+# Slice 5 (BOM stripping is new code; the rest is fixtures only):
+# the reference's _strip_bom (compile_program strips one leading
+# U+FEFF before splitting lines) is now seed_strip_bom, called by
+# seed_compile_program. The Zap lexer has no \u escape (an unknown
+# escape pushes the letter literally), so the BOM is written as a raw
+# U+FEFF character in the source and in the gate fixtures; char_at /
+# substring / len are Unicode-scalar based in the native runtime, so
+# the single-char strip is exact. The remaining slice-5 fixtures pin
+# paths the slice-3 code already implements: `not` as an and/or
+# operand (`not` binds tighter than and/or, so `not a and b` is
+# `(not a) and b`), unary minus as an and/or operand, `in` inside
+# or/and operands and as an if condition, short-circuit if/while
+# conditions, a short-circuit say inside a for body, and nested
+# if/while blocks (jump targets under nesting). Parenthesised and/or
+# is deliberately NOT pinned: both the reference and the slice-2
+# parser parse only a comparison inside parens, so `(a and b)` means
+# `a` with the rest dropped -- the same precedent as slice 4 leaving
+# call-argument or/and unpinned. The gate pins all of these; see
+# scripts/bootstrap/verify_b4_seed_lowering_structure.sh (74 fixtures).
 #
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
@@ -530,8 +551,13 @@ export fn seed_parse_stmt(lines, idx, indent):
     let fallback_expr = seed_parse_expr(text)
     return {"idx": idx + 1, "stmt": {"expr": fallback_expr, "kind": "expr"}}
 
+export fn seed_strip_bom(source):
+    if len(source) > 0 and char_at(source, 0) == "﻿":
+        return substring(source, 1, len(source))
+    return source
+
 export fn seed_compile_program(source):
-    let lines = seed_split_lines(source)
+    let lines = seed_split_lines(seed_strip_bom(source))
     let functions = []
     let main = []
     let i = 0
