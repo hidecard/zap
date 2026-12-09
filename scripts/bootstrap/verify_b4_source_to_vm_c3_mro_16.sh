@@ -46,7 +46,7 @@ say diamond["status"]
 say r["error"]
 say r["output"][0]
 EOF
-run_case "case_diamond.zp" "$TMPDIR_GATE/diamond.out"
+run_case "$TMPDIR_GATE/case_diamond.zp" "$TMPDIR_GATE/diamond.out"
 
 cat > "$TMPDIR_GATE/case_reverse.zp" <<'EOF'
 import "bootstrap/b4/compiler_driver.zp"
@@ -55,7 +55,7 @@ let reverse = driver_seed_compile_source("class Root:\n    fn value(self):\n    
 let r = vm_run(reverse["instructions"])
 say r["output"][0]
 EOF
-run_case "case_reverse.zp" "$TMPDIR_GATE/reverse.out"
+run_case "$TMPDIR_GATE/case_reverse.zp" "$TMPDIR_GATE/reverse.out"
 
 cat > "$TMPDIR_GATE/case_super.zp" <<'EOF'
 import "bootstrap/b4/compiler_driver.zp"
@@ -64,7 +64,7 @@ let super_chain = driver_seed_compile_source("class Root:\n    fn value(self):\n
 let r = vm_run(super_chain["instructions"])
 say r["output"][0]
 EOF
-run_case "case_super.zp" "$TMPDIR_GATE/super.out"
+run_case "$TMPDIR_GATE/case_super.zp" "$TMPDIR_GATE/super.out"
 
 cat > "$TMPDIR_GATE/case_ctor.zp" <<'EOF'
 import "bootstrap/b4/compiler_driver.zp"
@@ -73,7 +73,7 @@ let constructors = driver_seed_compile_source("class Root:\n    fn __init__(self
 let r = vm_run(constructors["instructions"])
 say r["output"][0]
 EOF
-run_case "case_ctor.zp" "$TMPDIR_GATE/ctor.out"
+run_case "$TMPDIR_GATE/case_ctor.zp" "$TMPDIR_GATE/ctor.out"
 
 cat > "$TMPDIR_GATE/case_conflict.zp" <<'EOF'
 import "bootstrap/b4/compiler_driver.zp"
@@ -82,7 +82,7 @@ let conflict = driver_seed_compile_source("class A:\n    fn marker(self):\n     
 let r = vm_run(conflict["instructions"])
 say r["error"]
 EOF
-run_case "case_conflict.zp" "$TMPDIR_GATE/conflict.out"
+run_case "$TMPDIR_GATE/case_conflict.zp" "$TMPDIR_GATE/conflict.out"
 
 cat > "$TMPDIR_GATE/case_unknown.zp" <<'EOF'
 import "bootstrap/b4/compiler_driver.zp"
@@ -91,7 +91,7 @@ let unknown = driver_seed_compile_source("class Child extends Missing:\n    fn m
 let r = vm_run(unknown["instructions"])
 say r["error"]
 EOF
-run_case "case_unknown.zp" "$TMPDIR_GATE/unknown.out"
+run_case "$TMPDIR_GATE/case_unknown.zp" "$TMPDIR_GATE/unknown.out"
 
 cat > "$TMPDIR_GATE/case_cycle.zp" <<'EOF'
 import "bootstrap/b4/compiler_driver.zp"
@@ -100,7 +100,7 @@ let cycle = driver_seed_compile_source("class A extends B:\n    fn marker(self):
 let r = vm_run(cycle["instructions"])
 say r["error"]
 EOF
-run_case "case_cycle.zp" "$TMPDIR_GATE/cycle.out"
+run_case "$TMPDIR_GATE/case_cycle.zp" "$TMPDIR_GATE/cycle.out"
 
 cat > "$TMPDIR_GATE/case_canonical.zp" <<'EOF'
 import "bootstrap/b4/compiler_driver.zp"
@@ -111,7 +111,7 @@ say canonical["status"]
 say r["error"]
 say r["output"][0]
 EOF
-run_case "case_canonical.zp" "$TMPDIR_GATE/canonical.out"
+run_case "$TMPDIR_GATE/case_canonical.zp" "$TMPDIR_GATE/canonical.out"
 
 out=$(mktemp)
 {
