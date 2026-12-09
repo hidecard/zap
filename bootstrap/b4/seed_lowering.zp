@@ -1,0 +1,548 @@
+# Zap-owned seed-frontend slice 3: statement parsing + lowering.
+#
+# This module owns the third stage of the Python seed compiler's frontend
+# (`host/zap-bootstrap/compile.py`): line-based statement parsing
+# (`_split_lines` / `_parse_block` / `_parse_stmt`) and lowering to bytecode
+# (`_compile_expr` / `_lower` / `compile_program`). It consumes Zap source
+# text and returns exactly the instruction list `compile_program` returns:
+# a list of {"op": ..., ...} maps with absolute jump targets, ending in
+# {"op": "halt"}. Every instruction it emits uses an opcode from the
+# `bootstrap/b4/c_backend.zp` manifest, so the output validates with
+# `c_backend_validate_bytecode`.
+#
+# Statement forms covered, exactly like the Python reference:
+# - `let name = expr` and `name = expr` (reassignment) -> expr + store
+# - `say expr` -> expr + print
+# - expression statements -> expr + pop
+# - `if cond:` / `else:` -> cond + jump_if_false (+ jump over the else arm)
+# - `while cond:` -> cond + jump_if_false + body + jump back to the header
+# - `for var in iterable:` -> the reference's __for_iter_/__for_idx_/
+#   __for_len_ expansion (load iterable, list_len, less, list_get, index
+#   increment, jump back to the condition)
+# - `return expr` inside a function -> expr + return_value
+# - `fn name(params):` -> a function_def entry (entry/end) at the head of
+#   the program, body lowered after it, exactly like `compile_program`
+# - `base[index] = expr` (set_index) -> load + index + expr + list_set + pop
+# - expression lowering (`_compile_expr`): literals, variables, calls,
+#   binops (including the and/or short-circuit expansion with a
+#   __zap_short_<base> temporary), lists, maps, map/list builtins, len,
+#   index expressions, not, unary +/-.
+#
+# Deliberate bounds, matching the repo's corpus-limited candidate pattern:
+# - Well-formed input only, exactly like slice 2. The Python reference
+#   raises IndexError on a block header with no following body line
+#   (`lines[idx + 1]`), ValueError on a `for` header with no " in " and on
+#   a `fn` header with no "("; this slice assumes those are present and
+#   never raises. Malformed input is out of the slice and has no fixtures.
+# - A bare `return` with no trailing space falls through to an expression
+#   statement, exactly like the Python reference (`startswith("return ")`
+#   requires the space). A hand-built {"kind": "return", "expr": none}
+#   statement still lowers to return_none, mirroring `_lower`.
+# - Jump targets are computed from measured body lengths before assembly
+#   instead of the reference's patch-in-place (the reference writes a
+#   placeholder target and overwrites it after lowering the body). The
+#   emitted indices are identical; only the construction order differs,
+#   because this slice never mutates an already-built instruction.
+# - Fixed base quirks of the reference are replicated exactly: `set_index`
+#   compiles its index at base + 1 and its value at base + 2 (not
+#   base + length), and `map_get` / `map_set` / `append` / `has_key` /
+#   `contains` compile their later arguments at base + 1 / base + 2.
+#   These bases only matter for the __zap_short_<base> temporary names
+#   inside nested and/or expressions, and the fixtures pin them.
+# - The reference's {"kind": "index"} branch self-recurses (it compiles
+#   the node as its own base, which raises RecursionError in Python) and
+#   is unreachable: the parser only ever emits "index_expr". This slice
+#   compiles "index" the same way as "index_expr" instead of reproducing
+#   the reference crash; no fixture can distinguish the two.
+# - NOT covered (no dedicated lowering): classes, try/except, import,
+#   methods and field access. The Python reference has no branches for
+#   them either: they fall through to expression statements, and "."
+#   is dropped silently by the tokenizer, so `x.y()` parses as the
+#   variable `x`. This slice reproduces that fall-through exactly
+#   rather than inventing new semantics.
+# - Unknown statement kinds lower to [] and unknown expression kinds
+#   compile to [], exactly like the reference `_lower` / `_compile_expr`
+#   fall-throughs; the gate pins both as rejection fixtures.
+# - Indentation is counted in spaces only, exactly like the reference
+#   (`len(raw) - len(raw.lstrip(" "))`); a leading tab counts as indent 0.
+# - Identifiers are ASCII only, via the slice-1 helpers; this matches
+#   the slice-1/slice-2 bound.
+#
+# This module imports only the slice-1 tokenizer and the slice-2
+# expression parser (`bootstrap/b4/seed_frontend.zp`,
+# `bootstrap/b4/seed_parser.zp`); it imports no other module, never
+# imports the C backend (lowering produces the bytecode the backend
+# consumes), and references no Rust/native fallback.
+
+import "bootstrap/b4/seed_frontend.zp"
+import "bootstrap/b4/seed_parser.zp"
+
+export fn seed_lowering_index_of(text, needle, start):
+    let i = start
+    let n = len(text)
+    let m = len(needle)
+    while true:
+        if i + m > n:
+            break
+        if substring(text, i, i + m) == needle:
+            return i
+        i = i + 1
+    return 0 - 1
+
+export fn seed_lowering_rindex_of(text, needle):
+    let found = 0 - 1
+    let i = 0
+    let n = len(text)
+    let m = len(needle)
+    while true:
+        if i + m > n:
+            break
+        if substring(text, i, i + m) == needle:
+            found = i
+        i = i + 1
+    return found
+
+export fn seed_lowering_strip(text):
+    let start = 0
+    let n = len(text)
+    while true:
+        if start >= n:
+            break
+        let ch = char_at(text, start)
+        if ch == " " or ch == "\t" or ch == "\r":
+            start = start + 1
+        else:
+            break
+    let end = n
+    while true:
+        if end <= start:
+            break
+        let last = char_at(text, end - 1)
+        if last == " " or last == "\t" or last == "\r":
+            end = end - 1
+        else:
+            break
+    return substring(text, start, end)
+
+export fn seed_lowering_rstrip_colons(text):
+    let end = len(text)
+    while true:
+        if end <= 0:
+            break
+        if char_at(text, end - 1) == ":":
+            end = end - 1
+        else:
+            break
+    return substring(text, 0, end)
+
+export fn seed_lowering_split_params(text):
+    let params = []
+    let start = 0
+    let n = len(text)
+    let i = 0
+    while true:
+        if i >= n:
+            break
+        if char_at(text, i) == ",":
+            let part = seed_lowering_strip(substring(text, start, i))
+            if part != "":
+                params = append(params, part)
+            start = i + 1
+        i = i + 1
+    if start < n:
+        let tail = seed_lowering_strip(substring(text, start, n))
+        if tail != "":
+            params = append(params, tail)
+    return params
+
+export fn seed_lowering_is_identifier(name):
+    if len(name) == 0:
+        return false
+    if not seed_is_ident_start(char_at(name, 0)):
+        return false
+    let i = 1
+    while true:
+        if i >= len(name):
+            break
+        if not seed_is_ident_continue(char_at(name, i)):
+            return false
+        i = i + 1
+    return true
+
+export fn seed_lowering_concat(left, right):
+    let result = []
+    for left_item in left:
+        result = append(result, left_item)
+    for right_item in right:
+        result = append(result, right_item)
+    return result
+
+export fn seed_split_lines(text):
+    let raw_lines = []
+    let start = 0
+    let n = len(text)
+    let i = 0
+    while true:
+        if i >= n:
+            break
+        if char_at(text, i) == "\n":
+            raw_lines = append(raw_lines, substring(text, start, i))
+            start = i + 1
+        i = i + 1
+    if start < n:
+        raw_lines = append(raw_lines, substring(text, start, n))
+    let lines = []
+    for raw in raw_lines:
+        let indent = 0
+        while true:
+            if indent >= len(raw):
+                break
+            if char_at(raw, indent) == " ":
+                indent = indent + 1
+            else:
+                break
+        let stripped = seed_lowering_strip(raw)
+        if stripped != "" and not starts_with(stripped, "#"):
+            lines = append(lines, {"indent": indent, "text": stripped})
+    return lines
+
+export fn seed_lowering_binop_op(op):
+    if op == "+":
+        return "add"
+    if op == "-":
+        return "subtract"
+    if op == "*":
+        return "multiply"
+    if op == "/":
+        return "divide"
+    if op == "%":
+        return "remainder"
+    if op == "<":
+        return "less"
+    if op == ">":
+        return "greater"
+    if op == "==":
+        return "equal"
+    if op == "!=":
+        return "not_equal"
+    if op == "<=":
+        return "less_equal"
+    if op == ">=":
+        return "greater_equal"
+    if op == "and":
+        return "and"
+    if op == "or":
+        return "or"
+    if op == "in":
+        return "in"
+    return op
+
+export fn seed_compile_expr(node, base):
+    let kind = node["kind"]
+    if kind == "unary":
+        if node["op"] == "+":
+            return seed_compile_expr(node["operand"], base)
+        let unary_instrs = [{"op": "const", "value": 0}]
+        unary_instrs = seed_lowering_concat(unary_instrs, seed_compile_expr(node["operand"], base + 1))
+        unary_instrs = append(unary_instrs, {"op": "subtract"})
+        return unary_instrs
+    if kind == "num":
+        return [{"op": "const", "value": node["value"]}]
+    if kind == "str":
+        return [{"op": "const", "value": node["value"]}]
+    if kind == "bool":
+        return [{"op": "const", "value": node["value"]}]
+    if kind == "var":
+        return [{"op": "load", "name": node["name"]}]
+    if kind == "call":
+        let call_instrs = []
+        for arg in node["args"]:
+            call_instrs = seed_lowering_concat(call_instrs, seed_compile_expr(arg, base + len(call_instrs)))
+        call_instrs = append(call_instrs, {"argc": len(node["args"]), "name": node["name"], "op": "call"})
+        return call_instrs
+    if kind == "binop":
+        if node["op"] == "and" or node["op"] == "or":
+            let temp_name = "__zap_short_" + str(base)
+            let left_part = seed_compile_expr(node["left"], base)
+            let left_copy = seed_lowering_concat(left_part, [{"name": temp_name, "op": "store"}, {"name": temp_name, "op": "load"}])
+            let jump_op = "jump_if_false"
+            if node["op"] == "or":
+                jump_op = "jump_if_true"
+            let right_part = seed_compile_expr(node["right"], base + len(left_copy) + 2)
+            let false_index = base + len(left_copy) + 2 + len(right_part) + 2
+            let end_index = false_index + 1
+            let short_result = seed_lowering_concat(left_copy, [{"op": jump_op, "target": false_index}, {"name": temp_name, "op": "load"}])
+            short_result = seed_lowering_concat(short_result, right_part)
+            short_result = append(short_result, {"op": seed_lowering_binop_op(node["op"])})
+            short_result = append(short_result, {"op": "jump", "target": end_index})
+            short_result = append(short_result, {"op": "const", "value": node["op"] == "or"})
+            return short_result
+        let plain_left = seed_compile_expr(node["left"], base)
+        let plain_right = seed_compile_expr(node["right"], base + len(plain_left))
+        let plain_result = seed_lowering_concat(plain_left, plain_right)
+        plain_result = append(plain_result, {"op": seed_lowering_binop_op(node["op"])})
+        return plain_result
+    if kind == "list":
+        let list_instrs = []
+        for element in node["elements"]:
+            list_instrs = seed_lowering_concat(list_instrs, seed_compile_expr(element, base + len(list_instrs)))
+        list_instrs = append(list_instrs, {"count": len(node["elements"]), "op": "make_list"})
+        return list_instrs
+    if kind == "not":
+        let not_instrs = seed_compile_expr(node["operand"], base)
+        not_instrs = append(not_instrs, {"op": "not"})
+        return not_instrs
+    if kind == "map":
+        let map_instrs = [{"op": "make_map"}]
+        for entry in node["entries"]:
+            map_instrs = seed_lowering_concat(map_instrs, seed_compile_expr(entry[0], base + len(map_instrs)))
+            map_instrs = seed_lowering_concat(map_instrs, seed_compile_expr(entry[1], base + len(map_instrs)))
+            map_instrs = append(map_instrs, {"op": "map_set_pair"})
+        return map_instrs
+    if kind == "map_get":
+        let get_instrs = seed_compile_expr(node["args"][0], base)
+        get_instrs = seed_lowering_concat(get_instrs, seed_compile_expr(node["args"][1], base + 1))
+        get_instrs = append(get_instrs, {"op": "map_get"})
+        return get_instrs
+    if kind == "map_set":
+        let set_instrs = seed_compile_expr(node["args"][0], base)
+        set_instrs = seed_lowering_concat(set_instrs, seed_compile_expr(node["args"][1], base + 1))
+        set_instrs = seed_lowering_concat(set_instrs, seed_compile_expr(node["args"][2], base + 2))
+        set_instrs = append(set_instrs, {"op": "map_set"})
+        return set_instrs
+    if kind == "append":
+        let append_instrs = seed_compile_expr(node["args"][0], base)
+        append_instrs = seed_lowering_concat(append_instrs, seed_compile_expr(node["args"][1], base + 1))
+        append_instrs = append(append_instrs, {"op": "list_append"})
+        return append_instrs
+    if kind == "keys":
+        let keys_instrs = seed_compile_expr(node["args"][0], base)
+        keys_instrs = append(keys_instrs, {"op": "map_keys"})
+        return keys_instrs
+    if kind == "values":
+        let values_instrs = seed_compile_expr(node["args"][0], base)
+        values_instrs = append(values_instrs, {"op": "map_values"})
+        return values_instrs
+    if kind == "has_key":
+        let has_key_instrs = seed_compile_expr(node["args"][0], base)
+        has_key_instrs = seed_lowering_concat(has_key_instrs, seed_compile_expr(node["args"][1], base + 1))
+        has_key_instrs = append(has_key_instrs, {"op": "map_has_key"})
+        return has_key_instrs
+    if kind == "contains":
+        let contains_instrs = seed_compile_expr(node["args"][0], base)
+        contains_instrs = seed_lowering_concat(contains_instrs, seed_compile_expr(node["args"][1], base + 1))
+        contains_instrs = append(contains_instrs, {"op": "list_contains"})
+        return contains_instrs
+    if kind == "index" or kind == "index_expr":
+        let base_instrs = seed_compile_expr(node["base"], base)
+        let index_instrs = seed_lowering_concat(base_instrs, seed_compile_expr(node["index"], base + len(base_instrs)))
+        index_instrs = append(index_instrs, {"op": "list_get"})
+        return index_instrs
+    if kind == "len":
+        let len_instrs = seed_compile_expr(node["arg"], base)
+        len_instrs = append(len_instrs, {"op": "list_len"})
+        return len_instrs
+    return []
+
+export fn seed_lower_stmts(stmts, base):
+    let result = []
+    for stmt in stmts:
+        result = seed_lowering_concat(result, seed_lower_stmt(stmt, base + len(result)))
+    return result
+
+export fn seed_lower_stmt(stmt, base):
+    let kind = stmt["kind"]
+    if kind == "let" or kind == "assign":
+        let store_instrs = seed_compile_expr(stmt["expr"], base)
+        store_instrs = append(store_instrs, {"name": stmt["name"], "op": "store"})
+        return store_instrs
+    if kind == "set_index":
+        let set_index_instrs = [{"name": stmt["name"], "op": "load"}]
+        set_index_instrs = seed_lowering_concat(set_index_instrs, seed_compile_expr(stmt["index"], base + 1))
+        set_index_instrs = seed_lowering_concat(set_index_instrs, seed_compile_expr(stmt["expr"], base + 2))
+        set_index_instrs = append(set_index_instrs, {"op": "list_set"})
+        set_index_instrs = append(set_index_instrs, {"op": "pop"})
+        return set_index_instrs
+    if kind == "say":
+        let say_instrs = seed_compile_expr(stmt["expr"], base)
+        say_instrs = append(say_instrs, {"op": "print"})
+        return say_instrs
+    if kind == "return":
+        if stmt["expr"] == none:
+            return [{"op": "return_none"}]
+        let return_instrs = seed_compile_expr(stmt["expr"], base)
+        return_instrs = append(return_instrs, {"op": "return_value"})
+        return return_instrs
+    if kind == "expr":
+        let expr_instrs = seed_compile_expr(stmt["expr"], base)
+        expr_instrs = append(expr_instrs, {"op": "pop"})
+        return expr_instrs
+    if kind == "if":
+        let if_cond = seed_compile_expr(stmt["cond"], base)
+        let then_instrs = seed_lower_stmts(stmt["then"], base + len(if_cond) + 1)
+        if stmt["else"] == none:
+            let if_instrs = seed_lowering_concat(if_cond, [{"op": "jump_if_false", "target": base + len(if_cond) + 1 + len(then_instrs)}])
+            if_instrs = seed_lowering_concat(if_instrs, then_instrs)
+            return if_instrs
+        let else_instrs = seed_lower_stmts(stmt["else"], base + len(if_cond) + 1 + len(then_instrs) + 1)
+        let if_else_instrs = seed_lowering_concat(if_cond, [{"op": "jump_if_false", "target": base + len(if_cond) + 1 + len(then_instrs) + 1}])
+        if_else_instrs = seed_lowering_concat(if_else_instrs, then_instrs)
+        if_else_instrs = append(if_else_instrs, {"op": "jump", "target": base + len(if_cond) + 1 + len(then_instrs) + 1 + len(else_instrs)})
+        if_else_instrs = seed_lowering_concat(if_else_instrs, else_instrs)
+        return if_else_instrs
+    if kind == "while":
+        let while_cond = seed_compile_expr(stmt["cond"], base)
+        let while_body = seed_lower_stmts(stmt["body"], base + len(while_cond) + 1)
+        let while_instrs = seed_lowering_concat(while_cond, [{"op": "jump_if_false", "target": base + len(while_cond) + 1 + len(while_body) + 1}])
+        while_instrs = seed_lowering_concat(while_instrs, while_body)
+        while_instrs = append(while_instrs, {"op": "jump", "target": base})
+        return while_instrs
+    if kind == "for":
+        let iter_name = "__for_iter_" + stmt["var"]
+        let idx_name = "__for_idx_" + stmt["var"]
+        let len_name = "__for_len_" + stmt["var"]
+        let for_head = seed_compile_expr(stmt["iterable"], base)
+        for_head = append(for_head, {"name": iter_name, "op": "store"})
+        for_head = append(for_head, {"op": "const", "value": 0})
+        for_head = append(for_head, {"name": idx_name, "op": "store"})
+        for_head = append(for_head, {"name": iter_name, "op": "load"})
+        for_head = append(for_head, {"op": "list_len"})
+        for_head = append(for_head, {"name": len_name, "op": "store"})
+        let cond_start = len(for_head)
+        let for_fetch = [{"name": idx_name, "op": "load"}, {"name": len_name, "op": "load"}, {"op": "less"}]
+        let for_elem = [{"name": iter_name, "op": "load"}, {"name": idx_name, "op": "load"}, {"op": "list_get"}, {"name": stmt["var"], "op": "store"}]
+        let for_body = seed_lower_stmts(stmt["body"], base + cond_start + 8)
+        let for_incr = [{"name": idx_name, "op": "load"}, {"op": "const", "value": 1}, {"op": "add"}, {"name": idx_name, "op": "store"}]
+        let for_exit = base + cond_start + 8 + len(for_body) + 4 + 1
+        let for_instrs = seed_lowering_concat(for_head, for_fetch)
+        for_instrs = append(for_instrs, {"op": "jump_if_false", "target": for_exit})
+        for_instrs = seed_lowering_concat(for_instrs, for_elem)
+        for_instrs = seed_lowering_concat(for_instrs, for_body)
+        for_instrs = seed_lowering_concat(for_instrs, for_incr)
+        for_instrs = append(for_instrs, {"op": "jump", "target": base + cond_start})
+        return for_instrs
+    return []
+
+export fn seed_parse_block(lines, idx, indent):
+    let stmts = []
+    let i = idx
+    while true:
+        if i >= len(lines):
+            break
+        let line = lines[i]
+        if line["indent"] < indent:
+            break
+        if line["indent"] > indent:
+            i = i + 1
+        else:
+            let parsed = seed_parse_stmt(lines, i, indent)
+            if parsed["stmt"] != none:
+                stmts = append(stmts, parsed["stmt"])
+            i = parsed["idx"]
+    return {"idx": i, "stmts": stmts}
+
+export fn seed_parse_stmt(lines, idx, indent):
+    let line = lines[idx]
+    let text = line["text"]
+    if starts_with(text, "fn "):
+        let header = text
+        if ends_with(text, ":"):
+            header = substring(text, 0, len(text) - 1)
+        let fn_rest = seed_lowering_strip(substring(header, 3, len(header)))
+        let fn_open = seed_lowering_index_of(fn_rest, "(", 0)
+        let fn_name = seed_lowering_strip(substring(fn_rest, 0, fn_open))
+        let fn_close = seed_lowering_rindex_of(fn_rest, ")")
+        let fn_params = seed_lowering_split_params(substring(fn_rest, fn_open + 1, fn_close))
+        let fn_body_indent = lines[idx + 1]["indent"]
+        let fn_body_parsed = seed_parse_block(lines, idx + 1, fn_body_indent)
+        return {"idx": fn_body_parsed["idx"], "stmt": {"body": fn_body_parsed["stmts"], "kind": "function", "name": fn_name, "params": fn_params}}
+    if starts_with(text, "if "):
+        let if_cond_text = seed_lowering_strip(seed_lowering_rstrip_colons(substring(text, 3, len(text))))
+        let if_cond = seed_parse_expr(if_cond_text)
+        let if_body_indent = lines[idx + 1]["indent"]
+        let if_body_parsed = seed_parse_block(lines, idx + 1, if_body_indent)
+        let if_end = if_body_parsed["idx"]
+        let if_else_body = none
+        if if_end < len(lines):
+            let end_line = lines[if_end]
+            if end_line["indent"] == indent and end_line["text"] == "else:":
+                let else_body_indent = lines[if_end + 1]["indent"]
+                let else_body_parsed = seed_parse_block(lines, if_end + 1, else_body_indent)
+                if_else_body = else_body_parsed["stmts"]
+                if_end = else_body_parsed["idx"]
+        return {"idx": if_end, "stmt": {"cond": if_cond, "else": if_else_body, "kind": "if", "then": if_body_parsed["stmts"]}}
+    if starts_with(text, "while "):
+        let while_cond_text = seed_lowering_strip(seed_lowering_rstrip_colons(substring(text, 6, len(text))))
+        let while_cond = seed_parse_expr(while_cond_text)
+        let while_body_indent = lines[idx + 1]["indent"]
+        let while_body_parsed = seed_parse_block(lines, idx + 1, while_body_indent)
+        return {"idx": while_body_parsed["idx"], "stmt": {"body": while_body_parsed["stmts"], "cond": while_cond, "kind": "while"}}
+    if starts_with(text, "for "):
+        let for_rest = seed_lowering_strip(seed_lowering_rstrip_colons(substring(text, 4, len(text))))
+        let for_in_pos = seed_lowering_index_of(for_rest, " in ", 0)
+        let for_var = seed_lowering_strip(substring(for_rest, 0, for_in_pos))
+        let for_iterable = seed_parse_expr(seed_lowering_strip(substring(for_rest, for_in_pos + 4, len(for_rest))))
+        let for_body_indent = lines[idx + 1]["indent"]
+        let for_body_parsed = seed_parse_block(lines, idx + 1, for_body_indent)
+        return {"idx": for_body_parsed["idx"], "stmt": {"body": for_body_parsed["stmts"], "iterable": for_iterable, "kind": "for", "var": for_var}}
+    if starts_with(text, "let "):
+        let let_rhs = substring(text, 4, len(text))
+        let let_eq = seed_lowering_index_of(let_rhs, "=", 0)
+        let let_name = seed_lowering_strip(substring(let_rhs, 0, let_eq))
+        let let_expr = seed_parse_expr(seed_lowering_strip(substring(let_rhs, let_eq + 1, len(let_rhs))))
+        return {"idx": idx + 1, "stmt": {"expr": let_expr, "kind": "let", "name": let_name}}
+    if starts_with(text, "say "):
+        let say_expr = seed_parse_expr(seed_lowering_strip(substring(text, 4, len(text))))
+        return {"idx": idx + 1, "stmt": {"expr": say_expr, "kind": "say"}}
+    if starts_with(text, "return "):
+        let return_expr = seed_parse_expr(seed_lowering_strip(substring(text, 7, len(text))))
+        return {"idx": idx + 1, "stmt": {"expr": return_expr, "kind": "return"}}
+    let eq_pos = seed_lowering_index_of(text, "=", 0)
+    if eq_pos >= 0:
+        if not (eq_pos + 1 < len(text) and char_at(text, eq_pos + 1) == "="):
+            let assign_name = seed_lowering_strip(substring(text, 0, eq_pos))
+            let assign_expr_text = seed_lowering_strip(substring(text, eq_pos + 1, len(text)))
+            if seed_lowering_is_identifier(assign_name):
+                return {"idx": idx + 1, "stmt": {"expr": seed_parse_expr(assign_expr_text), "kind": "assign", "name": assign_name}}
+            if ends_with(assign_name, "]") and contains(assign_name, "["):
+                let bracket_pos = seed_lowering_index_of(assign_name, "[", 0)
+                let base_name = seed_lowering_strip(substring(assign_name, 0, bracket_pos))
+                let index_src = seed_lowering_strip(substring(assign_name, bracket_pos + 1, len(assign_name) - 1))
+                if seed_lowering_is_identifier(base_name) and index_src != "":
+                    return {"idx": idx + 1, "stmt": {"expr": seed_parse_expr(assign_expr_text), "index": seed_parse_expr(index_src), "kind": "set_index", "name": base_name}}
+    let fallback_expr = seed_parse_expr(text)
+    return {"idx": idx + 1, "stmt": {"expr": fallback_expr, "kind": "expr"}}
+
+export fn seed_compile_program(source):
+    let lines = seed_split_lines(source)
+    let functions = []
+    let main = []
+    let i = 0
+    while true:
+        if i >= len(lines):
+            break
+        let top_line = lines[i]
+        if top_line["indent"] != 0:
+            i = i + 1
+        else:
+            let top_parsed = seed_parse_stmt(lines, i, 0)
+            if top_parsed["stmt"] != none:
+                let top_stmt = top_parsed["stmt"]
+                if top_stmt["kind"] == "function":
+                    functions = append(functions, top_stmt)
+                else:
+                    main = append(main, top_stmt)
+            i = top_parsed["idx"]
+    let program = []
+    for fn in functions:
+        let fdef_index = len(program)
+        let fn_body = seed_lower_stmts(fn["body"], fdef_index + 1)
+        program = append(program, {"end": fdef_index + 1 + len(fn_body), "entry": fdef_index + 1, "name": fn["name"], "op": "function_def", "params": fn["params"]})
+        program = seed_lowering_concat(program, fn_body)
+    for main_stmt in main:
+        program = seed_lowering_concat(program, seed_lower_stmt(main_stmt, len(program)))
+    program = append(program, {"op": "halt"})
+    return program
+
+export fn seed_lowering_ownership():
+    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/seed_lowering.zp", "stage": "seed_statement_parser_and_lowering", "status": "zap_owned"}], "owner": "zap", "reference_owner": "python_compile", "reference_source": "host/zap-bootstrap/compile.py", "schema_version": 1, "status": "zap_owned_seed_lowering_slice"}
