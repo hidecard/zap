@@ -1,12 +1,21 @@
-## v2.2.7
-
-- Remediated the six RustSec advisories present on the Framework branch by updating the native dependency graph to the clean v2.2.6 security baseline.
-- Updated the Framework branch to Rust 1.88.0, added native/host RustSec CI gates, and fixed rcgen 0.13 TLS test compatibility.
-- Added the Zap-native Framework starter validation and synchronized release-facing documentation.
-
 # Zap Changelog
 
 ## [Unreleased]
+
+### Self-hosting (Step 5)
+- Migrated Zap-owned builtin call dispatch for 24 builtins into `bootstrap/b4/c_backend.zp`, with structure-gate and emitted-C fixtures.
+- Migrated the remaining 5 builtins (`json`, `read_file`, `write_file`, `exists`, `diagnostic`) into the Zap-owned backend; the builtin manifest now covers 31/31 entries of the Python reference `_BUILTIN_SPECS` table, with file/JSON/diagnostic runtime helpers and structure-gate plus emitted-C fixtures.
+- Fixed the C3 MRO gate: `run_case` now uses a bare basename expanded to `"$TMPDIR_GATE/case_*.zp"`.
+- Fixed the break/payload gate: stderr is separated from compared output (`2> "$out.err"`), so Rust toolchain notices no longer pollute comparisons.
+
+### Security
+- Remediated RustSec advisories RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659 (serde_json 1.0.154 → 1.0.157) and RUSTSEC-2026-0592 (url 2.5.8 → 2.5.9, with form_urlencoded 1.2.2 → 1.2.3) by regenerating both `native/Cargo.lock` and `host/zap-host/Cargo.lock` with `cargo update`.
+
+### Documentation (Step 12 verification, 2026-12-09)
+- Standard-library index baseline corrected from the v2.11.7 development line to v2.11.18; `web_serve` added to the network domain row (it is in the machine-readable catalog but was missing from the index).
+- Documentation navigation M3-DOC-01 checked-surfaces table rebuilt; its six rows had decayed to bare version strings.
+- Standard-library stability policy release-decision line corrected from v2.2.7 to v2.11.18.
+- Known remaining drift (not fixed here): the machine-readable catalog `native/src/stdlib_catalog.rs` omits three implemented public builtins — `upper` (text), `get` (collections), `exists` (filesystem) — see `docs/STEP12_VERIFICATION_EN.md` and the prepared `native/stdlib_catalog.patch`.
 
 ### P0 release hygiene
 - Added `scripts/bootstrap/assert_clean_repo_root.sh` CI assertion that runs a representative subset of bootstrap verifiers (success path and forced-failure path) and fails nonzero if any `$ROOT_DIR` scratch artifact remains after EXIT. This closes the TODO.md "temporary file cleanup via trap + CI assertion" P0 follow-up and gives a deterministic regression gate for the missing-trap class of bugs.
@@ -175,6 +184,12 @@
 - Improved diagnostic ranges to target tabs, trailing whitespace, long-line overflow, and quoted identifiers instead of highlighting the entire line.
 - Added safe server quick fixes for replacing tabs, removing trailing whitespace, adding missing function parentheses, and inserting a uniquely inferred unmatched closing delimiter.
 - Added diagnostic `fixIds` metadata and line-aware malformed function-signature errors while preserving CLI diagnostics compatibility.
+
+## [2.2.7]
+
+- Remediated the six RustSec advisories present on the Framework branch by updating the native dependency graph to the clean v2.2.6 security baseline.
+- Updated the Framework branch to Rust 1.88.0, added native/host RustSec CI gates, and fixed rcgen 0.13 TLS test compatibility.
+- Added the Zap-native Framework starter validation and synchronized release-facing documentation.
 
 ## [2.2.6] — 2026-08-23
 

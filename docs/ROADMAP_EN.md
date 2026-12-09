@@ -16,7 +16,7 @@ Zap's implementation order follows seven phases. Phase 0 is mandatory: B4 must b
 | 5 | Real-world application ecosystem | Web, SQLite, package, and example foundations exist; integration validation remains ongoing |
 | 6–7 | AI applications, community, and adoption | Provider-neutral AI contracts, examples, tutorials, and transparent adoption evidence remain planned |
 
-**Current evidence:** master `b5b5fa1`; latest overall CI run [42849365359](https://github.com/hidecard/zap/actions/runs/42849365359) passed the three C-backend platform jobs and cross-platform comparison but failed the Rust-quality `run_zap()` portability smoke on a Bash parse error and a leaked `.zap-c3-gate.7fFkJW` artifact.
+**Current evidence (verified 2026-12-09, master `8611bc42`):** the three C-backend platform jobs and cross-platform comparison pass; the `run_zap()` portability smoke passed on runs 48195734317, 48198429451 and 48201179181 after the C3 MRO gate fix (`23d778c`) and the break/payload stderr-separation fix (`b6fda4e`). The only failing step on the latest completed runs was the RustSec audit (step 20), fixed on master by `8611bc42` (serde_json 1.0.154 → 1.0.157, url 2.5.8 → 2.5.9); CI run 48203479329 was in progress when this note was written — re-check its result before citing it as evidence. B4 remains **not certified**: full Zap-owned production ownership and certified Rust-free three-platform seed provenance remain incomplete.
 
 ## Quick Reference
 

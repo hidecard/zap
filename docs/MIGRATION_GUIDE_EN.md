@@ -15,15 +15,17 @@ This guide helps you migrate your Zap projects between major versions. Each sect
 
 ## v2.11.x to v2.12.x
 
-**Status:** v2.12 is not yet released. This section will be updated when v2.12 is released.
+**Status:** v2.12 is not yet released. This section is current as of master `8611bc42` (2026-12-09) and will be updated when v2.12 is released.
 
 **Expected changes:**
 - B4 self-hosting certification updates
 - Additional Zap-owned C backend migration slices
 - Enhanced type-checker generic support
 
+**Breaking changes landed on master so far:** none. Everything merged after v2.11.18 is minor-compatible under the standard-library stability policy (`docs/STDLIB_POLICY_EN.md`): Zap-owned builtin-call dispatch slices (31/31 bootstrap builtins, including `json`, `read_file`, `write_file`, `exists`, `diagnostic`), C-backend gate fixes, and build-only dependency bumps (serde_json 1.0.154 → 1.0.157, url 2.5.8 → 2.5.9) change no public builtin, diagnostic contract, or platform guarantee. No public API is deprecated on master.
+
 **Migration steps:**
-- No migration steps available yet
+- No migration steps required for code written against v2.11.x at this time. Re-check this section at v2.12 release: if B4 certification lands a production-path ownership change, any required migration will be documented here first.
 
 ---
 
@@ -160,7 +162,7 @@ scripts/test_p001_parity.sh
 
 ## v0.x to v2.0.x
 
-**Release:** [v2.11.18 release notes](RELEASE_2.11.18_EN.md)
+**Release:** v2.0 release notes (see [GitHub Releases](https://github.com/hidecard/zap/releases); the previous link incorrectly pointed at the v2.11.18 notes)
 
 ### Breaking Changes
 

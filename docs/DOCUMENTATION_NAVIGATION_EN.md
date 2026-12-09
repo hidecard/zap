@@ -23,12 +23,16 @@
 
 | Audience section | Verified entry point | Canonical companion |
 |---|---|---|
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
+| New learner | [Language Guide](LEARN_ZAP_EN.md) | [Usage guide](USAGE_EN.md) |
+| Language user | [Syntax reference](SYNTAX_GUIDE_EN.md) | [Language specification](LANGUAGE_SPEC_EN.md) |
+| Package author | [Package guide](PACKAGE_EN.md) | [Stdlib index](STDLIB_INDEX_EN.md) |
+| Framework contributor | [Framework guide](FRAMEWORK_EN.md) | [Zap-first Web guide](ZAP_WEB_NATIVE_EN.md) |
+| Runtime maintainer | [Language specification](LANGUAGE_SPEC_EN.md) | [Memory model](MEMORY_MODEL_EN.md) |
+| Tooling contributor | [Async/LSP guide](ASYNC_LSP_EN.md) | [LSP implementation](../native/src/lsp.rs) |
+| Deployment operator | [Deployment guide](DEPLOYMENT_EN.md) | [Production operations](PRODUCTION_OPERATIONS_EN.md) |
+| Release operator | [Release version policy](RELEASE_VERSION_POLICY_EN.md) | [Current status](CURRENT_STATUS_EN.md) |
+| Bootstrap engineer | [Rust-independence roadmap](RUST_INDEPENDENCE_ROADMAP_EN.md) | [Self-hosting acceptance contract](COMPILER_SELF_HOSTING_A_ACCEPTANCE_EN.md) |
+| Language designer | [Traits/composition RFC](TRAITS_RFC_EN.md) | [Language specification](LANGUAGE_SPEC_EN.md) |
 
 ## Normative contract map
 

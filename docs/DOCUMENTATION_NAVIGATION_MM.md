@@ -23,12 +23,16 @@
 
 | Audience section | Verified entry point | Canonical companion |
 |---|---|---|
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
- — v2.11.18 |
+| အသစ်စတင်လေ့လာည်သူ | [Zap Language Guide](LEARN_ZAP_MM.md) | [Usage guide](USAGE.md) |
+| Language user | [Syntax guide](SYNTAX_GUIDE.md) | [Language specification](LANGUAGE_SPEC_MM.md) |
+| Package author | [Burmese package guide](PACKAGE.md) | [Stdlib index](STDLIB_INDEX_MM.md) |
+| Framework contributor | [Framework guide](FRAMEWORK_MM.md) | [Zap-first Web guide](ZAP_WEB_NATIVE_MM.md) |
+| Runtime maintainer | [Language specification](LANGUAGE_SPEC_MM.md) | [Memory model](MEMORY_MODEL_MM.md) |
+| Tooling contributor | [Async/LSP guide](ASYNC_LSP_MM.md) | [LSP implementation](../native/src/lsp.rs) |
+| Deployment operator | [Deployment guide](DEPLOYMENT_MM.md) | [Production operations](PRODUCTION_OPERATIONS_MM.md) |
+| Release operator | [Release version policy](RELEASE_VERSION_POLICY_MM.md) | [လက်ရှိအခေအေ](CURRENT_STATUS_MM.md) |
+| Bootstrap engineer | [Rust-independence roadmap](RUST_INDEPENDENCE_ROADMAP_MM.md) | [Self-hosting acceptance contract](COMPILER_SELF_HOSTING_A_ACCEPTANCE_MM.md) |
+| Language designer | [Traits/composition RFC](TRAITS_RFC_MM.md) | [Language specification](LANGUAGE_SPEC_MM.md) |
 
 ## Normative contract map
 
