@@ -1,7 +1,7 @@
 # Zap Remaining Work — Step-by-Step Plan
 
-**Baseline:** master @ `b5b5fa1`, latest release `v2.11.18`
-**Date:** 2026-11-14
+**Baseline:** master @ `b6fda4e`, latest release `v2.11.18`
+**Date:** 2026-12-09
 **Status:** B4 acceptance 19/19 remains declared pass and the C-backend Linux/Windows/macOS jobs plus cross-platform comparison pass on the latest master. B4 is still `not-certified` because full Zap-owned production ownership and certified Rust-free three-platform seed provenance remain incomplete. The overall CI run `42849365359` is currently red in the `run_zap()` portability smoke due to a Bash parse failure in `verify_b4_source_to_vm_break_payload_10.sh` and a leaked `.zap-c3-gate.7fFkJW` scratch file. Phase 1 reliability/specification/runtime/async/release gates remain largely complete; Phase 2–7 roadmap work is sequenced below.
 
 **Roadmap alignment:** The attached AI-native plan is adopted as the parent plan: Phase 0 B4 certification, Phase 1 language reliability, Phase 2 developer experience, Phase 3 AI-readable interfaces, Phase 4 permission-aware agent integration, Phase 5 real-world applications, Phase 6 AI application contracts, and Phase 7 community/adoption. Workstreams A–D map respectively to the existing audit/foundation, interface prototypes, integration/release verification, and application/ecosystem sections in this repository.
@@ -51,9 +51,9 @@ _B4 is the critical-path blocker. Everything else can proceed in parallel, but B
 - [x] Updated `verify_b4_evidence.sh` to support Zap-produced seeds (`--seed-path` arg + auto-detection)
 - [x] Script correctly identifies specialized seed limitation and skips executable gates with clear message
 - [x] Added CI step in `c-backend` job to run `verify_b4_evidence.sh --run-gates` with Zap-produced seed on all 3 platforms
-- [ ] Run Linux x86_64 `verify_b4_evidence.sh --run-gates` with Zap-produced seed via CI (in progress - triggered by push 46b5807)
-- [ ] Run Windows x86_64 `verify_b4_evidence.sh --run-gates` with Zap-produced seed via CI (in progress)
-- [ ] Run macOS ARM64 `verify_b4_evidence.sh --run-gates` with Zap-produced seed via CI (in progress)
+- [x] Run Linux x86_64 `verify_b4_evidence.sh --run-gates` with Zap-produced seed via CI (done — CI run 48194597436, step "Run B4 evidence verification with Zap-produced seed" success)
+- [x] Run Windows x86_64 `verify_b4_evidence.sh --run-gates` with Zap-produced seed via CI (done — CI run 48194597436, step "Run B4 evidence verification with Zap-produced seed" success)
+- [x] Run macOS ARM64 `verify_b4_evidence.sh --run-gates` with Zap-produced seed via CI (done — CI run 48194597436, step "Run B4 evidence verification with Zap-produced seed" success)
 - [x] Compare byte-for-byte determinism across all three platforms for C-backend acceptance (done in `b4-c-backend-cross-platform` job)
 - [ ] Update `bootstrap/contracts/OWNERS.tsv` B4-004..B4-008 entries if seed pipeline changes
 
