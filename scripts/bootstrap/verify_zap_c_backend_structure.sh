@@ -70,6 +70,10 @@ let closure_runtime = c_backend_emit([{"op": "const", "value": 10}, {"op": "stor
 let control_flow = c_backend_emit([{"op": "const", "value": true}, {"op": "jump_if_false", "target": 4}, {"op": "jump", "target": 4}, {"op": "halt"}])
 let list_runtime = c_backend_emit([{"op": "const", "value": 10}, {"op": "const", "value": 20}, {"op": "make_list", "count": 2}, {"op": "dup"}, {"op": "list_len"}, {"op": "pop"}, {"op": "const", "value": 0}, {"op": "list_get"}, {"op": "pop"}, {"op": "const", "value": 1}, {"op": "const", "value": 30}, {"op": "list_set"}, {"op": "const", "value": 40}, {"op": "list_append"}, {"op": "halt"}])
 let map_runtime = c_backend_emit([{"op": "make_map"}, {"op": "const", "value": 1}, {"op": "const", "value": 10}, {"op": "map_set_pair"}, {"op": "dup"}, {"op": "const", "value": 1}, {"op": "map_get"}, {"op": "pop"}, {"op": "dup"}, {"op": "map_keys"}, {"op": "pop"}, {"op": "dup"}, {"op": "map_values"}, {"op": "pop"}, {"op": "const", "value": 2}, {"op": "const", "value": 20}, {"op": "map_set"}, {"op": "struct_new"}, {"op": "const", "value": 3}, {"op": "const", "value": 30}, {"op": "struct_set"}, {"op": "halt"}])
+let builtin_runtime = c_backend_emit([{"op": "const", "value": 42}, {"op": "call", "name": "str", "argc": 1}, {"op": "print"}, {"op": "const", "value": "7"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "zap"}, {"op": "call", "name": "len_str", "argc": 1}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": "b"}, {"op": "make_list", "count": 2}, {"op": "const", "value": ","}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "const", "value": 5}, {"op": "call", "name": "some", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_some", "argc": 1}, {"op": "print"}, {"op": "pop"}, {"op": "call", "name": "unwrap", "argc": 1}, {"op": "print"}, {"op": "call", "name": "none", "argc": 0}, {"op": "call", "name": "is_none", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+let list_concat_runtime = c_backend_emit([{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "const", "value": 3}, {"op": "const", "value": 4}, {"op": "make_list", "count": 2}, {"op": "list_concat"}, {"op": "list_len"}, {"op": "print"}, {"op": "halt"}])
+let unknown_builtin = c_backend_emit([{"op": "call", "name": "no_such_builtin", "argc": 0}, {"op": "halt"}])
+let builtin_arity_mismatch = c_backend_emit([{"op": "const", "value": 1}, {"op": "call", "name": "str", "argc": 2}, {"op": "halt"}])
 say "Generated C lines: " + str(len(result))
 say "First line: " + result[0]
 say "Has halt: " + str(contains(result, "  return 0;"))
@@ -91,13 +95,17 @@ say "Emits jump_if_false: " + str(contains(control_flow["lines"], "  if (!zap_po
 say "Emits jump: " + str(contains(control_flow["lines"], "  goto zap_label_4;"))
 say "Emits list runtime: " + str(contains(json(list_runtime["lines"]), "static long zap_list_get(long handle, long index)") and contains(json(list_runtime["lines"]), "zap_list_len(zap_pop())") and contains(json(list_runtime["lines"]), "zap_list_append(handle, value)"))
 say "Emits map/object runtime: " + str(contains(json(map_runtime["lines"]), "static void zap_map_set(long handle, long key, long value)") and contains(json(map_runtime["lines"]), "zap_map_keys_list(zap_pop())") and contains(json(map_runtime["lines"]), "zap_map_values_list(zap_pop())"))
+say "Emits builtin runtime: " + str(builtin_runtime["status"] != "rejected" and contains(json(builtin_runtime["lines"]), "zap_str_value(value)") and contains(json(builtin_runtime["lines"]), "zap_int_value(value)") and contains(json(builtin_runtime["lines"]), "strlen(zap_string_get(value))") and contains(json(builtin_runtime["lines"]), "zap_list_join(handle, sep)") and contains(json(builtin_runtime["lines"]), "zap_option_new(zap_pop(), 1)") and contains(json(builtin_runtime["lines"]), "zap_option_new(0, 0)"))
+say "Emits list_concat runtime: " + str(list_concat_runtime["status"] != "rejected" and contains(json(list_concat_runtime["lines"]), "zap_lists[left][index]") and contains(json(list_concat_runtime["lines"]), "zap_lists[right][index]") and contains(json(list_concat_runtime["lines"]), "list_concat requires lists or strings"))
+say "Rejects unknown builtin: " + str(unknown_builtin["status"] == "rejected")
+say "Rejects builtin arity mismatch: " + str(builtin_arity_mismatch["status"] == "rejected")
 EOF
 
 ZAP_TEST_FILE="$TEST_FILE"
 
 if output=$("$ZAP_BIN" "$TEST_FILE" 2>&1); then
     printf '%s\n' "$output"
-    for expected in 'Has halt: true' 'Has dup: true' 'Has and: true' 'Has not: true' 'Has or: true' 'Rejects unknown: true' 'Rejects malformed const: true' 'Accepts string validation: true' 'Emits string runtime: true' 'Emits mixed runtime: true' 'Emits generic runtime: true' 'Emits option/error runtime: true' 'Emits locals runtime: true' 'Emits function runtime: true' 'Emits closure runtime: true' 'Emits jump_if_false: true' 'Emits jump: true' 'Emits list runtime: true' 'Emits map/object runtime: true'; do
+    for expected in 'Has halt: true' 'Has dup: true' 'Has and: true' 'Has not: true' 'Has or: true' 'Rejects unknown: true' 'Rejects malformed const: true' 'Accepts string validation: true' 'Emits string runtime: true' 'Emits mixed runtime: true' 'Emits generic runtime: true' 'Emits option/error runtime: true' 'Emits locals runtime: true' 'Emits function runtime: true' 'Emits closure runtime: true' 'Emits jump_if_false: true' 'Emits jump: true' 'Emits list runtime: true' 'Emits map/object runtime: true' 'Emits builtin runtime: true' 'Emits list_concat runtime: true' 'Rejects unknown builtin: true' 'Rejects builtin arity mismatch: true'; do
         if ! grep -Fq "$expected" <<<"$output"; then
             echo "FAIL: C backend boolean emission check missing: $expected"
             exit 1

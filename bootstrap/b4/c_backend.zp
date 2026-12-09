@@ -11,7 +11,7 @@
 import "bootstrap/b4/backend/result.zp"
 
 export fn c_backend_opcode_manifest():
-    return ["add", "and", "async_new", "await", "call", "const", "divide", "dup", "equal", "error_is_error", "error_message", "error_new", "error_unwrap", "export_value", "function_def", "greater", "greater_equal", "halt", "import_module", "import_symbol", "in", "index", "jump", "jump_if_false", "jump_if_true", "less", "less_equal", "list_append", "list_contains", "list_get", "list_len", "list_reverse", "list_set", "load", "make_list", "make_map", "map_get", "map_has_key", "map_keys", "map_set", "map_set_pair", "map_values", "multiply", "not", "not_equal", "option_is_none", "option_is_some", "option_none", "option_some", "option_unwrap", "option_unwrap_or", "or", "pop", "print", "remainder", "return_none", "return_value", "store", "str_concat", "struct_field_names", "struct_get", "struct_has_field", "struct_new", "struct_set", "subtract"]
+    return ["add", "and", "async_new", "await", "call", "const", "divide", "dup", "equal", "error_is_error", "error_message", "error_new", "error_unwrap", "export_value", "function_def", "greater", "greater_equal", "halt", "import_module", "import_symbol", "in", "index", "jump", "jump_if_false", "jump_if_true", "less", "less_equal", "list_append", "list_concat", "list_contains", "list_get", "list_len", "list_reverse", "list_set", "load", "make_list", "make_map", "map_get", "map_has_key", "map_keys", "map_set", "map_set_pair", "map_values", "multiply", "not", "not_equal", "option_is_none", "option_is_some", "option_none", "option_some", "option_unwrap", "option_unwrap_or", "or", "pop", "print", "remainder", "return_none", "return_value", "store", "str_concat", "struct_field_names", "struct_get", "struct_has_field", "struct_new", "struct_set", "subtract"]
 
 export fn c_backend_opcode_manifest_contains(manifest, op):
     for candidate in manifest:
@@ -138,6 +138,9 @@ export fn c_backend_emit_header():
     let lines = ["#include <stdio.h>", "#include <stdlib.h>", "#include <stdbool.h>", "#include <string.h>", "", "#define ZAP_LIST_MAX 32", "#define ZAP_LIST_ITEMS_MAX 64", "#define ZAP_MAP_MAX 32", "#define ZAP_MAP_ENTRIES_MAX 64", "#define ZAP_STRING_MAX 64", "#define ZAP_TASKS_MAX 64", "#define ZAP_MODULE_MAX 64", "static long zap_stack[256];", "static int zap_sp = 0;", "static char zap_strings[ZAP_STRING_MAX][256];", "static int zap_string_count = 0;", "static long zap_lists[ZAP_LIST_MAX][ZAP_LIST_ITEMS_MAX];", "static int zap_list_lengths[ZAP_LIST_MAX];", "static int zap_list_count = 0;", "static long zap_map_keys[ZAP_MAP_MAX][ZAP_MAP_ENTRIES_MAX];", "static long zap_map_values[ZAP_MAP_MAX][ZAP_MAP_ENTRIES_MAX];", "static int zap_map_lengths[ZAP_MAP_MAX];", "static int zap_map_count = 0;", "static long zap_pop(void) { return zap_stack[--zap_sp]; }", "static void zap_push(long value) { zap_stack[zap_sp++] = value; }", "static long zap_string_new(const char *text) { if (zap_string_count >= ZAP_STRING_MAX) { fprintf(stderr, \"string limit exceeded\\n\"); exit(1); } strncpy(zap_strings[zap_string_count], text, 255); zap_strings[zap_string_count][255] = 0; zap_string_count += 1; return -zap_string_count; }", "static int zap_string_index(long handle) { if (handle >= 0 || handle < -zap_string_count) { fprintf(stderr, \"string handle invalid\\n\"); exit(1); } return (int)(-handle - 1); }", "static const char *zap_string_get(long handle) { return zap_strings[zap_string_index(handle)]; }", "static int zap_is_string(long value) { return value < 0 && -value <= zap_string_count; }", "static int zap_value_equal(long left, long right) { if (zap_is_string(left) && zap_is_string(right)) return strcmp(zap_string_get(left), zap_string_get(right)) == 0; return left == right; }", "static long zap_list_new(void) { if (zap_list_count >= ZAP_LIST_MAX) { fprintf(stderr, \"list limit exceeded\\n\"); exit(1); } zap_list_count += 1; zap_list_lengths[zap_list_count - 1] = 0; return zap_list_count; }", "static int zap_list_index(long handle) { if (handle <= 0 || handle > zap_list_count) { fprintf(stderr, \"list handle invalid\\n\"); exit(1); } return (int)(handle - 1); }", "static long zap_list_len(long handle) { return zap_list_lengths[zap_list_index(handle)]; }", "static int zap_is_list(long handle) { return handle >= 1 && handle <= zap_list_count; }", "static long zap_list_get(long handle, long index) { int list = zap_list_index(handle); if (index < 0 || index >= zap_list_lengths[list]) { fprintf(stderr, \"list index out of range\\n\"); exit(1); } return zap_lists[list][index]; }", "static void zap_list_set(long handle, long index, long value) { int list = zap_list_index(handle); if (index < 0 || index >= ZAP_LIST_ITEMS_MAX) { fprintf(stderr, \"list index out of range\\n\"); exit(1); } if (index >= zap_list_lengths[list]) zap_list_lengths[list] = (int)(index + 1); zap_lists[list][index] = value; }", "static void zap_list_append(long handle, long value) { int list = zap_list_index(handle); if (zap_list_lengths[list] >= ZAP_LIST_ITEMS_MAX) { fprintf(stderr, \"list too large\\n\"); exit(1); } zap_lists[list][zap_list_lengths[list]++] = value; }", "static long zap_map_new(void) { if (zap_map_count >= ZAP_MAP_MAX) { fprintf(stderr, \"map limit exceeded\\n\"); exit(1); } zap_map_count += 1; zap_map_lengths[zap_map_count - 1] = 0; return 1000 + zap_map_count; }", "static int zap_is_map(long handle) { return handle >= 1001 && handle <= 1000 + zap_map_count; }", "static int zap_map_index(long handle) { if (!zap_is_map(handle)) { fprintf(stderr, \"map handle invalid\\n\"); exit(1); } return (int)(handle - 1001); }", "static int zap_map_find(long handle, long key) { int map = zap_map_index(handle); int i; for (i = 0; i < zap_map_lengths[map]; ++i) if (zap_value_equal(zap_map_keys[map][i], key)) return i; return -1; }", "static void zap_map_set(long handle, long key, long value) { int map = zap_map_index(handle); int found = zap_map_find(handle, key); if (found >= 0) { zap_map_values[map][found] = value; return; } if (zap_map_lengths[map] >= ZAP_MAP_ENTRIES_MAX) { fprintf(stderr, \"map too large\\n\"); exit(1); } found = zap_map_lengths[map]++; zap_map_keys[map][found] = key; zap_map_values[map][found] = value; }", "static long zap_map_get(long handle, long key) { int map = zap_map_index(handle); int found = zap_map_find(handle, key); return found < 0 ? 0 : zap_map_values[map][found]; }", "static long zap_map_has_key(long handle, long key) { return zap_map_find(handle, key) >= 0; }", "static long zap_map_keys_list(long handle) { int map = zap_map_index(handle); int i; long list = zap_list_new(); for (i = 0; i < zap_map_lengths[map]; ++i) zap_list_append(list, zap_map_keys[map][i]); return list; }", "static long zap_map_values_list(long handle) { int map = zap_map_index(handle); int i; long list = zap_list_new(); for (i = 0; i < zap_map_lengths[map]; ++i) zap_list_append(list, zap_map_values[map][i]); return list; }", ""]
     lines = append(lines, "static long zap_string_concat(long left, long right) { char buffer[256]; if (!zap_is_string(left) || !zap_is_string(right)) { fprintf(stderr, \"string concat requires strings\\n\"); exit(1); } snprintf(buffer, sizeof(buffer), \"%s%s\", zap_string_get(left), zap_string_get(right)); return zap_string_new(buffer); }")
     lines = append(lines, "static long zap_add(long left, long right) { if (zap_is_string(left) || zap_is_string(right)) return zap_string_concat(left, right); return left + right; }")
+    lines = append(lines, "static long zap_str_value(long value) { char buffer[256]; if (zap_is_string(value)) return value; snprintf(buffer, sizeof(buffer), \"%ld\", value); return zap_string_new(buffer); }")
+    lines = append(lines, "static long zap_int_value(long value) { if (zap_is_string(value)) return atol(zap_string_get(value)); return value; }")
+    lines = append(lines, "static long zap_list_join(long handle, long sep) { char buffer[256]; buffer[0] = 0; int list = zap_list_index(handle); int i; for (i = 0; i < zap_list_lengths[list]; ++i) { long item = zap_str_value(zap_lists[list][i]); if (i > 0) strncat(buffer, zap_string_get(sep), sizeof(buffer) - strlen(buffer) - 1); strncat(buffer, zap_string_get(item), sizeof(buffer) - strlen(buffer) - 1); } return zap_string_new(buffer); }")
     lines = append(lines, "static long zap_less(long left, long right) { if (zap_is_string(left) && zap_is_string(right)) return strcmp(zap_string_get(left), zap_string_get(right)) < 0; if (zap_is_string(left) || zap_is_string(right)) { fprintf(stderr, \"comparison requires matching values\\n\"); exit(1); } return left < right; }")
     lines = append(lines, "static long zap_less_equal(long left, long right) { if (zap_is_string(left) && zap_is_string(right)) return strcmp(zap_string_get(left), zap_string_get(right)) <= 0; if (zap_is_string(left) || zap_is_string(right)) { fprintf(stderr, \"comparison requires matching values\\n\"); exit(1); } return left <= right; }")
     lines = append(lines, "static long zap_greater(long left, long right) { if (zap_is_string(left) && zap_is_string(right)) return strcmp(zap_string_get(left), zap_string_get(right)) > 0; if (zap_is_string(left) || zap_is_string(right)) { fprintf(stderr, \"comparison requires matching values\\n\"); exit(1); } return left > right; }")
@@ -194,6 +197,72 @@ export fn c_backend_find_function_binding(bytecode, binding, index):
     if bytecode[index]["op"] == "function_def" and contains(json(bytecode[index]), "\"binding\"") and bytecode[index]["binding"] == binding:
         return bytecode[index]
     return c_backend_find_function_binding(bytecode, binding, index + 1)
+
+export fn c_backend_builtin_manifest():
+    return ["argc", "argv", "async", "await", "contains", "equal", "error", "error_message", "has_key", "is_error", "is_none", "is_some", "join", "keys", "len_str", "none", "option_is_none", "option_is_some", "option_unwrap_or", "push", "reverse", "some", "str", "int", "unwrap", "values"]
+
+export fn c_backend_builtin_arity(name):
+    if name == "argc" or name == "argv" or name == "none":
+        return 0
+    if name == "contains" or name == "equal" or name == "has_key" or name == "join" or name == "option_unwrap_or" or name == "push":
+        return 2
+    if name == "async" or name == "await" or name == "error" or name == "error_message" or name == "is_error" or name == "is_none" or name == "is_some" or name == "keys" or name == "len_str" or name == "option_is_none" or name == "option_is_some" or name == "reverse" or name == "some" or name == "str" or name == "int" or name == "unwrap" or name == "values":
+        return 1
+    return 0 - 1
+
+export fn c_backend_builtin_supported(name):
+    return c_backend_builtin_arity(name) >= 0
+
+export fn c_backend_emit_builtin_call(name, argc):
+    if name == "str":
+        return ["{ long value = zap_pop(); zap_push(zap_str_value(value)); }"]
+    if name == "int":
+        return ["{ long value = zap_pop(); zap_push(zap_int_value(value)); }"]
+    if name == "len_str":
+        return ["{ long value = zap_pop(); if (!zap_is_string(value)) { fprintf(stderr, \"len_str requires a string\\n\"); exit(1); } zap_push(strlen(zap_string_get(value))); }"]
+    if name == "keys":
+        return ["zap_push(zap_map_keys_list(zap_pop()));"]
+    if name == "values":
+        return ["zap_push(zap_map_values_list(zap_pop()));"]
+    if name == "has_key":
+        return ["{ long key = zap_pop(); long handle = zap_pop(); zap_push(zap_map_has_key(handle, key)); }"]
+    if name == "contains":
+        return ["{ long needle = zap_pop(); long handle = zap_pop(); zap_push(zap_contains(handle, needle)); }"]
+    if name == "push":
+        return ["{ long value = zap_pop(); long handle = zap_pop(); zap_list_append(handle, value); zap_push(handle); }"]
+    if name == "reverse":
+        return ["{ long source = zap_pop(); int index; int list = zap_list_index(source); long reversed = zap_list_new(); for (index = zap_list_lengths[list] - 1; index >= 0; --index) zap_list_append(reversed, zap_lists[list][index]); zap_push(reversed); }"]
+    if name == "is_error":
+        return ["zap_push(zap_is_error(zap_pop()));"]
+    if name == "error":
+        return ["zap_push(zap_error_new(zap_pop()));"]
+    if name == "error_message":
+        return ["{ long handle = zap_pop(); zap_push(zap_errors[zap_error_index(handle)]); }"]
+    if name == "unwrap":
+        return ["{ long handle = zap_pop(); if (zap_is_error(handle)) { fprintf(stderr, \"unwrap error\\n\"); exit(1); } if (zap_is_option(handle)) { int option = zap_option_index(handle); if (!zap_option_some[option]) { fprintf(stderr, \"unwrap none\\n\"); exit(1); } zap_push(zap_options[option]); } else zap_push(handle); }"]
+    if name == "some":
+        return ["zap_push(zap_option_new(zap_pop(), 1));"]
+    if name == "none":
+        return ["zap_push(zap_option_new(0, 0));"]
+    if name == "is_some" or name == "option_is_some":
+        return ["{ long handle = zap_pop(); zap_push(zap_option_some[zap_option_index(handle)]); }"]
+    if name == "is_none" or name == "option_is_none":
+        return ["{ long handle = zap_pop(); zap_push(!zap_option_some[zap_option_index(handle)]); }"]
+    if name == "option_unwrap_or":
+        return ["{ long fallback = zap_pop(); long handle = zap_pop(); int option = zap_option_index(handle); zap_push(zap_option_some[option] ? zap_options[option] : fallback); }"]
+    if name == "equal":
+        return ["{ long rhs = zap_pop(); long lhs = zap_pop(); zap_push(zap_value_equal(lhs, rhs)); }"]
+    if name == "join":
+        return ["{ long sep = zap_pop(); long handle = zap_pop(); zap_push(zap_list_join(handle, sep)); }"]
+    if name == "argc":
+        return ["zap_push(g_argc > 0 ? g_argc - 1 : 0);"]
+    if name == "argv":
+        return ["zap_push(g_argv_list);"]
+    if name == "async":
+        return ["{ long value = zap_pop(); zap_push(zap_task_new(value)); }"]
+    if name == "await":
+        return ["{ long handle = zap_pop(); zap_push(zap_task_run(handle)); }"]
+    return []
 
 export fn c_backend_emit_instruction(instruction):
     let op = instruction["op"]
@@ -263,6 +332,8 @@ export fn c_backend_emit_instruction(instruction):
         return ["{ long value = zap_pop(); long handle = zap_pop(); zap_list_append(handle, value); zap_push(handle); }"]
     if op == "list_contains":
         return ["{ long needle = zap_pop(); long handle = zap_pop(); int index; long found = 0; int list = zap_list_index(handle); for (index = 0; index < zap_list_lengths[list]; ++index) if (zap_value_equal(zap_lists[list][index], needle)) found = 1; zap_push(found); }"]
+    if op == "list_concat":
+        return ["{ long rhs = zap_pop(); long lhs = zap_pop(); if (zap_is_list(lhs) && zap_is_list(rhs)) { long out = zap_list_new(); int index; int left = zap_list_index(lhs); int right = zap_list_index(rhs); for (index = 0; index < zap_list_lengths[left]; ++index) zap_list_append(out, zap_lists[left][index]); for (index = 0; index < zap_list_lengths[right]; ++index) zap_list_append(out, zap_lists[right][index]); zap_push(out); } else if (zap_is_string(lhs) && zap_is_string(rhs)) zap_push(zap_string_concat(lhs, rhs)); else { fprintf(stderr, \"list_concat requires lists or strings\\n\"); exit(1); } }"]
     if op == "in":
         return ["{ long needle = zap_pop(); long handle = zap_pop(); zap_push(zap_contains(handle, needle)); }"]
     if op == "index":
@@ -336,7 +407,12 @@ export fn c_backend_emit(bytecode):
                     capture_index = capture_index + 1
                 lines = append(lines, "    zap_store(" + json(instruction["binding"]) + ", zap_closure_new(" + str(len(captures)) + ", zap_capture_values)); }")
             lines = append(lines, "  goto zap_label_" + str(instruction["end"]) + ";")
-        if op == "call":
+        if op == "call" and c_backend_builtin_supported(instruction["name"]):
+            if instruction["argc"] != c_backend_builtin_arity(instruction["name"]):
+                return {"error": "arity_mismatch_builtin:" + instruction["name"], "lines": [], "ownership": "zap", "reference_owner": "zap", "status": "rejected"}
+            for line in c_backend_emit_builtin_call(instruction["name"], instruction["argc"]):
+                lines = append(lines, "  " + line)
+        if op == "call" and not c_backend_builtin_supported(instruction["name"]):
             let definition = c_backend_find_function(bytecode, instruction["name"], 0)
             let closure_binding = c_backend_find_function_binding(bytecode, instruction["name"], 0)
             if definition == none and closure_binding != none:
@@ -385,4 +461,4 @@ export fn c_backend_generate(bytecode):
     return result["lines"]
 
 export fn c_backend_ownership():
-    return {"complete_language": false, "implemented_opcode_families": ["scalar_constants", "scalar_arithmetic", "scalar_boolean_logic", "scalar_comparison", "scalar_print", "scalar_stack_dup", "numeric_list_handles", "numeric_map_handles", "numeric_struct_handles"], "owner": "zap", "ownership_slice": "zap_owned_scalar_backend", "reference_owner": "python_c_backend", "result_contract": c_backend_result_contract(), "status": "zap_owned_scalar_collection_object_backend_slice", "schema_version": 1}
+    return {"complete_language": false, "implemented_opcode_families": ["scalar_constants", "scalar_arithmetic", "scalar_boolean_logic", "scalar_comparison", "scalar_print", "scalar_stack_dup", "numeric_list_handles", "numeric_map_handles", "numeric_struct_handles", "builtin_call_dispatch", "list_concat"], "owner": "zap", "ownership_slice": "zap_owned_scalar_backend", "reference_owner": "python_c_backend", "result_contract": c_backend_result_contract(), "status": "zap_owned_scalar_collection_object_backend_slice", "schema_version": 1}
