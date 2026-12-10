@@ -139,6 +139,20 @@
 # all of these; see scripts/bootstrap/verify_b4_seed_lowering_structure.sh
 # (183 fixtures).
 #
+# Slice 11 (fixtures only -- no new code was needed): the slice-3 paths
+# already implement 6-level nesting (a same-var `for` nest, nested ifs
+# with and/or conditions, and a mixed if/while/for/if/while/for nest,
+# plus the 6-level same-var `for` nest inside a `fn`); a `set_index`
+# chain under a `fn` with a `return` after it, and a `set_index` chain
+# inside a `for` body under nesting; a `let` with a map value + and/or
+# inside a `fn` under nesting; `len` / `values` / `keys` as and/or
+# operands in a `return`; a `for` over an or-iterable inside a 5-level
+# same-var nest; a map literal as a `while` condition operand and as a
+# `for` iterable under a `fn`; and `not` / `in` combined with the
+# slice-10 shapes. The gate pins all of these; see
+# scripts/bootstrap/verify_b4_seed_lowering_structure.sh
+# (207 fixtures).
+#
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
 #   raises IndexError on a block header with no following body line
