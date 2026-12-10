@@ -323,6 +323,29 @@
 # with the slice-19 shapes. The gate pins all of these; see
 # scripts/bootstrap/verify_b4_seed_lowering_structure.sh
 # (423 fixtures).
+# Slice 21 (fixtures only -- no new code was needed): the slice-3 paths
+# already implement 16-level nesting (a same-var `for` nest, nested ifs
+# with and/or conditions, and a mixed if/while/for/if/while/for/if/
+# while/for/if/while/for/if/while/for/if nest, plus the 16-level same-var
+# `for` nest inside a `fn`); a `set_index` chain inside a `for` body
+# inside a `fn` under an `if` with a `while` and a `return` after the
+# loop inside the `while`, under a `for` under a `while` under a `for`
+# under a `while` under a `for` (the chained index is silently dropped,
+# same as slices 9/11/12/13/14/15/16/17/18/19/20, with the fn/for/while/
+# for/while/for/while/if/while base shifts on top of the slice-8
+# fixed-base quirk); a `let` with a map value + and/or inside a `for`
+# body under a `while` inside a `fn` under an `if` under a `while`
+# under a `for` under a `while` under a `for` under a `while` under
+# a `for`; `len` / `values` / `keys` as and/or operands in a `return`
+# under a `while` inside a `for` inside a `fn` under an `if` under a
+# `for` under a `while` under a `for` under a `while` under a `for`
+# under a `while`; a `for` over an or-iterable inside a 9-level
+# same-var nest; a map literal as a `for` iterable under a `while`
+# under a `fn` under an `if` under a `while` under a `while` under
+# a `for` under a `while` under a `for` under a `while`; and `not` /
+# `in` combined with the slice-20 shapes. The gate pins all of these;
+# see scripts/bootstrap/verify_b4_seed_lowering_structure.sh
+# (447 fixtures).
 #
 # Deliberate bounds, matching the repo's corpus-limited candidate pattern:
 # - Well-formed input only, exactly like slice 2. The Python reference
