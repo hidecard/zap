@@ -540,13 +540,10 @@ fn direct_builtin_with_context_inner(
     args: Vec<Value>,
     mut context: Option<&mut ExecutionContext>,
 ) -> Result<Option<Value>, String> {
-    if let Some(context) = context.as_deref_mut() {
-        let logical_bytes = (name.len() as u64).saturating_add(args.len() as u64 * 8);
-        context
-            .state_mut()
-            .memory_budget_mut()
-            .reserve_bytes(logical_bytes)?;
-    }
+    // No per-call dispatch charge: invoking a builtin is not itself an
+    // allocation. The returned value is charged below (full logical size
+    // for newly materialized values, shallow/delta for copies of values
+    // that were already charged), which is what bounds allocation blowup.
     if name != "memory_stats" {
         for value in &args {
             value.validate_memory_limits()?;
@@ -1166,7 +1163,29 @@ fn direct_builtin_with_context_inner(
     if let Ok(Some(value)) = &result {
         if let Some(context) = context.as_mut() {
             if !matches!(value, Value::ScheduledFuture(_)) {
-                context.state_mut().reserve_value(value)?;
+                // Charging semantics: a builtin that materializes a new
+                // value (JSON decoding, split, range, text transforms, ...)
+                // is charged its full logical size. A builtin that only
+                // copies/rearranges values that were already charged when
+                // materialized (reverse, sort, keys, get, unwrap, ...)
+                // is charged the shallow container size, and `append` —
+                // which grows a list by one slot — is charged only that
+                // slot delta. Charging full logical size for copies made
+                // append-built lists quadratic in the budget: building a
+                // 1000-element list charged ~500x its logical size, so
+                // legitimate programs (e.g. the Zap-owned seed lowering
+                // gate) exhausted even the maximum configured budget.
+                // Every element and slot is still charged exactly once,
+                // so the budget still trips on genuine blowup.
+                match name {
+                    "append" => context.state_mut().reserve_append_delta()?,
+                    "reverse" | "sort" | "keys" | "entries" | "enumerate" | "get"
+                    | "unwrap" | "unwrap_or" | "ok" | "err" | "some" | "task_join"
+                    | "task_join_timeout" => {
+                        context.state_mut().reserve_shallow_value(value)?
+                    }
+                    _ => context.state_mut().reserve_value(value)?,
+                }
             }
             if let Value::Text(text) = value {
                 context
@@ -3649,6 +3668,19 @@ fn charge_ast_cloned_value(value: Value, context: &mut ExecutionContext) -> Resu
     Ok(value)
 }
 
+/// Charge an index/member access result shallowly: the cloned sub-value's
+/// nested contents were already charged when they were materialized, so
+/// re-charging the full logical size on every access double-counts (the
+/// same quadratic trap as append). The container's own storage is still
+/// charged, consistent with `logical_shallow_size`.
+fn charge_ast_accessed_value(
+    value: Value,
+    context: &mut ExecutionContext,
+) -> Result<Value, String> {
+    context.state_mut().reserve_shallow_value(&value)?;
+    Ok(value)
+}
+
 fn ast_expression_with_context(
     node: &crate::ast::Spanned<Expr>,
     vars: &HashMap<String, Value>,
@@ -3917,7 +3949,7 @@ fn ast_expression_with_context_inner(
                     .ok_or_else(|| format!("key not found: {member}")),
                 _ => Err("property access expects an object or map".into()),
             }?;
-            charge_ast_cloned_value(result, context)
+            charge_ast_accessed_value(result, context)
         }
         Expr::Index { target, index } => {
             let target = ast_expression_with_context(target, vars, funcs, context)?;
@@ -3933,7 +3965,7 @@ fn ast_expression_with_context_inner(
                     .ok_or_else(|| "key not found".to_string()),
                 _ => Err("invalid index operation".into()),
             }?;
-            charge_ast_cloned_value(result, context)
+            charge_ast_accessed_value(result, context)
         }
     }
 }
@@ -6577,6 +6609,97 @@ mod tests {
         )
         .expect("the same collection should fit a larger budget");
         assert!(context.state().memory_budget().usage().0 >= 53);
+    }
+
+    #[test]
+    fn append_charges_only_the_new_slot_not_the_whole_list() {
+        // Regression: append used to charge the full logical size of the
+        // resulting list, so building a list by repeated append was
+        // quadratic in the budget (~500x logical size at 1000 elements)
+        // and legitimate programs exhausted even the maximum configured
+        // budget. Each append must now charge exactly one list slot,
+        // independent of the list's current size or element sizes.
+        let mut context = ExecutionContext::new();
+        context
+            .state_mut()
+            .memory_budget_mut()
+            .set_limits(1_000_000, 1, 100);
+        let mut values = Value::List(Vec::new());
+        for _ in 0..500 {
+            values = super::direct_builtin_with_context(
+                "append",
+                vec![values, Value::Text("x".repeat(100))],
+                Some(&mut context),
+            )
+            .expect("append should succeed")
+            .expect("append should return the grown list");
+        }
+        assert_eq!(context.state().memory_budget().usage().0, 500 * 8);
+    }
+
+    #[test]
+    fn append_built_list_fits_a_modest_budget_from_zap_source() {
+        let program = parse_program(
+            "let xs = []\nlet i = 0\nwhile i < 2000:\n    xs = append(xs, {\"op\": \"load\", \"name\": \"x\"})\n    i = i + 1\n",
+        )
+        .expect("append loop program should parse");
+        let mut context = ExecutionContext::new();
+        context
+            .state_mut()
+            .memory_budget_mut()
+            .set_limits(1_000_000, 1, 100);
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        super::execute_ast_program_with_context(
+            &program,
+            &mut vars,
+            &mut funcs,
+            &mut context,
+            Path::new("."),
+        )
+        .expect("append-built list of 2000 maps should fit a 1 MiB budget");
+        assert!(context.state().memory_budget().usage().0 < 1_000_000);
+    }
+
+    #[test]
+    fn budget_still_trips_on_genuine_allocation_blowup() {
+        // Delta/shallow charging must not disable the guard: materializing
+        // a large new value is still charged its full logical size, and
+        // an append chain still accumulates one slot charge per element.
+        let mut context = ExecutionContext::new();
+        context
+            .state_mut()
+            .memory_budget_mut()
+            .set_limits(100_000, 1, 100);
+        let error = super::direct_builtin_with_context(
+            "range",
+            vec![Value::Number(100_000)],
+            Some(&mut context),
+        )
+        .expect_err("materializing 100k numbers must exceed a 100k budget");
+        assert!(error.contains("memory budget exceeded"));
+
+        let mut values = Value::List(Vec::new());
+        let mut appends = 0;
+        loop {
+            match super::direct_builtin_with_context(
+                "append",
+                vec![values.clone(), Value::Number(1)],
+                Some(&mut context),
+            ) {
+                Ok(Some(grown)) => {
+                    values = grown;
+                    appends += 1;
+                }
+                Ok(None) => panic!("append must return a value"),
+                Err(error) => {
+                    assert!(error.contains("memory budget exceeded"));
+                    break;
+                }
+            }
+            assert!(appends <= 100_000, "append chain must eventually trip");
+        }
+        assert!(appends > 1_000, "append chain should grow linearly first");
     }
 
     #[test]

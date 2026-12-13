@@ -19,6 +19,15 @@ pub(crate) const DEFAULT_MEMORY_BUDGET_OUTPUT_BYTES: u64 = 8 * 1024 * 1024;
 pub(crate) const MAX_CONFIGURED_OUTPUT_BUDGET_BYTES: u64 = 64 * 1024 * 1024;
 pub(crate) const LOGICAL_OBJECT_BASE_BYTES: u64 = 64;
 pub(crate) const LOGICAL_OBJECT_FIELD_BYTES: u64 = 32;
+/// Logical charge for one additional list slot. `append` grows a list by
+/// exactly one slot: the existing elements and the appended element were
+/// already charged when they were materialized, so charging the full
+/// logical size of the resulting list on every append makes building a
+/// list by repeated append quadratic in the budget (and in practice
+/// unusable past a few hundred elements). Charging the slot delta keeps
+/// append-built lists linear while the budget still trips on genuine
+/// allocation blowup, because every element and slot is charged once.
+pub(crate) const LOGICAL_LIST_SLOT_BYTES: u64 = 8;
 
 /// Resolve a configured budget profile: an explicit value at or above the
 /// default is honoured up to the configured cap; anything else (unset,
@@ -502,6 +511,13 @@ impl RuntimeState {
     pub(crate) fn reserve_shallow_value(&mut self, value: &Value) -> Result<(), String> {
         let bytes = value.logical_shallow_size()?;
         self.memory_budget.reserve_bytes(bytes)
+    }
+
+    /// Charge only the one-slot growth of an `append` result. See
+    /// `LOGICAL_LIST_SLOT_BYTES`: elements are charged at materialization,
+    /// so re-charging the whole list per append is quadratic double-counting.
+    pub(crate) fn reserve_append_delta(&mut self) -> Result<(), String> {
+        self.memory_budget.reserve_bytes(LOGICAL_LIST_SLOT_BYTES)
     }
 
     pub(crate) fn memory_checkpoint(&self) -> MemoryBudgetCheckpoint {
