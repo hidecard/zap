@@ -176,13 +176,17 @@ error_new_message:["true","boom","false",""]:ok
 error_unwrap_value:[11]:ok
 error_unwrap_error_fails:[]:error:unwrap on error: bad
 struct_ops:[["x","y"],3,true,false]:ok
-struct_get_non_map:[]:error:struct_get_non_map
+struct_get_non_map_fails:[]:error:struct_get_non_map
 builtin_push_reverse:[[1,2,3],[3,2,1]]:ok
 builtin_len_str_equal:[5,"true","false"]:ok
 builtin_error_option:["true","oops","true",8,"true"]:ok
 unknown_opcode_fails_closed:[]:error:unknown_opcode:async_new
 EOF
 
-cmp "$OUTPUT" "${OUTPUT}.expected" || fail "VM opcode coverage output changed"
+if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
+    echo "VM opcode coverage output diff (expected vs actual):" >&2
+    diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
+    fail "VM opcode coverage output changed"
+fi
 echo "PASS: Zap VM executes the 30 wired seed-dialect opcodes on 33 fixtures"
 echo "Zap VM opcode coverage verification passed"
