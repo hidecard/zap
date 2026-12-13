@@ -17,8 +17,14 @@
 # host/zap-bootstrap/compile.py (operand order; make_map + map_set_pair).
 # Known deliberate divergence: vm_map_get returns none for a missing key
 # (existing vm convention, same as the index op); the C backend returns "".
-# This gate does not certify B4; option/error/struct/import/async opcodes
-# remain unhandled and must keep failing closed as unknown_opcode.
+# Increment (a2) adds option/error/struct opcodes (46->61/66) and the
+# pure builtins push/reverse/len_str/equal/is_error/error/error_message/
+# option_is_some/option_is_none/option_unwrap_or (13->23/31). Canonical
+# semantics follow c_backend.py: option_is_some/option_is_none/
+# error_is_error push "true"/"false" strings, error values carry a
+# message, struct is a map. This gate does not certify B4;
+# async/import/export opcodes remain unhandled and must keep failing
+# closed as unknown_opcode.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -44,6 +50,27 @@ for required in \
     'if op == "map_has_key":' \
     'if op == "map_keys":' \
     'if op == "map_values":' \
+    'export fn vm_is_error(' \
+    'if op == "option_some":' \
+    'if op == "option_none":' \
+    'if op == "option_is_some":' \
+    'if op == "option_is_none":' \
+    'if op == "option_unwrap":' \
+    'if op == "option_unwrap_or":' \
+    'if op == "error_new":' \
+    'if op == "error_is_error":' \
+    'if op == "error_message":' \
+    'if op == "error_unwrap":' \
+    'if op == "struct_new":' \
+    'if op == "struct_get":' \
+    'if op == "struct_set":' \
+    'if op == "struct_has_field":' \
+    'if op == "struct_field_names":' \
+    'if name == "push":' \
+    'if name == "reverse":' \
+    'if name == "len_str":' \
+    'if name == "equal":' \
+    'if name == "option_unwrap_or":' \
     'if not contains(json(instruction), "\"count\""):' \
     'if op == "class_def" or op == "trait_def":' \
     'if op == "method_call":' \
@@ -103,7 +130,19 @@ check("list_set_out_of_range", [{"op": "const", "value": 1}, {"op": "make_list",
 check("map_get_non_map", [{"op": "const", "value": 1}, {"op": "const", "value": "a"}, {"op": "map_get"}, {"op": "print"}, {"op": "halt"}])
 check("contains_non_container", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "list_contains"}, {"op": "print"}, {"op": "halt"}])
 check("b3_dialect_regression", [{"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "add"}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 1}, {"op": "const", "value": "a"}, {"op": "index"}, {"op": "print"}, {"op": "halt"}])
-check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "option_some"}, {"op": "print"}, {"op": "halt"}])
+check("option_some_unwrap", [{"op": "const", "value": 42}, {"op": "option_some"}, {"op": "dup"}, {"op": "option_is_some"}, {"op": "print"}, {"op": "option_unwrap"}, {"op": "print"}, {"op": "halt"}])
+check("option_none", [{"op": "option_none"}, {"op": "dup"}, {"op": "option_is_none"}, {"op": "print"}, {"op": "option_is_some"}, {"op": "print"}, {"op": "halt"}])
+check("option_unwrap_or", [{"op": "const", "value": 7}, {"op": "option_some"}, {"op": "const", "value": 9}, {"op": "option_unwrap_or"}, {"op": "print"}, {"op": "option_none"}, {"op": "const", "value": 9}, {"op": "option_unwrap_or"}, {"op": "print"}, {"op": "halt"}])
+check("option_unwrap_none_fails", [{"op": "option_none"}, {"op": "option_unwrap"}, {"op": "print"}, {"op": "halt"}])
+check("error_new_message", [{"op": "const", "value": "boom"}, {"op": "error_new"}, {"op": "dup"}, {"op": "error_is_error"}, {"op": "print"}, {"op": "error_message"}, {"op": "print"}, {"op": "const", "value": 5}, {"op": "error_is_error"}, {"op": "print"}, {"op": "const", "value": 5}, {"op": "error_message"}, {"op": "print"}, {"op": "halt"}])
+check("error_unwrap_value", [{"op": "const", "value": 11}, {"op": "error_unwrap"}, {"op": "print"}, {"op": "halt"}])
+check("error_unwrap_error_fails", [{"op": "const", "value": "bad"}, {"op": "error_new"}, {"op": "error_unwrap"}, {"op": "print"}, {"op": "halt"}])
+check("struct_ops", [{"op": "struct_new"}, {"op": "const", "value": "x"}, {"op": "const", "value": 3}, {"op": "struct_set"}, {"op": "const", "value": "y"}, {"op": "const", "value": 4}, {"op": "struct_set"}, {"op": "dup"}, {"op": "struct_field_names"}, {"op": "print"}, {"op": "dup"}, {"op": "const", "value": "x"}, {"op": "struct_get"}, {"op": "print"}, {"op": "dup"}, {"op": "const", "value": "y"}, {"op": "struct_has_field"}, {"op": "print"}, {"op": "const", "value": "zz"}, {"op": "struct_has_field"}, {"op": "print"}, {"op": "halt"}])
+check("struct_get_non_map_fails", [{"op": "const", "value": 1}, {"op": "const", "value": "x"}, {"op": "struct_get"}, {"op": "print"}, {"op": "halt"}])
+check("builtin_push_reverse", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "const", "value": 3}, {"op": "call", "name": "push", "argc": 2}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "call", "name": "reverse", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("builtin_len_str_equal", [{"op": "const", "value": "hello"}, {"op": "call", "name": "len_str", "argc": 1}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": "a"}, {"op": "call", "name": "equal", "argc": 2}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": "b"}, {"op": "call", "name": "equal", "argc": 2}, {"op": "print"}, {"op": "halt"}])
+check("builtin_error_option", [{"op": "const", "value": "oops"}, {"op": "call", "name": "error", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_error", "argc": 1}, {"op": "print"}, {"op": "call", "name": "error_message", "argc": 1}, {"op": "print"}, {"op": "const", "value": 8}, {"op": "option_some"}, {"op": "dup"}, {"op": "call", "name": "option_is_some", "argc": 1}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "call", "name": "option_unwrap_or", "argc": 2}, {"op": "print"}, {"op": "option_none"}, {"op": "call", "name": "option_is_none", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "async_new"}, {"op": "print"}, {"op": "halt"}])
 EOF
 
 "$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
@@ -129,9 +168,21 @@ list_set_out_of_range:[]:error:index out of range
 map_get_non_map:[]:error:map_get_non_map
 contains_non_container:[]:error:contains_non_container
 b3_dialect_regression:[5,1]:ok
-unknown_opcode_fails_closed:[]:error:unknown_opcode:option_some
+option_some_unwrap:["true",42]:ok
+option_none:["true","false"]:ok
+option_unwrap_or:[7,9]:ok
+option_unwrap_none_fails:[]:error:unwrap on none
+error_new_message:["true","boom","false",""]:ok
+error_unwrap_value:[11]:ok
+error_unwrap_error_fails:[]:error:unwrap on error: bad
+struct_ops:[["x","y"],3,true,false]:ok
+struct_get_non_map:[]:error:struct_get_non_map
+builtin_push_reverse:[[1,2,3],[3,2,1]]:ok
+builtin_len_str_equal:[5,"true","false"]:ok
+builtin_error_option:["true","oops","true",8,"true"]:ok
+unknown_opcode_fails_closed:[]:error:unknown_opcode:async_new
 EOF
 
 cmp "$OUTPUT" "${OUTPUT}.expected" || fail "VM opcode coverage output changed"
-echo "PASS: Zap VM executes the 15 newly wired opcodes on 21 fixtures"
+echo "PASS: Zap VM executes the 30 wired seed-dialect opcodes on 33 fixtures"
 echo "Zap VM opcode coverage verification passed"

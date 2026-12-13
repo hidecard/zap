@@ -161,6 +161,17 @@ export fn vm_is_map(value):
             return true
     return false
 
+export fn vm_is_error(value):
+    if type(value) != "map":
+        return false
+    for key in keys(value):
+        if key == "vm_error":
+            return true
+    return false
+
+export fn vm_error_value(message):
+    return {"message": message, "vm_error": true}
+
 export fn vm_map_set_entries(entries, key, value, index, result, found):
     if index >= len(entries):
         if found:
@@ -864,6 +875,112 @@ export fn vm_step(state, instruction):
         if not vm_is_map(target["value"]):
             return vm_fail(target["state"], "map_values_non_map")
         return vm_push(target["state"], vm_map_values(target["value"]))
+    if op == "option_some":
+        let wrapped = vm_pop(advanced)
+        if wrapped["error"] != none:
+            return vm_fail(advanced, wrapped["error"])
+        return vm_push(wrapped["state"], some(wrapped["value"]))
+    if op == "option_none":
+        return vm_push(advanced, none)
+    if op == "option_is_some":
+        let checked = vm_pop(advanced)
+        if checked["error"] != none:
+            return vm_fail(advanced, checked["error"])
+        if is_some(checked["value"]):
+            return vm_push(checked["state"], "true")
+        return vm_push(checked["state"], "false")
+    if op == "option_is_none":
+        let checked = vm_pop(advanced)
+        if checked["error"] != none:
+            return vm_fail(advanced, checked["error"])
+        if checked["value"] == none:
+            return vm_push(checked["state"], "true")
+        return vm_push(checked["state"], "false")
+    if op == "option_unwrap":
+        let wrapped = vm_pop(advanced)
+        if wrapped["error"] != none:
+            return vm_fail(advanced, wrapped["error"])
+        if not is_some(wrapped["value"]):
+            return vm_fail(wrapped["state"], "unwrap on none")
+        return vm_push(wrapped["state"], unwrap(wrapped["value"]))
+    if op == "option_unwrap_or":
+        let fallback = vm_pop(advanced)
+        if fallback["error"] != none:
+            return vm_fail(advanced, fallback["error"])
+        let wrapped = vm_pop(fallback["state"])
+        if wrapped["error"] != none:
+            return vm_fail(fallback["state"], wrapped["error"])
+        if is_some(wrapped["value"]):
+            return vm_push(wrapped["state"], unwrap(wrapped["value"]))
+        return vm_push(wrapped["state"], fallback["value"])
+    if op == "error_new":
+        let message = vm_pop(advanced)
+        if message["error"] != none:
+            return vm_fail(advanced, message["error"])
+        return vm_push(message["state"], vm_error_value(vm_to_text(message["value"])))
+    if op == "error_is_error":
+        let checked = vm_pop(advanced)
+        if checked["error"] != none:
+            return vm_fail(advanced, checked["error"])
+        if vm_is_error(checked["value"]):
+            return vm_push(checked["state"], "true")
+        return vm_push(checked["state"], "false")
+    if op == "error_message":
+        let checked = vm_pop(advanced)
+        if checked["error"] != none:
+            return vm_fail(advanced, checked["error"])
+        if vm_is_error(checked["value"]):
+            return vm_push(checked["state"], checked["value"]["message"])
+        return vm_push(checked["state"], "")
+    if op == "error_unwrap":
+        let checked = vm_pop(advanced)
+        if checked["error"] != none:
+            return vm_fail(advanced, checked["error"])
+        if vm_is_error(checked["value"]):
+            return vm_fail(checked["state"], "unwrap on error: " + checked["value"]["message"])
+        return vm_push(checked["state"], checked["value"])
+    if op == "struct_new":
+        return vm_push(advanced, {"entries": [], "vm_map": true})
+    if op == "struct_get":
+        let field = vm_pop(advanced)
+        if field["error"] != none:
+            return vm_fail(advanced, field["error"])
+        let target = vm_pop(field["state"])
+        if target["error"] != none:
+            return vm_fail(field["state"], target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "struct_get_non_map")
+        return vm_push(target["state"], vm_map_get(target["value"], field["value"]))
+    if op == "struct_set":
+        let value = vm_pop(advanced)
+        if value["error"] != none:
+            return vm_fail(advanced, value["error"])
+        let field = vm_pop(value["state"])
+        if field["error"] != none:
+            return vm_fail(value["state"], field["error"])
+        let target = vm_pop(field["state"])
+        if target["error"] != none:
+            return vm_fail(field["state"], target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "struct_set_non_map")
+        return vm_push(target["state"], vm_map_set(target["value"], field["value"], value["value"]))
+    if op == "struct_has_field":
+        let field = vm_pop(advanced)
+        if field["error"] != none:
+            return vm_fail(advanced, field["error"])
+        let target = vm_pop(field["state"])
+        if target["error"] != none:
+            return vm_fail(field["state"], target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "struct_has_field_non_map")
+        return vm_push(target["state"], vm_map_has_key(target["value"], field["value"]))
+    if op == "struct_field_names":
+        let target = vm_pop(advanced)
+        if target["error"] != none:
+            return vm_fail(advanced, target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "struct_field_names_non_map")
+        return vm_push(target["state"], vm_map_keys(target["value"]))
     if op == "not":
         let operand = vm_pop(advanced)
         if operand["error"] != none:
@@ -980,6 +1097,62 @@ export fn vm_step(state, instruction):
             return vm_push(arguments["state"], arguments["values"][0] == none)
         if name == "unwrap" and instruction["argc"] == 1:
             return vm_push(arguments["state"], unwrap(arguments["values"][0]))
+        if name == "option_is_some":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:option_is_some")
+            if is_some(arguments["values"][0]):
+                return vm_push(arguments["state"], "true")
+            return vm_push(arguments["state"], "false")
+        if name == "option_is_none":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:option_is_none")
+            if arguments["values"][0] == none:
+                return vm_push(arguments["state"], "true")
+            return vm_push(arguments["state"], "false")
+        if name == "option_unwrap_or":
+            if instruction["argc"] != 2:
+                return vm_fail(arguments["state"], "arity_error:option_unwrap_or")
+            if is_some(arguments["values"][0]):
+                return vm_push(arguments["state"], unwrap(arguments["values"][0]))
+            return vm_push(arguments["state"], arguments["values"][1])
+        if name == "error":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:error")
+            return vm_push(arguments["state"], vm_error_value(vm_to_text(arguments["values"][0])))
+        if name == "is_error":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:is_error")
+            if vm_is_error(arguments["values"][0]):
+                return vm_push(arguments["state"], "true")
+            return vm_push(arguments["state"], "false")
+        if name == "error_message":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:error_message")
+            if vm_is_error(arguments["values"][0]):
+                return vm_push(arguments["state"], arguments["values"][0]["message"])
+            return vm_push(arguments["state"], "")
+        if name == "push":
+            if instruction["argc"] != 2:
+                return vm_fail(arguments["state"], "arity_error:push")
+            if not starts_with(json(arguments["values"][0]), "["):
+                return vm_fail(arguments["state"], "list_append_non_list")
+            return vm_push(arguments["state"], append(arguments["values"][0], arguments["values"][1]))
+        if name == "reverse":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:reverse")
+            if not starts_with(json(arguments["values"][0]), "["):
+                return vm_fail(arguments["state"], "list_reverse_non_list")
+            return vm_push(arguments["state"], vm_reverse(arguments["values"][0], len(arguments["values"][0]) - 1, []))
+        if name == "len_str":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:len_str")
+            return vm_push(arguments["state"], len(vm_to_text(arguments["values"][0])))
+        if name == "equal":
+            if instruction["argc"] != 2:
+                return vm_fail(arguments["state"], "arity_error:equal")
+            if vm_to_text(arguments["values"][0]) == vm_to_text(arguments["values"][1]):
+                return vm_push(arguments["state"], "true")
+            return vm_push(arguments["state"], "false")
         let definition_name = name
         let captures = []
         let owner = none
