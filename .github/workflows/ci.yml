@@ -361,9 +361,17 @@ jobs:
         # determinism gate uses); 16 MiB output is ~1.9x expected stdout,
         # under the 64 MiB configured output cap. Step-scoped only: the
         # normal application profile is unchanged.
+        # Depth: the Zap-owned seed compiler/validator recurses per
+        # nesting level and per bytecode instruction (largest fixture
+        # ~1004 instructions, 50 nesting levels), exceeding the default
+        # execution-depth limit of 256 (chunk 15, fixtures 367-375).
+        # 2048 is ~2x the deepest gate recursion, under the runtime's
+        # 4096 configured cap. Step-scoped only: the normal application
+        # profile is unchanged.
         env:
           ZAP_MEMORY_BUDGET_BYTES: "268435456"
           ZAP_OUTPUT_BUDGET_BYTES: "16777216"
+          ZAP_EXECUTION_DEPTH_LIMIT: "2048"
         run: |
           test -x "$ZAP_BIN"
           bash scripts/bootstrap/verify_b4_seed_lowering_structure.sh
