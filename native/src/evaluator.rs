@@ -6668,6 +6668,12 @@ mod tests {
         // Delta/shallow charging must not disable the guard: materializing
         // a large new value is still charged its full logical size, and
         // an append chain still accumulates one slot charge per element.
+        // range(10_000) logical size is 24 + 10_000*8 (slots) +
+        // 10_000*16 (numbers) = 240_024 bytes, over the 100_000 budget;
+        // its 10_001 value nodes stay under MAX_RUNTIME_VALUE_NODES
+        // (100_000), so the budget itself — not the node cap — trips.
+        // (range(100_000) has 100_001 nodes and errors on the node cap
+        // with "memory limit exceeded" before any budget charge.)
         let mut context = ExecutionContext::new();
         context
             .state_mut()
@@ -6675,12 +6681,19 @@ mod tests {
             .set_limits(100_000, 1, 100);
         let error = super::direct_builtin_with_context(
             "range",
-            vec![Value::Number(100_000)],
+            vec![Value::Number(10_000)],
             Some(&mut context),
         )
-        .expect_err("materializing 100k numbers must exceed a 100k budget");
+        .expect_err("materializing 10k numbers must exceed a 100k budget");
         assert!(error.contains("memory budget exceeded"));
 
+        // Append chain: one 8-byte slot charge per append against a
+        // 10_000 budget trips on the 1_251st append (usage was rolled
+        // back to 0 by the failed range call above).
+        context
+            .state_mut()
+            .memory_budget_mut()
+            .set_limits(10_000, 1, 100);
         let mut values = Value::List(Vec::new());
         let mut appends = 0;
         loop {
