@@ -1179,9 +1179,8 @@ fn direct_builtin_with_context_inner(
                 // so the budget still trips on genuine blowup.
                 match name {
                     "append" => context.state_mut().reserve_append_delta()?,
-                    "reverse" | "sort" | "keys" | "entries" | "enumerate" | "get"
-                    | "unwrap" | "unwrap_or" | "ok" | "err" | "some" | "task_join"
-                    | "task_join_timeout" => {
+                    "reverse" | "sort" | "keys" | "entries" | "enumerate" | "get" | "unwrap"
+                    | "unwrap_or" | "ok" | "err" | "some" | "task_join" | "task_join_timeout" => {
                         context.state_mut().reserve_shallow_value(value)?
                     }
                     _ => context.state_mut().reserve_value(value)?,
