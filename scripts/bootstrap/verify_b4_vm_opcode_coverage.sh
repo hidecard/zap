@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Verify the Zap-owned VM opcode-coverage increment (blocker sub-step (a),
+# first increment).
+#
+# Static part: bootstrap/b3/vm.zp must dispatch the seed-dialect list/map
+# opcodes wired in this increment (list_concat, list_set, map_get, map_set,
+# map_has_key, map_keys, map_values, list_len, list_get, list_append,
+# list_contains, list_reverse, map_set_pair, in, str_concat), keep the
+# count-less seed-dialect make_map form, and stay free of Rust toolchain
+# references. The pre-existing b3-dialect ops (class_def, method_call,
+# field_load, try_begin, ...) must remain dispatched.
+# Dynamic part: run hand-built bytecode programs through vm_run under a
+# verified Zap binary and compare output/error byte-for-byte with values
+# hand-computed from the reference semantics in
+# host/zap-bootstrap/c_backend.py (vconcat, index_get/index_set,
+# contains_value, map_get/map_set/map_has_key/map_keys/map_values) and
+# host/zap-bootstrap/compile.py (operand order; make_map + map_set_pair).
+# Known deliberate divergence: vm_map_get returns none for a missing key
+# (existing vm convention, same as the index op); the C backend returns "".
+# This gate does not certify B4; option/error/struct/import/async opcodes
+# remain unhandled and must keep failing closed as unknown_opcode.
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT_DIR"
+
+fail() { echo "B4 VM opcode coverage failed: $*" >&2; exit 1; }
+
+MODULE="bootstrap/b3/vm.zp"
+[[ -f "$MODULE" ]] || fail "missing $MODULE"
+
+for required in \
+    'export fn vm_contains_value(' \
+    'if op == "list_concat" or op == "str_concat":' \
+    'if op == "list_len":' \
+    'if op == "list_get":' \
+    'if op == "list_set":' \
+    'if op == "list_append":' \
+    'if op == "list_reverse":' \
+    'if op == "list_contains":' \
+    'if op == "in":' \
+    'if op == "map_get":' \
+    'if op == "map_set" or op == "map_set_pair":' \
+    'if op == "map_has_key":' \
+    'if op == "map_keys":' \
+    'if op == "map_values":' \
+    'if not contains(json(instruction), "\"count\""):' \
+    'if op == "class_def" or op == "trait_def":' \
+    'if op == "method_call":' \
+    'if op == "field_load":' \
+    'if op == "try_begin":' \
+    'return vm_fail(advanced, "unknown_opcode:" + op)'; do
+    if ! grep -Fq "$required" "$MODULE"; then
+        echo "FAIL: vm missing required opcode dispatch: $required" >&2
+        exit 1
+    fi
+done
+
+if grep -n -E '\b(cargo|rustc|rustup)\b' "$MODULE"; then
+    fail "vm contains a forbidden Rust/native fallback"
+fi
+
+echo "PASS: Zap VM opcode dispatch structure present"
+
+ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
+if [ ! -x "$ZAP_BIN" ] && [ -x "$ZAP_BIN.exe" ]; then
+    ZAP_BIN="$ZAP_BIN.exe"
+fi
+if [ ! -x "$ZAP_BIN" ]; then
+    echo "SKIP: No Zap binary available for VM opcode coverage test"
+    exit 0
+fi
+
+TEST_FILE=$(mktemp ".zap-vm-opcodes.XXXXXX.zp")
+OUTPUT=$(mktemp)
+trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected"' EXIT
+
+cat > "$TEST_FILE" <<'EOF'
+import "bootstrap/b3/vm.zp"
+fn check(name, program):
+    let state = vm_run(program)
+    if state["error"] == none:
+        say name + ":" + json(state["output"]) + ":ok"
+    else:
+        say name + ":" + json(state["output"]) + ":error:" + state["error"]
+check("list_concat", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 1}, {"op": "list_concat"}, {"op": "print"}, {"op": "halt"}])
+check("list_set", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "const", "value": 1}, {"op": "const", "value": 9}, {"op": "list_set"}, {"op": "print"}, {"op": "halt"}])
+check("list_set_map", [{"op": "const", "value": "k"}, {"op": "const", "value": 7}, {"op": "make_map", "count": 1}, {"op": "const", "value": "k"}, {"op": "const", "value": 8}, {"op": "list_set"}, {"op": "const", "value": "k"}, {"op": "map_get"}, {"op": "print"}, {"op": "halt"}])
+check("map_get", [{"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 1}, {"op": "store", "name": "m"}, {"op": "load", "name": "m"}, {"op": "const", "value": "a"}, {"op": "map_get"}, {"op": "print"}, {"op": "load", "name": "m"}, {"op": "const", "value": "zz"}, {"op": "map_get"}, {"op": "const", "value": none}, {"op": "equal"}, {"op": "print"}, {"op": "halt"}])
+check("map_set", [{"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 1}, {"op": "const", "value": "b"}, {"op": "const", "value": 2}, {"op": "map_set"}, {"op": "dup"}, {"op": "map_keys"}, {"op": "print"}, {"op": "map_values"}, {"op": "print"}, {"op": "halt"}])
+check("map_set_pair_seed_make_map", [{"op": "make_map"}, {"op": "const", "value": "x"}, {"op": "const", "value": 5}, {"op": "map_set_pair"}, {"op": "const", "value": "y"}, {"op": "const", "value": 6}, {"op": "map_set_pair"}, {"op": "dup"}, {"op": "map_keys"}, {"op": "print"}, {"op": "map_values"}, {"op": "print"}, {"op": "halt"}])
+check("map_has_key", [{"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 1}, {"op": "dup"}, {"op": "const", "value": "a"}, {"op": "map_has_key"}, {"op": "print"}, {"op": "const", "value": "b"}, {"op": "map_has_key"}, {"op": "print"}, {"op": "halt"}])
+check("map_keys_order", [{"op": "const", "value": "b"}, {"op": "const", "value": 2}, {"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 2}, {"op": "map_keys"}, {"op": "print"}, {"op": "halt"}])
+check("map_values_order", [{"op": "const", "value": "b"}, {"op": "const", "value": 2}, {"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 2}, {"op": "map_values"}, {"op": "print"}, {"op": "halt"}])
+check("list_len", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "list_len"}, {"op": "print"}, {"op": "const", "value": "abcd"}, {"op": "list_len"}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "const", "value": "b"}, {"op": "const", "value": 2}, {"op": "make_map", "count": 2}, {"op": "list_len"}, {"op": "print"}, {"op": "halt"}])
+check("list_get", [{"op": "const", "value": 10}, {"op": "const", "value": 20}, {"op": "const", "value": 30}, {"op": "make_list", "count": 3}, {"op": "const", "value": 1}, {"op": "list_get"}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": 7}, {"op": "make_map", "count": 1}, {"op": "const", "value": "a"}, {"op": "list_get"}, {"op": "print"}, {"op": "halt"}])
+check("list_append", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "const", "value": 3}, {"op": "list_append"}, {"op": "print"}, {"op": "halt"}])
+check("list_reverse", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "list_reverse"}, {"op": "print"}, {"op": "make_list", "count": 0}, {"op": "list_reverse"}, {"op": "print"}, {"op": "halt"}])
+check("list_contains", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "dup"}, {"op": "const", "value": 2}, {"op": "list_contains"}, {"op": "print"}, {"op": "const", "value": 9}, {"op": "list_contains"}, {"op": "print"}, {"op": "halt"}])
+check("in", [{"op": "const", "value": 2}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "in"}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 1}, {"op": "in"}, {"op": "print"}, {"op": "const", "value": 5}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "in"}, {"op": "print"}, {"op": "halt"}])
+check("str_concat", [{"op": "const", "value": "ab"}, {"op": "const", "value": "cd"}, {"op": "str_concat"}, {"op": "print"}, {"op": "halt"}])
+check("list_set_out_of_range", [{"op": "const", "value": 1}, {"op": "make_list", "count": 1}, {"op": "const", "value": 5}, {"op": "const", "value": 9}, {"op": "list_set"}, {"op": "print"}, {"op": "halt"}])
+check("map_get_non_map", [{"op": "const", "value": 1}, {"op": "const", "value": "a"}, {"op": "map_get"}, {"op": "print"}, {"op": "halt"}])
+check("contains_non_container", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "list_contains"}, {"op": "print"}, {"op": "halt"}])
+check("b3_dialect_regression", [{"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "add"}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 1}, {"op": "const", "value": "a"}, {"op": "index"}, {"op": "print"}, {"op": "halt"}])
+check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "option_some"}, {"op": "print"}, {"op": "halt"}])
+EOF
+
+"$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
+
+cat > "${OUTPUT}.expected" <<'EOF'
+list_concat:[[1,2,3]]:ok
+list_set:[[1,9,3]]:ok
+list_set_map:[8]:ok
+map_get:[1,true]:ok
+map_set:[["a","b"],[1,2]]:ok
+map_set_pair_seed_make_map:[["x","y"],[5,6]]:ok
+map_has_key:[true,false]:ok
+map_keys_order:[["b","a"]]:ok
+map_values_order:[[2,1]]:ok
+list_len:[3,4,2]:ok
+list_get:[20,7]:ok
+list_append:[[1,2,3]]:ok
+list_reverse:[[3,2,1],[]]:ok
+list_contains:[true,false]:ok
+in:[true,true,false]:ok
+str_concat:["abcd"]:ok
+list_set_out_of_range:[]:error:index out of range
+map_get_non_map:[]:error:map_get_non_map
+contains_non_container:[]:error:contains_non_container
+b3_dialect_regression:[5,1]:ok
+unknown_opcode_fails_closed:[]:error:unknown_opcode:option_some
+EOF
+
+cmp "$OUTPUT" "${OUTPUT}.expected" || fail "VM opcode coverage output changed"
+echo "PASS: Zap VM executes the 15 newly wired opcodes on 21 fixtures"
+echo "Zap VM opcode coverage verification passed"

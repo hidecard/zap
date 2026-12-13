@@ -202,6 +202,16 @@ export fn vm_map_values(mapping):
         result = append(result, entry["value"])
     return result
 
+export fn vm_contains_value(container, needle):
+    if vm_is_map(container):
+        return vm_map_has_key(container, needle)
+    if starts_with(json(container), "["):
+        for item in container:
+            if item == needle:
+                return true
+        return false
+    return none
+
 export fn vm_map_json_text(mapping):
     let encoded = []
     for entry in mapping["entries"]:
@@ -681,6 +691,8 @@ export fn vm_step(state, instruction):
             return vm_fail(advanced, elements["error"])
         return vm_push(elements["state"], elements["values"])
     if op == "make_map":
+        if not contains(json(instruction), "\"count\""):
+            return vm_push(advanced, {"entries": [], "vm_map": true})
         let entries = vm_pop_arguments(advanced, instruction["count"] * 2, [])
         if entries["error"] != none:
             return vm_fail(advanced, entries["error"])
@@ -717,6 +729,141 @@ export fn vm_step(state, instruction):
         else:
             updated = vm_map_set(target["value"], index["value"], replacement["value"])
         return vm_store(target["state"], instruction["name"], updated)
+    if op == "list_concat" or op == "str_concat":
+        let right = vm_pop(advanced)
+        if right["error"] != none:
+            return vm_fail(advanced, right["error"])
+        let left = vm_pop(right["state"])
+        if left["error"] != none:
+            return vm_fail(right["state"], left["error"])
+        if starts_with(json(left["value"]), "[") and starts_with(json(right["value"]), "["):
+            return vm_push(left["state"], vm_list_concat(left["value"], right["value"], 0, []))
+        return vm_push(left["state"], vm_to_text(left["value"]) + vm_to_text(right["value"]))
+    if op == "list_len":
+        let target = vm_pop(advanced)
+        if target["error"] != none:
+            return vm_fail(advanced, target["error"])
+        if vm_is_map(target["value"]):
+            return vm_push(target["state"], len(target["value"]["entries"]))
+        if starts_with(json(target["value"]), "[") or starts_with(json(target["value"]), "\""):
+            return vm_push(target["state"], len(target["value"]))
+        return vm_fail(target["state"], "list_len_non_list")
+    if op == "list_get":
+        let index = vm_pop(advanced)
+        if index["error"] != none:
+            return vm_fail(advanced, index["error"])
+        let target = vm_pop(index["state"])
+        if target["error"] != none:
+            return vm_fail(index["state"], target["error"])
+        if vm_is_map(target["value"]):
+            return vm_push(target["state"], vm_map_get(target["value"], index["value"]))
+        if starts_with(json(target["value"]), "["):
+            if index["value"] < 0 or index["value"] >= len(target["value"]):
+                return vm_fail(target["state"], "index out of range")
+        return vm_push(target["state"], target["value"][index["value"]])
+    if op == "list_set":
+        let replacement = vm_pop(advanced)
+        if replacement["error"] != none:
+            return vm_fail(advanced, replacement["error"])
+        let index = vm_pop(replacement["state"])
+        if index["error"] != none:
+            return vm_fail(replacement["state"], index["error"])
+        let target = vm_pop(index["state"])
+        if target["error"] != none:
+            return vm_fail(index["state"], target["error"])
+        if starts_with(json(target["value"]), "["):
+            if index["value"] < 0 or index["value"] >= len(target["value"]):
+                return vm_fail(target["state"], "index out of range")
+            return vm_push(target["state"], vm_list_set(target["value"], index["value"], replacement["value"], 0, []))
+        if vm_is_map(target["value"]):
+            return vm_push(target["state"], vm_map_set(target["value"], index["value"], replacement["value"]))
+        return vm_fail(target["state"], "list_set_non_list")
+    if op == "list_append":
+        let item = vm_pop(advanced)
+        if item["error"] != none:
+            return vm_fail(advanced, item["error"])
+        let target = vm_pop(item["state"])
+        if target["error"] != none:
+            return vm_fail(item["state"], target["error"])
+        if not starts_with(json(target["value"]), "["):
+            return vm_fail(target["state"], "list_append_non_list")
+        return vm_push(target["state"], append(target["value"], item["value"]))
+    if op == "list_reverse":
+        let target = vm_pop(advanced)
+        if target["error"] != none:
+            return vm_fail(advanced, target["error"])
+        if not starts_with(json(target["value"]), "["):
+            return vm_fail(target["state"], "list_reverse_non_list")
+        return vm_push(target["state"], vm_reverse(target["value"], len(target["value"]) - 1, []))
+    if op == "list_contains":
+        let needle = vm_pop(advanced)
+        if needle["error"] != none:
+            return vm_fail(advanced, needle["error"])
+        let container = vm_pop(needle["state"])
+        if container["error"] != none:
+            return vm_fail(needle["state"], container["error"])
+        let found = vm_contains_value(container["value"], needle["value"])
+        if found == none:
+            return vm_fail(container["state"], "contains_non_container")
+        return vm_push(container["state"], found)
+    if op == "in":
+        let container = vm_pop(advanced)
+        if container["error"] != none:
+            return vm_fail(advanced, container["error"])
+        let needle = vm_pop(container["state"])
+        if needle["error"] != none:
+            return vm_fail(container["state"], needle["error"])
+        let found = vm_contains_value(container["value"], needle["value"])
+        if found == none:
+            return vm_fail(needle["state"], "contains_non_container")
+        return vm_push(needle["state"], found)
+    if op == "map_get":
+        let key = vm_pop(advanced)
+        if key["error"] != none:
+            return vm_fail(advanced, key["error"])
+        let target = vm_pop(key["state"])
+        if target["error"] != none:
+            return vm_fail(key["state"], target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "map_get_non_map")
+        return vm_push(target["state"], vm_map_get(target["value"], key["value"]))
+    if op == "map_set" or op == "map_set_pair":
+        let value = vm_pop(advanced)
+        if value["error"] != none:
+            return vm_fail(advanced, value["error"])
+        let key = vm_pop(value["state"])
+        if key["error"] != none:
+            return vm_fail(value["state"], key["error"])
+        let target = vm_pop(key["state"])
+        if target["error"] != none:
+            return vm_fail(key["state"], target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "map_set_non_map")
+        return vm_push(target["state"], vm_map_set(target["value"], key["value"], value["value"]))
+    if op == "map_has_key":
+        let key = vm_pop(advanced)
+        if key["error"] != none:
+            return vm_fail(advanced, key["error"])
+        let target = vm_pop(key["state"])
+        if target["error"] != none:
+            return vm_fail(key["state"], target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "map_has_key_non_map")
+        return vm_push(target["state"], vm_map_has_key(target["value"], key["value"]))
+    if op == "map_keys":
+        let target = vm_pop(advanced)
+        if target["error"] != none:
+            return vm_fail(advanced, target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "map_keys_non_map")
+        return vm_push(target["state"], vm_map_keys(target["value"]))
+    if op == "map_values":
+        let target = vm_pop(advanced)
+        if target["error"] != none:
+            return vm_fail(advanced, target["error"])
+        if not vm_is_map(target["value"]):
+            return vm_fail(target["state"], "map_values_non_map")
+        return vm_push(target["state"], vm_map_values(target["value"]))
     if op == "not":
         let operand = vm_pop(advanced)
         if operand["error"] != none:
