@@ -1179,6 +1179,7 @@ fn direct_builtin_with_context_inner(
                 // so the budget still trips on genuine blowup.
                 match name {
                     "append" => context.state_mut().reserve_append_delta()?,
+                    _ if is_scalar_value(value) => {}
                     "reverse" | "sort" | "keys" | "entries" | "enumerate" | "get" | "unwrap"
                     | "unwrap_or" | "ok" | "err" | "some" | "task_join" | "task_join_timeout" => {
                         context.state_mut().reserve_shallow_value(value)?
@@ -1186,12 +1187,12 @@ fn direct_builtin_with_context_inner(
                     _ => context.state_mut().reserve_value(value)?,
                 }
             }
-            if let Value::Text(text) = value {
-                context
-                    .state_mut()
-                    .memory_budget_mut()
-                    .reserve_output(text.len() as u64)?;
-            }
+            // No output charge here: a Text return is an internal value
+            // (already memory-charged above), not emitted output. The
+            // output budget is charged where output is actually emitted
+            // (the `say` statement), so internal text processing such as
+            // char_at/substring/json inside a compiler does not consume
+            // the stdout budget.
         }
     }
     result
@@ -3657,8 +3658,26 @@ fn ast_expression_with_propagation_context(
     )?))
 }
 
+/// Scalars (number/bool/none) do not allocate, so charging 16 bytes for
+/// every literal, arithmetic result, comparison, and scalar builtin
+/// return made the budget a per-operation tax rather than an allocation
+/// bound — compiler-style programs (the seed lowering gate) exhausted it
+/// on scalar churn alone. Containers and text are still charged.
+fn is_scalar_value(value: &Value) -> bool {
+    matches!(
+        value,
+        Value::Number(_)
+            | Value::Bool(_)
+            | Value::None
+            | Value::OptionNone
+            | Value::ScheduledFuture(_)
+    )
+}
+
 fn charge_ast_value(value: Value, context: &mut ExecutionContext) -> Result<Value, String> {
-    context.state_mut().reserve_shallow_value(&value)?;
+    if !is_scalar_value(&value) {
+        context.state_mut().reserve_shallow_value(&value)?;
+    }
     Ok(value)
 }
 
@@ -3676,7 +3695,9 @@ fn charge_ast_accessed_value(
     value: Value,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
-    context.state_mut().reserve_shallow_value(&value)?;
+    if !is_scalar_value(&value) {
+        context.state_mut().reserve_shallow_value(&value)?;
+    }
     Ok(value)
 }
 
@@ -5018,10 +5039,12 @@ fn execute_ast_program_with_frame(
                 Flow::Continue
             }
             Stmt::Say(value) => {
-                println!(
-                    "{}",
-                    ast_expression_with_context(value, vars, funcs, context)?.show()
-                );
+                let rendered = ast_expression_with_context(value, vars, funcs, context)?.show();
+                context
+                    .state_mut()
+                    .memory_budget_mut()
+                    .reserve_output(rendered.len() as u64 + 1)?;
+                println!("{rendered}");
                 Flow::Continue
             }
             Stmt::Raise(value) => {
@@ -5670,10 +5693,12 @@ pub(crate) fn execute_lines_with_context(
             continue;
         }
         if let Some(x) = line.strip_prefix("say ") {
-            println!(
-                "{}",
-                expression_with_context(x, vars, funcs, context)?.show()
-            );
+            let rendered = expression_with_context(x, vars, funcs, context)?.show();
+            context
+                .state_mut()
+                .memory_budget_mut()
+                .reserve_output(rendered.len() as u64 + 1)?;
+            println!("{rendered}");
             i += 1;
             continue;
         }
@@ -6557,19 +6582,38 @@ mod tests {
             .expect("task join should complete the task");
         assert_eq!(context.state().memory_budget().usage().1, 0);
 
+        // Internal Text returns are memory-charged, not output-charged:
+        // the output budget bounds emitted output (`say`), so compiler
+        // internals (char_at/substring/json) do not consume it.
         super::direct_builtin_with_context(
             "str",
             vec![Value::Text("ok".into())],
             Some(&mut context),
         )
-        .expect("small output should fit");
-        assert_eq!(context.state().memory_budget().usage().2, 2);
-        assert!(super::direct_builtin_with_context(
-            "str",
-            vec![Value::Text("too-large".into())],
-            Some(&mut context),
+        .expect("internal text value should fit");
+        assert_eq!(context.state().memory_budget().usage().2, 0);
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        let program = parse_program("say \"o\"\n").expect("say program should parse");
+        super::execute_ast_program_with_context(
+            &program,
+            &mut vars,
+            &mut funcs,
+            &mut context,
+            Path::new("."),
         )
-        .is_err());
+        .expect("small emitted output should fit");
+        assert_eq!(context.state().memory_budget().usage().2, 2);
+        let program = parse_program("say \"ok\"\n").expect("say program should parse");
+        let error = super::execute_ast_program_with_context(
+            &program,
+            &mut vars,
+            &mut funcs,
+            &mut context,
+            Path::new("."),
+        )
+        .expect_err("emitted output over the budget must fail");
+        assert!(error.contains("output budget exceeded"));
         assert_eq!(context.state().memory_budget().usage().2, 2);
     }
 
@@ -6637,6 +6681,40 @@ mod tests {
             .expect("append should return the grown list");
         }
         assert_eq!(context.state().memory_budget().usage().0, 500 * 8);
+    }
+
+    #[test]
+    fn scalar_operations_do_not_charge_the_memory_budget() {
+        // Scalars do not allocate: literal/arithmetic/comparison churn
+        // and scalar builtin returns must not consume the budget, while
+        // containers and text still do (covered by the blowup test).
+        let program = parse_program(
+            "let total = 0\nlet i = 0\nwhile i < 10000:\n    total = total + i * 2 - 1\n    i = i + 1\n",
+        )
+        .expect("scalar loop program should parse");
+        let mut context = ExecutionContext::new();
+        context
+            .state_mut()
+            .memory_budget_mut()
+            .set_limits(1_000, 1, 100);
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        super::execute_ast_program_with_context(
+            &program,
+            &mut vars,
+            &mut funcs,
+            &mut context,
+            Path::new("."),
+        )
+        .expect("scalar churn should fit a tiny budget");
+        assert_eq!(context.state().memory_budget().usage().0, 0);
+        super::direct_builtin_with_context(
+            "len",
+            vec![Value::Text("hello".into())],
+            Some(&mut context),
+        )
+        .expect("scalar builtin return should fit");
+        assert_eq!(context.state().memory_budget().usage().0, 0);
     }
 
     #[test]
@@ -6725,12 +6803,16 @@ mod tests {
             .memory_budget_mut()
             .set_limits(1_000, 1, 2);
         let before = context.state().memory_budget().usage();
-        assert!(super::direct_builtin_with_context(
+        // A materialized Text over the memory budget fails admission and
+        // rolls back both counters (output is charged at `say` emission,
+        // not on internal Text returns).
+        let error = super::direct_builtin_with_context(
             "str",
-            vec![Value::Text("too-large".into())],
+            vec![Value::Text("x".repeat(2_000))],
             Some(&mut context),
         )
-        .is_err());
+        .expect_err("oversized materialized text must fail admission");
+        assert!(error.contains("memory budget exceeded"));
         assert_eq!(context.state().memory_budget().usage(), before);
         assert_eq!(
             super::direct_builtin_with_context("not_a_builtin", Vec::new(), Some(&mut context))
