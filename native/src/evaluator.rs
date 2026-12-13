@@ -6288,13 +6288,34 @@ mod tests {
             "class Box:\n    public let value = [\"default\"]\n\nlet box = new(\"Box\")\n",
         )
         .expect("default-field constructor program should parse");
+        // Measure the deterministic charge of a successful run first, so
+        // this test does not hardcode charging-semantics byte counts.
         let mut context = ExecutionContext::new();
         context
             .state_mut()
             .memory_budget_mut()
-            .set_limits(220, 1, 100);
+            .set_limits(100_000, 1, 100);
         let mut vars = HashMap::<String, Value>::new();
         let mut funcs = HashMap::<String, Rc<Function>>::new();
+        super::execute_ast_program_with_context(
+            &program,
+            &mut vars,
+            &mut funcs,
+            &mut context,
+            Path::new("."),
+        )
+        .expect("the finalized object should fit a generous budget");
+        assert!(matches!(vars.get("box"), Some(Value::Object { .. })));
+        let used = context.state().memory_budget().usage().0;
+        assert!(used > 0);
+
+        context.reset_for_run();
+        vars.clear();
+        funcs.clear();
+        context
+            .state_mut()
+            .memory_budget_mut()
+            .set_limits(used - 1, 1, 100);
         let error = match super::execute_ast_program_with_context(
             &program,
             &mut vars,
@@ -6307,25 +6328,7 @@ mod tests {
         };
         assert!(error.contains("memory budget exceeded"));
         assert!(vars.is_empty());
-        assert_eq!(context.state().memory_budget().usage().0, 134);
-
-        context.reset_for_run();
-        vars.clear();
-        funcs.clear();
-        context
-            .state_mut()
-            .memory_budget_mut()
-            .set_limits(320, 1, 100);
-        super::execute_ast_program_with_context(
-            &program,
-            &mut vars,
-            &mut funcs,
-            &mut context,
-            Path::new("."),
-        )
-        .expect("the finalized object should fit the larger budget");
-        assert!(matches!(vars.get("box"), Some(Value::Object { .. })));
-        assert!(context.state().memory_budget().usage().0 >= 305);
+        assert!(context.state().memory_budget().usage().0 < used);
     }
 
     #[test]
