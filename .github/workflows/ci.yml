@@ -335,11 +335,35 @@ jobs:
       - name: Verify Zap-owned C backend Result contract
         run: bash scripts/bootstrap/verify_b4_c_backend_result_contract.sh
 
+      - name: Verify Zap-owned seed frontend structure
+        # Sibling of the seed lowering gate below: same ZAP_BIN provisioning
+        # and test -x guard so the script's SKIP path cannot pass silently.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_b4_seed_frontend_structure.sh
+
+      - name: Verify Zap-owned seed parser structure
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_b4_seed_parser_structure.sh
+
       - name: Verify Zap-owned seed lowering structure
         # Gate fixtures (1263) are proven here, not by the other CI jobs:
         # ZAP_BIN is provisioned above from the cargo-built release binary,
         # and the test -x guard prevents the script's SKIP path (exit 0
         # when no Zap binary is available) from passing silently.
+        # Budgets: one zap process runs all 1263 fixtures and the runtime
+        # charges memory/output cumulatively per execution (no release
+        # between fixtures), so the default 64 MiB memory / 8 MiB output
+        # profile is exhausted (expected stdout alone is 8,470,858 bytes).
+        # 256 MiB is the runtime's configured memory cap
+        # (MAX_CONFIGURED_MEMORY_BUDGET_BYTES, same profile the typed-IR
+        # determinism gate uses); 16 MiB output is ~1.9x expected stdout,
+        # under the 64 MiB configured output cap. Step-scoped only: the
+        # normal application profile is unchanged.
+        env:
+          ZAP_MEMORY_BUDGET_BYTES: "268435456"
+          ZAP_OUTPUT_BUDGET_BYTES: "16777216"
         run: |
           test -x "$ZAP_BIN"
           bash scripts/bootstrap/verify_b4_seed_lowering_structure.sh
