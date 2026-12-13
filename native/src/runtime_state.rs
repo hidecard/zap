@@ -16,8 +16,25 @@ pub(crate) const DEFAULT_MEMORY_BUDGET_BYTES: u64 = 64 * 1024 * 1024;
 pub(crate) const MAX_CONFIGURED_MEMORY_BUDGET_BYTES: u64 = 256 * 1024 * 1024;
 pub(crate) const DEFAULT_MEMORY_BUDGET_TASKS: u64 = 1_024;
 pub(crate) const DEFAULT_MEMORY_BUDGET_OUTPUT_BYTES: u64 = 8 * 1024 * 1024;
+pub(crate) const MAX_CONFIGURED_OUTPUT_BUDGET_BYTES: u64 = 64 * 1024 * 1024;
 pub(crate) const LOGICAL_OBJECT_BASE_BYTES: u64 = 64;
 pub(crate) const LOGICAL_OBJECT_FIELD_BYTES: u64 = 32;
+
+/// Resolve a configured budget profile: an explicit value at or above the
+/// default is honoured up to the configured cap; anything else (unset,
+/// unparsable, or below the default) keeps the default profile. This is
+/// the same rule `ZAP_MEMORY_BUDGET_BYTES` already used; it now also
+/// covers `ZAP_OUTPUT_BUDGET_BYTES` so bounded verification profiles
+/// (e.g. the seed-lowering gate, whose expected stdout exceeds the
+/// default 8 MiB output budget) can raise output without weakening the
+/// normal application profile.
+fn configured_budget_bytes(value: Option<String>, default: u64, max: u64) -> u64 {
+    value
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|value| *value >= default)
+        .map(|value| value.min(max))
+        .unwrap_or(default)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct MemoryBudgetCheckpoint {
@@ -48,16 +65,20 @@ pub(crate) struct MemoryBudgetStats {
 #[allow(dead_code)]
 impl MemoryBudget {
     pub(crate) fn new() -> Self {
-        let max_bytes = std::env::var("ZAP_MEMORY_BUDGET_BYTES")
-            .ok()
-            .and_then(|value| value.parse::<u64>().ok())
-            .filter(|value| *value >= DEFAULT_MEMORY_BUDGET_BYTES)
-            .map(|value| value.min(MAX_CONFIGURED_MEMORY_BUDGET_BYTES))
-            .unwrap_or(DEFAULT_MEMORY_BUDGET_BYTES);
+        let max_bytes = configured_budget_bytes(
+            std::env::var("ZAP_MEMORY_BUDGET_BYTES").ok(),
+            DEFAULT_MEMORY_BUDGET_BYTES,
+            MAX_CONFIGURED_MEMORY_BUDGET_BYTES,
+        );
+        let max_output_bytes = configured_budget_bytes(
+            std::env::var("ZAP_OUTPUT_BUDGET_BYTES").ok(),
+            DEFAULT_MEMORY_BUDGET_OUTPUT_BYTES,
+            MAX_CONFIGURED_OUTPUT_BUDGET_BYTES,
+        );
         Self {
             max_bytes,
             max_tasks: DEFAULT_MEMORY_BUDGET_TASKS,
-            max_output_bytes: DEFAULT_MEMORY_BUDGET_OUTPUT_BYTES,
+            max_output_bytes,
             used_bytes: 0,
             admitted_tasks: 0,
             used_output_bytes: 0,
@@ -601,6 +622,29 @@ mod tests {
     use crate::Value;
     use std::path::Path;
     use std::sync::atomic::Ordering;
+
+    #[test]
+    fn configured_budget_bytes_is_bounded_by_default_and_cap() {
+        // Unset, unparsable, and below-default values keep the default.
+        assert_eq!(super::configured_budget_bytes(None, 64, 256), 64);
+        assert_eq!(
+            super::configured_budget_bytes(Some("nope".into()), 64, 256),
+            64
+        );
+        assert_eq!(
+            super::configured_budget_bytes(Some("32".into()), 64, 256),
+            64
+        );
+        // In-range values are honoured; above-cap values clamp to the cap.
+        assert_eq!(
+            super::configured_budget_bytes(Some("128".into()), 64, 256),
+            128
+        );
+        assert_eq!(
+            super::configured_budget_bytes(Some("1024".into()), 64, 256),
+            256
+        );
+    }
 
     #[test]
     fn independent_contexts_do_not_share_runtime_state() {
