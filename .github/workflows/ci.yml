@@ -376,6 +376,15 @@ jobs:
           test -x "$ZAP_BIN"
           bash scripts/bootstrap/verify_b4_seed_lowering_structure.sh
 
+      - name: Verify B4 VM opcode coverage
+        # VM sub-step (a): 15 seed-dialect list/map opcodes wired into
+        # vm_step (31->46/66 of the bytecode manifest). Same ZAP_BIN
+        # provisioning and test -x guard as the seed gates above so the
+        # script's SKIP path cannot pass silently.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_b4_vm_opcode_coverage.sh
+
       - name: Upload B4 full acceptance matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
