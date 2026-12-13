@@ -335,6 +335,15 @@ jobs:
       - name: Verify Zap-owned C backend Result contract
         run: bash scripts/bootstrap/verify_b4_c_backend_result_contract.sh
 
+      - name: Verify Zap-owned seed lowering structure
+        # Gate fixtures (1263) are proven here, not by the other CI jobs:
+        # ZAP_BIN is provisioned above from the cargo-built release binary,
+        # and the test -x guard prevents the script's SKIP path (exit 0
+        # when no Zap binary is available) from passing silently.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_b4_seed_lowering_structure.sh
+
       - name: Upload B4 full acceptance matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
