@@ -27,11 +27,12 @@ use crate::{
     ExecutionContext, Function, Param, Value, MAX_FILE_BYTES,
 };
 
-const MAX_EXECUTION_DEPTH: usize = 256;
 const MAX_SOURCE_LINES: usize = 100_000;
 const MAX_LOOP_ITERATIONS: usize = 100_000;
 const MAX_JSON_BYTES: usize = 8 * 1024 * 1024;
-const MAX_JSON_DEPTH: usize = MAX_EXECUTION_DEPTH;
+/// JSON value-graph depth stays at the historical 256 regardless of the
+/// configurable execution-depth profile.
+const MAX_JSON_DEPTH: usize = 256;
 const MAX_LOG_MESSAGE_BYTES: usize = 8 * 1024;
 const MAX_LOG_FIELDS: usize = 64;
 const MAX_LOG_FIELD_KEY_BYTES: usize = 256;
@@ -161,9 +162,10 @@ fn enter_execution(lines: &[String], context: &ExecutionContext) -> Result<Execu
         ));
     }
     let depth = context.state().execution_depth_handle();
-    if depth.get() >= MAX_EXECUTION_DEPTH {
+    let limit = context.state().execution_depth_limit();
+    if depth.get() >= limit {
         Err(format!(
-            "execution depth limit exceeded: maximum is {MAX_EXECUTION_DEPTH}"
+            "execution depth limit exceeded: maximum is {limit}"
         ))
     } else {
         depth.set(depth.get() + 1);

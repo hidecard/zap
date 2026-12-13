@@ -17,6 +17,16 @@ pub(crate) const MAX_CONFIGURED_MEMORY_BUDGET_BYTES: u64 = 256 * 1024 * 1024;
 pub(crate) const DEFAULT_MEMORY_BUDGET_TASKS: u64 = 1_024;
 pub(crate) const DEFAULT_MEMORY_BUDGET_OUTPUT_BYTES: u64 = 8 * 1024 * 1024;
 pub(crate) const MAX_CONFIGURED_OUTPUT_BUDGET_BYTES: u64 = 64 * 1024 * 1024;
+/// Default execution-depth limit: nested block/function execution frames.
+/// Unchanged normal profile; see `configured_execution_depth_limit`.
+pub(crate) const DEFAULT_EXECUTION_DEPTH_LIMIT: usize = 256;
+/// Cap for the opt-in `ZAP_EXECUTION_DEPTH_LIMIT` verification profile.
+/// Depth is native-stack-backed (each unit is a Rust evaluator frame
+/// chain), so the cap stays bounded: 4096 is 16x the default and ~4x
+/// the deepest seed-gate recursion (bytecode validation recurses once
+/// per instruction; the largest gate fixture is ~1004 instructions).
+/// It is not a general recursion allowance for applications.
+pub(crate) const MAX_CONFIGURED_EXECUTION_DEPTH_LIMIT: usize = 4096;
 pub(crate) const LOGICAL_OBJECT_BASE_BYTES: u64 = 64;
 pub(crate) const LOGICAL_OBJECT_FIELD_BYTES: u64 = 32;
 /// Logical charge for one additional list slot. `append` grows a list by
@@ -43,6 +53,21 @@ fn configured_budget_bytes(value: Option<String>, default: u64, max: u64) -> u64
         .filter(|value| *value >= default)
         .map(|value| value.min(max))
         .unwrap_or(default)
+}
+
+/// Resolve the execution-depth limit with the same bounded-profile rule
+/// as the budgets: `ZAP_EXECUTION_DEPTH_LIMIT` at or above the default
+/// is honoured up to the configured cap; anything else (unset,
+/// unparsable, or below the default) keeps the default 256. Bounded
+/// verification profiles (e.g. the seed-lowering gate, whose Zap-owned
+/// compiler/validator recursion exceeds 256 on deeply nested fixtures)
+/// can raise depth without weakening the normal application profile.
+fn configured_execution_depth_limit(value: Option<String>) -> usize {
+    configured_budget_bytes(
+        value,
+        DEFAULT_EXECUTION_DEPTH_LIMIT as u64,
+        MAX_CONFIGURED_EXECUTION_DEPTH_LIMIT as u64,
+    ) as usize
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -437,6 +462,7 @@ pub(crate) struct RuntimeState {
     module_loading: Vec<PathBuf>,
     module_cache: HashMap<PathBuf, ModuleCacheEntry>,
     execution_depth: Rc<Cell<usize>>,
+    execution_depth_limit: usize,
     language_scheduler: LanguageScheduler,
     atomic_write_counter: AtomicU64,
     web_request_ids: AtomicU64,
@@ -457,6 +483,9 @@ impl RuntimeState {
             module_loading: Vec::new(),
             module_cache: HashMap::new(),
             execution_depth: Rc::new(Cell::new(0)),
+            execution_depth_limit: configured_execution_depth_limit(
+                std::env::var("ZAP_EXECUTION_DEPTH_LIMIT").ok(),
+            ),
             language_scheduler: LanguageScheduler::default(),
             atomic_write_counter: AtomicU64::new(0),
             web_request_ids: AtomicU64::new(1),
@@ -472,6 +501,8 @@ impl RuntimeState {
         self.module_loading.clear();
         self.module_cache.clear();
         self.execution_depth.set(0);
+        self.execution_depth_limit =
+            configured_execution_depth_limit(std::env::var("ZAP_EXECUTION_DEPTH_LIMIT").ok());
         self.language_scheduler = LanguageScheduler::default();
         self.atomic_write_counter = AtomicU64::new(0);
         self.web_request_ids = AtomicU64::new(1);
@@ -564,6 +595,10 @@ impl RuntimeState {
 
     pub(crate) fn execution_depth_handle(&self) -> Rc<Cell<usize>> {
         Rc::clone(&self.execution_depth)
+    }
+
+    pub(crate) fn execution_depth_limit(&self) -> usize {
+        self.execution_depth_limit
     }
 
     pub(crate) fn schedule_language_task(
@@ -660,6 +695,34 @@ mod tests {
             super::configured_budget_bytes(Some("1024".into()), 64, 256),
             256
         );
+    }
+
+    #[test]
+    fn configured_execution_depth_limit_is_bounded_by_default_and_cap() {
+        // Unset, unparsable, and below-default values keep the default.
+        assert_eq!(super::configured_execution_depth_limit(None), 256);
+        assert_eq!(
+            super::configured_execution_depth_limit(Some("nope".into())),
+            256
+        );
+        assert_eq!(
+            super::configured_execution_depth_limit(Some("64".into())),
+            256
+        );
+        // In-range values are honoured; above-cap values clamp to the cap.
+        assert_eq!(
+            super::configured_execution_depth_limit(Some("2048".into())),
+            2048
+        );
+        assert_eq!(
+            super::configured_execution_depth_limit(Some("100000".into())),
+            4096
+        );
+        // A fresh context carries the default profile unless the
+        // environment opts in (the test environment does not set it).
+        if std::env::var("ZAP_EXECUTION_DEPTH_LIMIT").is_err() {
+            assert_eq!(ExecutionContext::new().state().execution_depth_limit(), 256);
+        }
     }
 
     #[test]
