@@ -37,9 +37,20 @@
 # is an evaluated-payload box, not concurrency (decision D1); cap
 # exhaustion fails closed as task_registry_exhausted and await on a
 # non-task fails closed as await_non_task instead of reading a task id
-# off an arbitrary value. This gate does not certify B4; import/export
-# opcodes remain unhandled and must keep failing closed as
-# unknown_opcode.
+# off an arbitrary value. Increment (a3.3) adds the module registry:
+# import_module / import_symbol / export_value (63->66/66, all seed
+# opcodes dispatched). Canonical semantics follow c_backend.py:
+# import_module creates/returns the named module map (64-entry cap,
+# exhaustion fails closed as module_registry_exhausted) and makes it
+# active; export_value writes the active module's export map (creating
+# __main__ first when no module exists); import_symbol reads the module
+# map handed back by import_module. The C export/import asymmetry is
+# replicated and pinned by fixture: an exported symbol is NOT visible
+# via import_symbol. Module maps are registry snapshots: map_set_pair
+# on a returned map does not alias back into the registry (same
+# aliasing divergence class as index_store/struct_set). No file
+# loading happens here; that belongs to the runner sub-step. This gate
+# does not certify B4.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -93,6 +104,10 @@ for required in \
     'if op == "await":' \
     'if name == "async":' \
     'if name == "await":' \
+    'export fn vm_import_module(' \
+    'if op == "import_module":' \
+    'if op == "import_symbol":' \
+    'if op == "export_value":' \
     'export fn vm_int_value(' \
     'if name == "option_unwrap_or":' \
     'if not contains(json(instruction), "\"count\""):' \
@@ -175,7 +190,13 @@ check("builtin_async_await", [{"op": "const", "value": 7}, {"op": "call", "name"
 check("await_non_task_fails", [{"op": "const", "value": 5}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
 check("builtin_await_non_task_fails", [{"op": "const", "value": "x"}, {"op": "call", "name": "await", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("async_across_call", [{"op": "function_def", "name": "make_task", "params": [], "binding": none, "captures": [], "entry": 1, "end": 4}, {"op": "const", "value": 99}, {"op": "async_new"}, {"op": "return_value"}, {"op": "call", "name": "make_task", "argc": 0}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
-check("unknown_opcode_fails_closed", [{"op": "const", "value": "mod"}, {"op": "import_module"}, {"op": "print"}, {"op": "halt"}])
+check("import_module_empty", [{"op": "const", "value": "alpha"}, {"op": "import_module"}, {"op": "dup"}, {"op": "map_keys"}, {"op": "print"}, {"op": "map_values"}, {"op": "print"}, {"op": "halt"}])
+check("import_module_reimport_snapshot", [{"op": "const", "value": "alpha"}, {"op": "import_module"}, {"op": "const", "value": "k"}, {"op": "const", "value": 7}, {"op": "map_set_pair"}, {"op": "store", "name": "m"}, {"op": "const", "value": "alpha"}, {"op": "import_module"}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "const", "value": none}, {"op": "equal"}, {"op": "print"}, {"op": "load", "name": "m"}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "print"}, {"op": "halt"}])
+check("export_import_asymmetry", [{"op": "const", "value": "beta"}, {"op": "import_module"}, {"op": "pop"}, {"op": "const", "value": "answer"}, {"op": "const", "value": 42}, {"op": "export_value"}, {"op": "const", "value": "beta"}, {"op": "import_module"}, {"op": "dup"}, {"op": "const", "value": "answer"}, {"op": "import_symbol"}, {"op": "const", "value": none}, {"op": "equal"}, {"op": "print"}, {"op": "map_keys"}, {"op": "print"}, {"op": "halt"}])
+check("export_without_module", [{"op": "const", "value": "x"}, {"op": "const", "value": 1}, {"op": "export_value"}, {"op": "const", "value": "__main__"}, {"op": "import_module"}, {"op": "map_keys"}, {"op": "print"}, {"op": "halt"}])
+check("import_symbol_from_map", [{"op": "const", "value": "k"}, {"op": "const", "value": 7}, {"op": "make_map", "count": 1}, {"op": "dup"}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "print"}, {"op": "const", "value": "zz"}, {"op": "import_symbol"}, {"op": "const", "value": none}, {"op": "equal"}, {"op": "print"}, {"op": "halt"}])
+check("import_symbol_non_map_fails", [{"op": "const", "value": 1}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "print"}, {"op": "halt"}])
+check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "no_such_opcode"}, {"op": "print"}, {"op": "halt"}])
 EOF
 
 "$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
@@ -222,7 +243,13 @@ builtin_async_await:[7,[1,2]]:ok
 await_non_task_fails:[]:error:await_non_task
 builtin_await_non_task_fails:[]:error:await_non_task
 async_across_call:[99]:ok
-unknown_opcode_fails_closed:[]:error:unknown_opcode:import_module
+import_module_empty:[[],[]]:ok
+import_module_reimport_snapshot:[true,7]:ok
+export_import_asymmetry:[true,[]]:ok
+export_without_module:[[]]:ok
+import_symbol_from_map:[7,true]:ok
+import_symbol_non_map_fails:[]:error:import_symbol_non_map
+unknown_opcode_fails_closed:[]:error:unknown_opcode:no_such_opcode
 EOF
 
 if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
@@ -230,5 +257,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 32 wired seed-dialect opcodes on 42 fixtures"
+echo "PASS: Zap VM executes the 35 wired seed-dialect opcodes on 48 fixtures"
 echo "Zap VM opcode coverage verification passed"

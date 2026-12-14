@@ -205,6 +205,52 @@ export fn vm_task_await(state, task):
         return {"error": none, "state": state, "value": ""}
     return {"error": none, "state": state, "value": tasks[task["id"]]}
 
+export fn vm_module_index(modules, name, index):
+    if index >= len(modules):
+        return 0 - 1
+    if modules[index]["name"] == name:
+        return index
+    return vm_module_index(modules, name, index + 1)
+
+export fn vm_module_replace(modules, target, record, index, result):
+    if index >= len(modules):
+        return result
+    let current = modules[index]
+    if index == target:
+        current = record
+    return vm_module_replace(modules, target, record, index + 1, append(result, current))
+
+export fn vm_import_module(state, name):
+    let registries = state["registries"]
+    let modules = registries["modules"]
+    let index = vm_module_index(modules, name, 0)
+    if index < 0:
+        if len(modules) >= 64:
+            return {"error": "module_registry_exhausted", "state": state, "value": none}
+        index = len(modules)
+        let record = {"exports": {"entries": [], "vm_map": true}, "module": {"entries": [], "vm_map": true}, "name": name}
+        modules = append(modules, record)
+    let updated = {"active": index, "modules": modules, "tasks": registries["tasks"]}
+    return {"error": none, "state": vm_with_registries(state, updated), "value": modules[index]["module"]}
+
+export fn vm_export_value(state, name, value):
+    let registries = state["registries"]
+    let modules = registries["modules"]
+    let active = registries["active"]
+    if active < 0 or active >= len(modules):
+        let main = vm_import_module(state, "__main__")
+        if main["error"] != none:
+            return {"error": main["error"], "state": state, "value": none}
+        state = main["state"]
+        registries = state["registries"]
+        modules = registries["modules"]
+        active = registries["active"]
+    let record = modules[active]
+    let updated_record = {"exports": vm_map_set(record["exports"], name, value), "module": record["module"], "name": record["name"]}
+    let updated_modules = vm_module_replace(modules, active, updated_record, 0, [])
+    let updated = {"active": active, "modules": updated_modules, "tasks": registries["tasks"]}
+    return {"error": none, "state": vm_with_registries(state, updated), "value": none}
+
 export fn vm_map_set_entries(entries, key, value, index, result, found):
     if index >= len(entries):
         if found:
@@ -1037,6 +1083,35 @@ export fn vm_step(state, instruction):
         if awaited["error"] != none:
             return vm_fail(task["state"], awaited["error"])
         return vm_push(awaited["state"], awaited["value"])
+    if op == "import_module":
+        let module_name = vm_pop(advanced)
+        if module_name["error"] != none:
+            return vm_fail(advanced, module_name["error"])
+        let imported = vm_import_module(module_name["state"], vm_to_text(module_name["value"]))
+        if imported["error"] != none:
+            return vm_fail(module_name["state"], imported["error"])
+        return vm_push(imported["state"], imported["value"])
+    if op == "import_symbol":
+        let symbol = vm_pop(advanced)
+        if symbol["error"] != none:
+            return vm_fail(advanced, symbol["error"])
+        let module = vm_pop(symbol["state"])
+        if module["error"] != none:
+            return vm_fail(symbol["state"], module["error"])
+        if not vm_is_map(module["value"]):
+            return vm_fail(module["state"], "import_symbol_non_map")
+        return vm_push(module["state"], vm_map_get(module["value"], vm_to_text(symbol["value"])))
+    if op == "export_value":
+        let exported_value = vm_pop(advanced)
+        if exported_value["error"] != none:
+            return vm_fail(advanced, exported_value["error"])
+        let exported_name = vm_pop(exported_value["state"])
+        if exported_name["error"] != none:
+            return vm_fail(exported_value["state"], exported_name["error"])
+        let exported = vm_export_value(exported_name["state"], vm_to_text(exported_name["value"]), exported_value["value"])
+        if exported["error"] != none:
+            return vm_fail(exported_name["state"], exported["error"])
+        return exported["state"]
     if op == "struct_new":
         return vm_push(advanced, {"entries": [], "vm_map": true})
     if op == "struct_get":
