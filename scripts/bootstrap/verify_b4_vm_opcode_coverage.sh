@@ -49,8 +49,20 @@
 # via import_symbol. Module maps are registry snapshots: map_set_pair
 # on a returned map does not alias back into the registry (same
 # aliasing divergence class as index_store/struct_set). No file
-# loading happens here; that belongs to the runner sub-step. This gate
-# does not certify B4.
+# loading happens here; that belongs to the runner sub-step.
+# Increment (a3.4) adds the file builtins read_file / write_file /
+# exists (28->31/31, all seed builtins dispatched), completing opcode
+# + builtin coverage closure. They delegate to the host Zap
+# read_text / write_text / exists, inheriting host path confinement
+# (decision D3) instead of the C backend's unconfined I/O, while
+# keeping the C-canonical surface: exists and write_file push
+# "true"/"false" strings and a missing read_file pushes the error
+# value read_file_failed (pre-checked via host exists, since host
+# read errors are hard). A host write failure is likewise a hard host
+# error rather than "false"; that divergence is documented here, not
+# pinned by fixture. Gate file fixtures use fixed relative paths
+# inside the repository-root confinement, removed before the run and
+# by the exit trap. This gate does not certify B4.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -108,6 +120,9 @@ for required in \
     'if op == "import_module":' \
     'if op == "import_symbol":' \
     'if op == "export_value":' \
+    'if name == "exists":' \
+    'if name == "read_file":' \
+    'if name == "write_file":' \
     'export fn vm_int_value(' \
     'if name == "option_unwrap_or":' \
     'if not contains(json(instruction), "\"count\""):' \
@@ -139,7 +154,7 @@ fi
 
 TEST_FILE=$(mktemp ".zap-vm-opcodes.XXXXXX.zp")
 OUTPUT=$(mktemp)
-trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected"' EXIT
+trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt' EXIT
 
 cat > "$TEST_FILE" <<'EOF'
 import "bootstrap/b3/vm.zp"
@@ -196,9 +211,12 @@ check("export_import_asymmetry", [{"op": "const", "value": "beta"}, {"op": "impo
 check("export_without_module", [{"op": "const", "value": "x"}, {"op": "const", "value": 1}, {"op": "export_value"}, {"op": "const", "value": "__main__"}, {"op": "import_module"}, {"op": "map_keys"}, {"op": "print"}, {"op": "halt"}])
 check("import_symbol_from_map", [{"op": "const", "value": "k"}, {"op": "const", "value": 7}, {"op": "make_map", "count": 1}, {"op": "dup"}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "print"}, {"op": "const", "value": "zz"}, {"op": "import_symbol"}, {"op": "const", "value": none}, {"op": "equal"}, {"op": "print"}, {"op": "halt"}])
 check("import_symbol_non_map_fails", [{"op": "const", "value": 1}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "print"}, {"op": "halt"}])
+check("builtin_file_roundtrip", [{"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "const", "value": "zap-vm-a34"}, {"op": "call", "name": "write_file", "argc": 2}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("builtin_read_file_missing", [{"op": "const", "value": ".zap-vm-coverage-missing.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_error", "argc": 1}, {"op": "print"}, {"op": "call", "name": "error_message", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "no_such_opcode"}, {"op": "print"}, {"op": "halt"}])
 EOF
 
+rm -f .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt
 "$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
 
 cat > "${OUTPUT}.expected" <<'EOF'
@@ -249,6 +267,8 @@ export_import_asymmetry:[true,[]]:ok
 export_without_module:[[]]:ok
 import_symbol_from_map:[7,true]:ok
 import_symbol_non_map_fails:[]:error:import_symbol_non_map
+builtin_file_roundtrip:["false","true","true","zap-vm-a34"]:ok
+builtin_read_file_missing:["true","read_file_failed"]:ok
 unknown_opcode_fails_closed:[]:error:unknown_opcode:no_such_opcode
 EOF
 
@@ -257,5 +277,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 35 wired seed-dialect opcodes on 48 fixtures"
+echo "PASS: Zap VM executes the 35 wired seed-dialect opcodes on 50 fixtures"
 echo "Zap VM opcode coverage verification passed"

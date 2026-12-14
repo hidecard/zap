@@ -1350,6 +1350,24 @@ export fn vm_step(state, instruction):
             if awaited["error"] != none:
                 return vm_fail(arguments["state"], awaited["error"])
             return vm_push(awaited["state"], awaited["value"])
+        if name == "exists":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:exists")
+            if exists(vm_to_text(arguments["values"][0])):
+                return vm_push(arguments["state"], "true")
+            return vm_push(arguments["state"], "false")
+        if name == "read_file":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:read_file")
+            let read_path = vm_to_text(arguments["values"][0])
+            if not exists(read_path):
+                return vm_push(arguments["state"], vm_error_value("read_file_failed"))
+            return vm_push(arguments["state"], read_text(read_path))
+        if name == "write_file":
+            if instruction["argc"] != 2:
+                return vm_fail(arguments["state"], "arity_error:write_file")
+            write_text(vm_to_text(arguments["values"][0]), vm_to_text(arguments["values"][1]))
+            return vm_push(arguments["state"], "true")
         if name == "diagnostic":
             if instruction["argc"] != 2:
                 return vm_fail(arguments["state"], "arity_error:diagnostic")
