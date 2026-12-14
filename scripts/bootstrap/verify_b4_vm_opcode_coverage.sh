@@ -29,7 +29,15 @@
 # delegates to host join after a list check and fails closed with
 # join_non_list; diagnostic pushes code + " " + message with default
 # code ZAP-DIAG-000 for an empty code and no 512-byte truncation
-# (decision D4). This gate does not certify B4; async/import/export
+# (decision D4). Increment (a3.2) adds the task registry: async_new /
+# await opcodes (61->63/66) and async / await builtins (26->28/31).
+# Canonical semantics follow c_backend.py: async_new stores the
+# already-evaluated payload in a 256-entry task table and pushes a task
+# value; await pushes the stored payload ("" for an unknown id). This
+# is an evaluated-payload box, not concurrency (decision D1); cap
+# exhaustion fails closed as task_registry_exhausted and await on a
+# non-task fails closed as await_non_task instead of reading a task id
+# off an arbitrary value. This gate does not certify B4; import/export
 # opcodes remain unhandled and must keep failing closed as
 # unknown_opcode.
 set -euo pipefail
@@ -80,6 +88,11 @@ for required in \
     'if name == "int":' \
     'if name == "join":' \
     'if name == "diagnostic":' \
+    'export fn vm_is_task(' \
+    'if op == "async_new":' \
+    'if op == "await":' \
+    'if name == "async":' \
+    'if name == "await":' \
     'export fn vm_int_value(' \
     'if name == "option_unwrap_or":' \
     'if not contains(json(instruction), "\"count\""):' \
@@ -157,7 +170,12 @@ check("builtin_int", [{"op": "const", "value": "42"}, {"op": "call", "name": "in
 check("builtin_join", [{"op": "const", "value": "a"}, {"op": "const", "value": "b"}, {"op": "make_list", "count": 2}, {"op": "const", "value": "-"}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "const", "value": ","}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "make_list", "count": 0}, {"op": "const", "value": ","}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "halt"}])
 check("builtin_join_non_list", [{"op": "const", "value": "a"}, {"op": "const", "value": "-"}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "halt"}])
 check("builtin_diagnostic", [{"op": "const", "value": "ZAP-E001"}, {"op": "const", "value": "bad input"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "const", "value": ""}, {"op": "const", "value": "no code"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "halt"}])
-check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "async_new"}, {"op": "print"}, {"op": "halt"}])
+check("async_new_await", [{"op": "const", "value": 42}, {"op": "async_new"}, {"op": "await"}, {"op": "print"}, {"op": "const", "value": "hi"}, {"op": "async_new"}, {"op": "dup"}, {"op": "await"}, {"op": "print"}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
+check("builtin_async_await", [{"op": "const", "value": 7}, {"op": "call", "name": "async", "argc": 1}, {"op": "call", "name": "await", "argc": 1}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "call", "name": "async", "argc": 1}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
+check("await_non_task_fails", [{"op": "const", "value": 5}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
+check("builtin_await_non_task_fails", [{"op": "const", "value": "x"}, {"op": "call", "name": "await", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("async_across_call", [{"op": "function_def", "name": "make_task", "params": [], "binding": none, "captures": [], "entry": 1, "end": 4}, {"op": "const", "value": 99}, {"op": "async_new"}, {"op": "return_value"}, {"op": "call", "name": "make_task", "argc": 0}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
+check("unknown_opcode_fails_closed", [{"op": "const", "value": "mod"}, {"op": "import_module"}, {"op": "print"}, {"op": "halt"}])
 EOF
 
 "$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
@@ -199,7 +217,12 @@ builtin_int:["42","-7","0","0","0","0","0","9"]:ok
 builtin_join:["a-b","1,2,3",""]:ok
 builtin_join_non_list:[]:error:join_non_list
 builtin_diagnostic:["ZAP-E001 bad input","ZAP-DIAG-000 no code"]:ok
-unknown_opcode_fails_closed:[]:error:unknown_opcode:async_new
+async_new_await:[42,"hi","hi"]:ok
+builtin_async_await:[7,[1,2]]:ok
+await_non_task_fails:[]:error:await_non_task
+builtin_await_non_task_fails:[]:error:await_non_task
+async_across_call:[99]:ok
+unknown_opcode_fails_closed:[]:error:unknown_opcode:import_module
 EOF
 
 if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
@@ -207,5 +230,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 30 wired seed-dialect opcodes on 37 fixtures"
+echo "PASS: Zap VM executes the 32 wired seed-dialect opcodes on 42 fixtures"
 echo "Zap VM opcode coverage verification passed"

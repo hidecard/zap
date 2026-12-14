@@ -1,9 +1,15 @@
 
-export fn vm_state_with(error, halted, handlers, ip, locals, output, stack, frames, functions):
-    return {"error": error, "halted": halted, "handlers": handlers, "ip": ip, "locals": locals, "output": output, "stack": stack, "frames": frames, "functions": functions}
+export fn vm_registries():
+    return {"active": 0 - 1, "modules": [], "tasks": []}
+
+export fn vm_state_with(error, halted, handlers, ip, locals, output, stack, frames, functions, registries):
+    return {"error": error, "halted": halted, "handlers": handlers, "ip": ip, "locals": locals, "output": output, "stack": stack, "frames": frames, "functions": functions, "registries": registries}
 
 export fn vm_state():
-    return vm_state_with(none, false, [], 0, [], [], [], [], [])
+    return vm_state_with(none, false, [], 0, [], [], [], [], [], vm_registries())
+
+export fn vm_with_registries(state, registries):
+    return vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"], state["locals"], state["output"], state["stack"], state["frames"], state["functions"], registries)
 
 export fn vm_handlers_without_last(handlers):
     let remaining = []
@@ -24,10 +30,10 @@ export fn vm_array_without_last(values):
     return remaining
 
 export fn vm_push(state, value):
-    return vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"], state["locals"], state["output"], append(state["stack"], value), state["frames"], state["functions"])
+    return vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"], state["locals"], state["output"], append(state["stack"], value), state["frames"], state["functions"], state["registries"])
 
 export fn vm_store(state, name, value):
-    return vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"], append(state["locals"], {"name": name, "value": value}), state["output"], state["stack"], state["frames"], state["functions"])
+    return vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"], append(state["locals"], {"name": name, "value": value}), state["output"], state["stack"], state["frames"], state["functions"], state["registries"])
 
 export fn vm_global_environment(state):
     if len(state["frames"]) > 0:
@@ -61,11 +67,11 @@ export fn vm_pop(state):
     if len(stack) == 0:
         return {"error": "stack_underflow", "value": none, "state": state}
     let index = len(stack) - 1
-    let next = vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"], state["locals"], state["output"], vm_stack_without_last(stack), state["frames"], state["functions"])
+    let next = vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"], state["locals"], state["output"], vm_stack_without_last(stack), state["frames"], state["functions"], state["registries"])
     return {"error": none, "value": stack[index], "state": next}
 
 export fn vm_fail(state, message):
-    return vm_state_with(message, true, state["handlers"], state["ip"], state["locals"], state["output"], state["stack"], state["frames"], state["functions"])
+    return vm_state_with(message, true, state["handlers"], state["ip"], state["locals"], state["output"], state["stack"], state["frames"], state["functions"], state["registries"])
 
 export fn vm_reverse(values, index, result):
     if index < 0:
@@ -171,6 +177,33 @@ export fn vm_is_error(value):
 
 export fn vm_error_value(message):
     return {"message": message, "vm_error": true}
+
+export fn vm_is_task(value):
+    if type(value) != "map":
+        return false
+    for key in keys(value):
+        if key == "vm_task":
+            return true
+    return false
+
+export fn vm_task_value(task_id):
+    return {"id": task_id, "vm_task": true}
+
+export fn vm_task_new(state, payload):
+    let registries = state["registries"]
+    if len(registries["tasks"]) >= 256:
+        return {"error": "task_registry_exhausted", "state": state, "value": none}
+    let task_id = len(registries["tasks"])
+    let updated = {"active": registries["active"], "modules": registries["modules"], "tasks": append(registries["tasks"], payload)}
+    return {"error": none, "state": vm_with_registries(state, updated), "value": vm_task_value(task_id)}
+
+export fn vm_task_await(state, task):
+    if not vm_is_task(task):
+        return {"error": "await_non_task", "state": state, "value": none}
+    let tasks = state["registries"]["tasks"]
+    if task["id"] < 0 or task["id"] >= len(tasks):
+        return {"error": none, "state": state, "value": ""}
+    return {"error": none, "state": state, "value": tasks[task["id"]]}
 
 export fn vm_map_set_entries(entries, key, value, index, result, found):
     if index >= len(entries):
@@ -609,13 +642,13 @@ export fn vm_raise_value(state, value):
     if len(state["handlers"]) > 0:
         let handlers = state["handlers"]
         let handler = handlers[len(handlers) - 1]
-        let bound_state = vm_state_with(none, false, vm_handlers_without_last(handlers), handler["target"], state["locals"], state["output"], state["stack"], state["frames"], state["functions"])
+        let bound_state = vm_state_with(none, false, vm_handlers_without_last(handlers), handler["target"], state["locals"], state["output"], state["stack"], state["frames"], state["functions"], state["registries"])
         if handler["binding"] != none:
             bound_state = vm_store(bound_state, handler["binding"], value)
         return bound_state
     if len(state["frames"]) > 0:
         let frame = state["frames"][len(state["frames"]) - 1]
-        let restored = vm_state_with(none, false, frame["handlers"], frame["return_ip"], frame["locals"], state["output"], frame["stack"], vm_array_without_last(state["frames"]), state["functions"])
+        let restored = vm_state_with(none, false, frame["handlers"], frame["return_ip"], frame["locals"], state["output"], frame["stack"], vm_array_without_last(state["frames"]), state["functions"], state["registries"])
         return vm_raise_value(restored, value)
     return vm_fail(state, "raised")
 
@@ -629,41 +662,41 @@ export fn vm_return_value(state, value):
         returned_value = frame["constructor_instance"]
     if frame["function"] == "__init__" and len(state["frames"]) > 0:
         restored_locals = append(restored_locals, {"name": "self", "value": returned_value})
-    return vm_state_with(none, false, frame["handlers"], frame["return_ip"], restored_locals, state["output"], append(frame["stack"], returned_value), vm_array_without_last(state["frames"]), state["functions"])
+    return vm_state_with(none, false, frame["handlers"], frame["return_ip"], restored_locals, state["output"], append(frame["stack"], returned_value), vm_array_without_last(state["frames"]), state["functions"], state["registries"])
 
 export fn vm_step(state, instruction):
     let op = instruction["op"]
-    let advanced = vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"] + 1, state["locals"], state["output"], state["stack"], state["frames"], state["functions"])
+    let advanced = vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"] + 1, state["locals"], state["output"], state["stack"], state["frames"], state["functions"], state["registries"])
     if op == "function_def":
         let registered = advanced
         if instruction["binding"] != none:
             let captured = vm_capture_values(advanced, instruction["captures"], 0, [])
             let closure = {"captures": captured, "closure": true, "function_name": instruction["name"]}
             registered = vm_store(advanced, instruction["binding"], closure)
-        return vm_state_with(none, false, registered["handlers"], instruction["end"], registered["locals"], registered["output"], registered["stack"], registered["frames"], registered["functions"])
+        return vm_state_with(none, false, registered["handlers"], instruction["end"], registered["locals"], registered["output"], registered["stack"], registered["frames"], registered["functions"], registered["registries"])
     if op == "class_def" or op == "trait_def":
-        return vm_state_with(none, false, advanced["handlers"], instruction["end"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"])
+        return vm_state_with(none, false, advanced["handlers"], instruction["end"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"], advanced["registries"])
     if op == "jump":
-        return vm_state_with(none, false, advanced["handlers"], instruction["target"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"])
+        return vm_state_with(none, false, advanced["handlers"], instruction["target"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"], advanced["registries"])
     if op == "jump_if_true":
         let condition = vm_pop(advanced)
         if condition["error"] != none:
             return vm_fail(advanced, condition["error"])
         if condition["value"]:
-            return vm_state_with(none, false, condition["state"]["handlers"], instruction["target"], condition["state"]["locals"], condition["state"]["output"], condition["state"]["stack"], condition["state"]["frames"], condition["state"]["functions"])
+            return vm_state_with(none, false, condition["state"]["handlers"], instruction["target"], condition["state"]["locals"], condition["state"]["output"], condition["state"]["stack"], condition["state"]["frames"], condition["state"]["functions"], condition["state"]["registries"])
         return condition["state"]
     if op == "jump_if_false":
         let condition = vm_pop(advanced)
         if condition["error"] != none:
             return vm_fail(advanced, condition["error"])
         if not condition["value"]:
-            return vm_state_with(none, false, condition["state"]["handlers"], instruction["target"], condition["state"]["locals"], condition["state"]["output"], condition["state"]["stack"], condition["state"]["frames"], condition["state"]["functions"])
+            return vm_state_with(none, false, condition["state"]["handlers"], instruction["target"], condition["state"]["locals"], condition["state"]["output"], condition["state"]["stack"], condition["state"]["frames"], condition["state"]["functions"], condition["state"]["registries"])
         return condition["state"]
     if op == "try_begin":
         let handler = {"binding": instruction["binding"], "target": instruction["target"]}
-        return vm_state_with(none, false, append(advanced["handlers"], handler), advanced["ip"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"])
+        return vm_state_with(none, false, append(advanced["handlers"], handler), advanced["ip"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"], advanced["registries"])
     if op == "try_end":
-        return vm_state_with(none, false, vm_handlers_without_last(advanced["handlers"]), advanced["ip"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"])
+        return vm_state_with(none, false, vm_handlers_without_last(advanced["handlers"]), advanced["ip"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"], advanced["registries"])
     if op == "raise":
         let raised = vm_pop(advanced)
         if raised["error"] != none:
@@ -988,6 +1021,22 @@ export fn vm_step(state, instruction):
         if vm_is_error(checked["value"]):
             return vm_fail(checked["state"], "unwrap on error: " + checked["value"]["message"])
         return vm_push(checked["state"], checked["value"])
+    if op == "async_new":
+        let payload = vm_pop(advanced)
+        if payload["error"] != none:
+            return vm_fail(advanced, payload["error"])
+        let created = vm_task_new(payload["state"], payload["value"])
+        if created["error"] != none:
+            return vm_fail(payload["state"], created["error"])
+        return vm_push(created["state"], created["value"])
+    if op == "await":
+        let task = vm_pop(advanced)
+        if task["error"] != none:
+            return vm_fail(advanced, task["error"])
+        let awaited = vm_task_await(task["state"], task["value"])
+        if awaited["error"] != none:
+            return vm_fail(task["state"], awaited["error"])
+        return vm_push(awaited["state"], awaited["value"])
     if op == "struct_new":
         return vm_push(advanced, {"entries": [], "vm_map": true})
     if op == "struct_get":
@@ -1062,7 +1111,7 @@ export fn vm_step(state, instruction):
         let parent = next_method["owner"]
         if parent == none:
             return vm_fail(advanced, "unknown_super_method:" + instruction["method"])
-        let receiver_state = vm_state_with(none, false, super_arguments["state"]["handlers"], advanced["ip"] - 1, super_arguments["state"]["locals"], super_arguments["state"]["output"], super_arguments["state"]["stack"], super_arguments["state"]["frames"], super_arguments["state"]["functions"])
+        let receiver_state = vm_state_with(none, false, super_arguments["state"]["handlers"], advanced["ip"] - 1, super_arguments["state"]["locals"], super_arguments["state"]["output"], super_arguments["state"]["stack"], super_arguments["state"]["frames"], super_arguments["state"]["functions"], super_arguments["state"]["registries"])
         let with_receiver = vm_push_values(vm_push(receiver_state, receiver["value"]), super_arguments["values"], 0)
         return vm_step(with_receiver, {"argc": instruction["argc"] + 1, "name": instruction["method"], "op": "call", "owner": parent})
     if op == "method_call":
@@ -1072,7 +1121,7 @@ export fn vm_step(state, instruction):
         let receiver = vm_load(method_arguments["state"], instruction["receiver"])
         if receiver["error"] != none:
             return vm_fail(advanced, receiver["error"])
-        let receiver_state = vm_state_with(none, false, method_arguments["state"]["handlers"], advanced["ip"] - 1, method_arguments["state"]["locals"], method_arguments["state"]["output"], method_arguments["state"]["stack"], method_arguments["state"]["frames"], method_arguments["state"]["functions"])
+        let receiver_state = vm_state_with(none, false, method_arguments["state"]["handlers"], advanced["ip"] - 1, method_arguments["state"]["locals"], method_arguments["state"]["output"], method_arguments["state"]["stack"], method_arguments["state"]["frames"], method_arguments["state"]["functions"], method_arguments["state"]["registries"])
         let with_receiver = vm_push_values(vm_push(receiver_state, receiver["value"]), method_arguments["values"], 0)
         return vm_step(with_receiver, {"argc": instruction["argc"] + 1, "name": instruction["method"], "op": "call", "owner": receiver["value"]["class_name"]})
     if op == "call":
@@ -1212,6 +1261,20 @@ export fn vm_step(state, instruction):
             if not starts_with(json(arguments["values"][0]), "["):
                 return vm_fail(arguments["state"], "join_non_list")
             return vm_push(arguments["state"], join(arguments["values"][0], vm_to_text(arguments["values"][1])))
+        if name == "async":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:async")
+            let created = vm_task_new(arguments["state"], arguments["values"][0])
+            if created["error"] != none:
+                return vm_fail(arguments["state"], created["error"])
+            return vm_push(created["state"], created["value"])
+        if name == "await":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:await")
+            let awaited = vm_task_await(arguments["state"], arguments["values"][0])
+            if awaited["error"] != none:
+                return vm_fail(arguments["state"], awaited["error"])
+            return vm_push(awaited["state"], awaited["value"])
         if name == "diagnostic":
             if instruction["argc"] != 2:
                 return vm_fail(arguments["state"], "arity_error:diagnostic")
@@ -1273,7 +1336,7 @@ export fn vm_step(state, instruction):
                         return vm_push(arguments["state"], {"class_name": definition_name, "fields": [], "object": true})
                     return vm_fail(advanced, "arity_error:" + name)
                 let instance = {"class_name": definition_name, "fields": [], "object": true}
-                let constructor_state = vm_state_with(none, false, arguments["state"]["handlers"], advanced["ip"] - 1, arguments["state"]["locals"], arguments["state"]["output"], arguments["state"]["stack"], arguments["state"]["frames"], arguments["state"]["functions"])
+                let constructor_state = vm_state_with(none, false, arguments["state"]["handlers"], advanced["ip"] - 1, arguments["state"]["locals"], arguments["state"]["output"], arguments["state"]["stack"], arguments["state"]["frames"], arguments["state"]["functions"], arguments["state"]["registries"])
                 let with_instance = vm_push_values(vm_push(constructor_state, instance), arguments["values"], 0)
                 return vm_step(with_instance, {"argc": instruction["argc"] + 1, "name": "__init__", "op": "call", "owner": definition_name, "constructor": true, "instance": instance})
             return vm_fail(advanced, "unknown_call:" + name)
@@ -1289,7 +1352,7 @@ export fn vm_step(state, instruction):
         if owner != none:
             frame_owner = definition["owner"]
         let frame = {"capture_names": capture_names, "closure_name": closure_name, "constructor_instance": constructor_instance, "function": definition_name, "globals": vm_global_environment(arguments["state"]), "handlers": arguments["state"]["handlers"], "is_constructor": constructor, "locals": arguments["state"]["locals"], "owner": frame_owner, "return_ip": arguments["state"]["ip"], "stack": arguments["state"]["stack"]}
-        let callee = vm_state_with(none, false, [], definition["entry"], [], arguments["state"]["output"], [], append(arguments["state"]["frames"], frame), arguments["state"]["functions"])
+        let callee = vm_state_with(none, false, [], definition["entry"], [], arguments["state"]["output"], [], append(arguments["state"]["frames"], frame), arguments["state"]["functions"], arguments["state"]["registries"])
         let with_captures = vm_bind_captures(callee, captures, 0)
         let with_self = with_captures
         if loaded["error"] == none:
@@ -1342,14 +1405,14 @@ export fn vm_step(state, instruction):
         let item = vm_pop(advanced)
         if item["error"] != none:
             return vm_fail(advanced, item["error"])
-        return vm_state_with(none, false, item["state"]["handlers"], item["state"]["ip"], item["state"]["locals"], append(item["state"]["output"], item["value"]), item["state"]["stack"], item["state"]["frames"], item["state"]["functions"])
+        return vm_state_with(none, false, item["state"]["handlers"], item["state"]["ip"], item["state"]["locals"], append(item["state"]["output"], item["value"]), item["state"]["stack"], item["state"]["frames"], item["state"]["functions"], item["state"]["registries"])
     if op == "halt":
-        return vm_state_with(none, true, advanced["handlers"], advanced["ip"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"])
+        return vm_state_with(none, true, advanced["handlers"], advanced["ip"], advanced["locals"], advanced["output"], advanced["stack"], advanced["frames"], advanced["functions"], advanced["registries"])
     return vm_fail(advanced, "unknown_opcode:" + op)
 
 export fn vm_run(program):
     let functions = vm_collect_functions(program, 0, [])
-    let state = vm_state_with(none, false, [], 0, [], [], [], [], functions)
+    let state = vm_state_with(none, false, [], 0, [], [], [], [], functions, vm_registries())
     while state["ip"] < len(program):
         if state["halted"]:
             break
