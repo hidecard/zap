@@ -234,6 +234,51 @@ export fn vm_to_text(value):
         return vm_map_json_text(value)
     return str(value)
 
+export fn vm_digit_value(character):
+    if character == "0":
+        return 0
+    if character == "1":
+        return 1
+    if character == "2":
+        return 2
+    if character == "3":
+        return 3
+    if character == "4":
+        return 4
+    if character == "5":
+        return 5
+    if character == "6":
+        return 6
+    if character == "7":
+        return 7
+    if character == "8":
+        return 8
+    if character == "9":
+        return 9
+    return 0 - 1
+
+export fn vm_int_value(value):
+    let text = vm_to_text(value)
+    if len(text) == 0:
+        return "0"
+    let index = 0
+    let negative = false
+    if starts_with(text, "-"):
+        negative = true
+        index = 1
+    if index >= len(text):
+        return "0"
+    let result = 0
+    while index < len(text):
+        let digit = vm_digit_value(char_at(text, index))
+        if digit < 0:
+            return "0"
+        result = result * 10 + digit
+        index = index + 1
+    if negative:
+        result = 0 - result
+    return str(result)
+
 export fn vm_object_field(object, field, index):
     if index < 0:
         return {"error": "unknown_field:" + field, "value": none}
@@ -1153,6 +1198,23 @@ export fn vm_step(state, instruction):
             if vm_to_text(arguments["values"][0]) == vm_to_text(arguments["values"][1]):
                 return vm_push(arguments["state"], "true")
             return vm_push(arguments["state"], "false")
+        if name == "int":
+            if instruction["argc"] != 1:
+                return vm_fail(arguments["state"], "arity_error:int")
+            return vm_push(arguments["state"], vm_int_value(arguments["values"][0]))
+        if name == "join":
+            if instruction["argc"] != 2:
+                return vm_fail(arguments["state"], "arity_error:join")
+            if not starts_with(json(arguments["values"][0]), "["):
+                return vm_fail(arguments["state"], "join_non_list")
+            return vm_push(arguments["state"], join(arguments["values"][0], vm_to_text(arguments["values"][1])))
+        if name == "diagnostic":
+            if instruction["argc"] != 2:
+                return vm_fail(arguments["state"], "arity_error:diagnostic")
+            let code = vm_to_text(arguments["values"][0])
+            if code == "":
+                code = "ZAP-DIAG-000"
+            return vm_push(arguments["state"], code + " " + vm_to_text(arguments["values"][1]))
         let definition_name = name
         let captures = []
         let owner = none

@@ -22,9 +22,16 @@
 # option_is_some/option_is_none/option_unwrap_or (13->23/31). Canonical
 # semantics follow c_backend.py: option_is_some/option_is_none/
 # error_is_error push "true"/"false" strings, error values carry a
-# message, struct is a map. This gate does not certify B4;
-# async/import/export opcodes remain unhandled and must keep failing
-# closed as unknown_opcode.
+# message, struct is a map. Increment (a3.1) adds the pure builtins
+# int/join/diagnostic (23->26/31, no VM state): int parses an optional
+# leading "-" plus digits only (any other character, a leading "+", or
+# empty input yields "0") and pushes the canonical decimal string; join
+# delegates to host join after a list check and fails closed with
+# join_non_list; diagnostic pushes code + " " + message with default
+# code ZAP-DIAG-000 for an empty code and no 512-byte truncation
+# (decision D4). This gate does not certify B4; async/import/export
+# opcodes remain unhandled and must keep failing closed as
+# unknown_opcode.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -70,6 +77,10 @@ for required in \
     'if name == "reverse":' \
     'if name == "len_str":' \
     'if name == "equal":' \
+    'if name == "int":' \
+    'if name == "join":' \
+    'if name == "diagnostic":' \
+    'export fn vm_int_value(' \
     'if name == "option_unwrap_or":' \
     'if not contains(json(instruction), "\"count\""):' \
     'if op == "class_def" or op == "trait_def":' \
@@ -142,6 +153,10 @@ check("struct_get_non_map_fails", [{"op": "const", "value": 1}, {"op": "const", 
 check("builtin_push_reverse", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "const", "value": 3}, {"op": "call", "name": "push", "argc": 2}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "call", "name": "reverse", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("builtin_len_str_equal", [{"op": "const", "value": "hello"}, {"op": "call", "name": "len_str", "argc": 1}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": "a"}, {"op": "call", "name": "equal", "argc": 2}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": "b"}, {"op": "call", "name": "equal", "argc": 2}, {"op": "print"}, {"op": "halt"}])
 check("builtin_error_option", [{"op": "const", "value": "oops"}, {"op": "call", "name": "error", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_error", "argc": 1}, {"op": "print"}, {"op": "call", "name": "error_message", "argc": 1}, {"op": "print"}, {"op": "const", "value": 8}, {"op": "option_some"}, {"op": "dup"}, {"op": "call", "name": "option_is_some", "argc": 1}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "call", "name": "option_unwrap_or", "argc": 2}, {"op": "print"}, {"op": "option_none"}, {"op": "call", "name": "option_is_none", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("builtin_int", [{"op": "const", "value": "42"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "-007"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "12a"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": ""}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "-"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "+5"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "-0"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": 9}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("builtin_join", [{"op": "const", "value": "a"}, {"op": "const", "value": "b"}, {"op": "make_list", "count": 2}, {"op": "const", "value": "-"}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "const", "value": ","}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "make_list", "count": 0}, {"op": "const", "value": ","}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "halt"}])
+check("builtin_join_non_list", [{"op": "const", "value": "a"}, {"op": "const", "value": "-"}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "halt"}])
+check("builtin_diagnostic", [{"op": "const", "value": "ZAP-E001"}, {"op": "const", "value": "bad input"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "const", "value": ""}, {"op": "const", "value": "no code"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "halt"}])
 check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "async_new"}, {"op": "print"}, {"op": "halt"}])
 EOF
 
@@ -180,6 +195,10 @@ struct_get_non_map_fails:[]:error:struct_get_non_map
 builtin_push_reverse:[[1,2,3],[3,2,1]]:ok
 builtin_len_str_equal:[5,"true","false"]:ok
 builtin_error_option:["true","oops","true",8,"true"]:ok
+builtin_int:["42","-7","0","0","0","0","0","9"]:ok
+builtin_join:["a-b","1,2,3",""]:ok
+builtin_join_non_list:[]:error:join_non_list
+builtin_diagnostic:["ZAP-E001 bad input","ZAP-DIAG-000 no code"]:ok
 unknown_opcode_fails_closed:[]:error:unknown_opcode:async_new
 EOF
 
@@ -188,5 +207,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 30 wired seed-dialect opcodes on 33 fixtures"
+echo "PASS: Zap VM executes the 30 wired seed-dialect opcodes on 37 fixtures"
 echo "Zap VM opcode coverage verification passed"
