@@ -60,7 +60,11 @@
 # value read_file_failed (pre-checked via host exists, since host
 # read errors are hard). A host write failure is likewise a hard host
 # error rather than "false"; that divergence is documented here, not
-# pinned by fixture. Gate file fixtures use fixed relative paths
+# pinned by fixture. Runner increment r1 (blocker sub-step (b)) adds
+# end-to-end fixtures: bootstrap/b4/runner_entry.zp compiles single-file
+# Zap source with the Zap-owned seed frontend and executes it on this VM;
+# vm_step now guards the optional function_def binding key (seed lowering
+# emits function_def without binding/captures). Gate file fixtures use fixed relative paths
 # inside the repository-root confinement, removed before the run and
 # by the exit trap. This gate does not certify B4.
 set -euo pipefail
@@ -141,6 +145,25 @@ if grep -n -E '\b(cargo|rustc|rustup)\b' "$MODULE"; then
     fail "vm contains a forbidden Rust/native fallback"
 fi
 
+RUNNER_ENTRY="bootstrap/b4/runner_entry.zp"
+[[ -f "$RUNNER_ENTRY" ]] || fail "missing $RUNNER_ENTRY"
+for required in \
+    'import "bootstrap/b4/seed_lowering.zp"' \
+    'import "bootstrap/b3/vm.zp"' \
+    'export fn runner_run_source(' \
+    'export fn runner_run_file(' \
+    'seed_compile_program(source)' \
+    'vm_run(program)' \
+    '"file_not_found:" + path'; do
+    if ! grep -Fq "$required" "$RUNNER_ENTRY"; then
+        echo "FAIL: runner entry missing required structure: $required" >&2
+        exit 1
+    fi
+done
+if grep -n -E '\b(cargo|rustc|rustup)\b' "$RUNNER_ENTRY"; then
+    fail "runner entry contains a forbidden Rust/native fallback"
+fi
+
 echo "PASS: Zap VM opcode dispatch structure present"
 
 ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
@@ -154,10 +177,11 @@ fi
 
 TEST_FILE=$(mktemp ".zap-vm-opcodes.XXXXXX.zp")
 OUTPUT=$(mktemp)
-trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt' EXIT
+trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp' EXIT
 
 cat > "$TEST_FILE" <<'EOF'
 import "bootstrap/b3/vm.zp"
+import "bootstrap/b4/runner_entry.zp"
 fn check(name, program):
     let state = vm_run(program)
     if state["error"] == none:
@@ -214,9 +238,26 @@ check("import_symbol_non_map_fails", [{"op": "const", "value": 1}, {"op": "const
 check("builtin_file_roundtrip", [{"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "const", "value": "zap-vm-a34"}, {"op": "call", "name": "write_file", "argc": 2}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("builtin_read_file_missing", [{"op": "const", "value": ".zap-vm-coverage-missing.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_error", "argc": 1}, {"op": "print"}, {"op": "call", "name": "error_message", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "no_such_opcode"}, {"op": "print"}, {"op": "halt"}])
+fn check_runner(name, result):
+    if result["status"] == "ok":
+        say name + ":" + json(result["output"]) + ":ok:" + str(result["exit_code"])
+    else:
+        say name + ":" + json(result["output"]) + ":error:" + result["error"] + ":" + str(result["exit_code"])
+check_runner("runner_arith", runner_run_source("say 1 + 2"))
+check_runner("runner_while_sum", runner_run_source("let total = 0\nlet i = 1\nwhile i <= 10:\n    total = total + i\n    i = i + 1\nsay total"))
+check_runner("runner_function", runner_run_source("fn double(x):\n    return x * 2\nsay double(21)"))
+check_runner("runner_if_else", runner_run_source("let n = 7\nif n > 5:\n    say \"big\"\nelse:\n    say \"small\""))
+check_runner("runner_list", runner_run_source("let xs = [1, 2, 3]\nsay xs[1]\nsay len(xs)"))
+check_runner("runner_for", runner_run_source("for x in [10, 20]:\n    say x"))
+check_runner("runner_string_concat", runner_run_source("say \"za\" + \"p\""))
+check_runner("runner_unknown_local", runner_run_source("say missing_name"))
+check_runner("runner_file", runner_run_file(".zap-runner-entry-main.zp"))
+check_runner("runner_file_missing", runner_run_file(".zap-runner-entry-missing.zp"))
+say runner_entry_ownership()["status"]
 EOF
 
-rm -f .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt
+rm -f .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-missing.zp
+printf 'say 6 * 7\n' > .zap-runner-entry-main.zp
 "$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
 
 cat > "${OUTPUT}.expected" <<'EOF'
@@ -270,6 +311,17 @@ import_symbol_non_map_fails:[]:error:import_symbol_non_map
 builtin_file_roundtrip:["false","true","true","zap-vm-a34"]:ok
 builtin_read_file_missing:["true","read_file_failed"]:ok
 unknown_opcode_fails_closed:[]:error:unknown_opcode:no_such_opcode
+runner_arith:[3]:ok:0
+runner_while_sum:[55]:ok:0
+runner_function:[42]:ok:0
+runner_if_else:["big"]:ok:0
+runner_list:[2,3]:ok:0
+runner_for:[10,20]:ok:0
+runner_string_concat:["zap"]:ok:0
+runner_unknown_local:[]:error:unknown_local:missing_name:1
+runner_file:[42]:ok:0
+runner_file_missing:[]:error:file_not_found:.zap-runner-entry-missing.zp:1
+zap_owned_runner_entry_r1
 EOF
 
 if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
@@ -277,5 +329,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 35 wired seed-dialect opcodes on 50 fixtures"
+echo "PASS: Zap VM executes the 35 wired seed-dialect opcodes on 50 fixtures + runner r1 on 10 fixtures"
 echo "Zap VM opcode coverage verification passed"

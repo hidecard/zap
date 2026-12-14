@@ -715,7 +715,7 @@ export fn vm_step(state, instruction):
     let advanced = vm_state_with(state["error"], state["halted"], state["handlers"], state["ip"] + 1, state["locals"], state["output"], state["stack"], state["frames"], state["functions"], state["registries"])
     if op == "function_def":
         let registered = advanced
-        if instruction["binding"] != none:
+        if contains(json(instruction), "\"binding\"") and instruction["binding"] != none:
             let captured = vm_capture_values(advanced, instruction["captures"], 0, [])
             let closure = {"captures": captured, "closure": true, "function_name": instruction["name"]}
             registered = vm_store(advanced, instruction["binding"], closure)

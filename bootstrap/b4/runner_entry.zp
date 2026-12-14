@@ -1,0 +1,43 @@
+# Zap-owned runner entry, increment r1 (blocker sub-step (b)).
+#
+# Compiles one Zap source text / file with the Zap-owned seed frontend
+# (bootstrap/b4/seed_lowering.zp seed_compile_program: tokenizer +
+# expression parser + statement lowering, the bounded seed slice) and
+# executes the resulting bytecode on the Zap-owned VM
+# (bootstrap/b3/vm.zp vm_run, 66/66 seed opcodes + 31/31 builtins).
+# This is the first end-to-end source -> bytecode -> execution path
+# owned by Zap code; the host Zap binary only interprets this runner.
+#
+# Bounds, declared: single file only (import lines in the source are
+# not resolved yet -- increment r2), no argv forwarding to the guest
+# program (the VM argv/argc builtins still return []/0 -- increment
+# r3), and the seed frontend slice does not cover classes / try /
+# methods. Result maps carry an exit_code (0 ok, 1 error) for the
+# eventual native entry; this module cannot set the host process
+# exit code. B4 is NOT certified by this increment.
+
+import "bootstrap/b4/seed_lowering.zp"
+import "bootstrap/b3/vm.zp"
+
+export fn runner_result(status, output, error, exit_code):
+    return {"error": error, "exit_code": exit_code, "output": output, "status": status}
+
+export fn runner_run_source(source):
+    let program = seed_compile_program(source)
+    let state = vm_run(program)
+    if state["error"] != none:
+        return runner_result("error", state["output"], state["error"], 1)
+    return runner_result("ok", state["output"], none, 0)
+
+export fn runner_run_file(path):
+    if not exists(path):
+        return runner_result("error", [], "file_not_found:" + path, 1)
+    return runner_run_source(read_text(path))
+
+export fn runner_print_output(result):
+    for value in result["output"]:
+        say vm_to_text(value)
+    return result["exit_code"]
+
+export fn runner_entry_ownership():
+    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/runner_entry.zp", "stage": "runner_entry_single_file", "status": "zap_owned"}], "native_independent": false, "owner": "zap", "reference_owner": "rust", "schema_version": 1, "status": "zap_owned_runner_entry_r1"}
