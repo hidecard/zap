@@ -257,6 +257,14 @@ export fn vm_digit_value(character):
         return 9
     return 0 - 1
 
+export fn vm_int_digits(text, index, result):
+    if index >= len(text):
+        return result
+    let digit = vm_digit_value(substring(text, index, index + 1))
+    if digit < 0:
+        return 0 - 1
+    return vm_int_digits(text, index + 1, result * 10 + digit)
+
 export fn vm_int_value(value):
     let text = vm_to_text(value)
     if len(text) == 0:
@@ -268,13 +276,9 @@ export fn vm_int_value(value):
         index = 1
     if index >= len(text):
         return "0"
-    let result = 0
-    while index < len(text):
-        let digit = vm_digit_value(char_at(text, index))
-        if digit < 0:
-            return "0"
-        result = result * 10 + digit
-        index = index + 1
+    let result = vm_int_digits(text, index, 0)
+    if result < 0:
+        return "0"
     if negative:
         result = 0 - result
     return str(result)
