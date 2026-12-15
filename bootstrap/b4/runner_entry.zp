@@ -1,6 +1,6 @@
-# Zap-owned runner entry, increment r1 (blocker sub-step (b)).
+# Zap-owned runner entry, increments r1 + r2 (blocker sub-step (b)).
 #
-# Compiles one Zap source text / file with the Zap-owned seed frontend
+# Compiles Zap source text / files with the Zap-owned seed frontend
 # (bootstrap/b4/seed_lowering.zp seed_compile_program: tokenizer +
 # expression parser + statement lowering, the bounded seed slice) and
 # executes the resulting bytecode on the Zap-owned VM
@@ -8,13 +8,24 @@
 # This is the first end-to-end source -> bytecode -> execution path
 # owned by Zap code; the host Zap binary only interprets this runner.
 #
-# Bounds, declared: single file only (import lines in the source are
-# not resolved yet -- increment r2), no argv forwarding to the guest
-# program (the VM argv/argc builtins still return []/0 -- increment
-# r3), and the seed frontend slice does not cover classes / try /
-# methods. Result maps carry an exit_code (0 ok, 1 error) for the
-# eventual native entry; this module cannot set the host process
-# exit code. B4 is NOT certified by this increment.
+# r2 adds import resolution: top-level `import "path"` lines are
+# resolved recursively and the imported source is inlined at the
+# import position before compilation (single shared global scope, no
+# module namespace isolation -- declared divergence from the host
+# module system). Each path is inlined at most once per run, which
+# is also the cycle guard: a cyclic or repeated import is skipped
+# after its first inclusion. A missing import fails closed with
+# import_not_found:<path>. Top-level `export ` prefixes are stripped
+# so host-style modules (export fn / export let) compile in the seed
+# slice. Import paths resolve relative to the process working
+# directory (the host confinement root), not the importing file.
+#
+# Bounds, declared: no argv forwarding to the guest program yet (the
+# VM argv/argc builtins still return []/0 -- increment r3), and the
+# seed frontend slice does not cover classes / try / methods. Result
+# maps carry an exit_code (0 ok, 1 error) for the eventual native
+# entry; this module cannot set the host process exit code. B4 is
+# NOT certified by this increment.
 
 import "bootstrap/b4/seed_lowering.zp"
 import "bootstrap/b3/vm.zp"
@@ -22,17 +33,62 @@ import "bootstrap/b3/vm.zp"
 export fn runner_result(status, output, error, exit_code):
     return {"error": error, "exit_code": exit_code, "output": output, "status": status}
 
-export fn runner_run_source(source):
-    let program = seed_compile_program(source)
+export fn runner_spaces(count):
+    if count <= 0:
+        return ""
+    return " " + runner_spaces(count - 1)
+
+export fn runner_seen_contains(seen, path):
+    for item in seen:
+        if item == path:
+            return true
+    return false
+
+export fn runner_import_path(text):
+    if starts_with(text, "import \"") and ends_with(text, "\"") and len(text) > 9:
+        return substring(text, 8, len(text) - 1)
+    return none
+
+export fn runner_resolve_imports(source, seen):
+    let resolved = ""
+    for line in seed_split_lines(source):
+        let text = line["text"]
+        let import_path = none
+        if line["indent"] == 0:
+            import_path = runner_import_path(text)
+        if import_path != none:
+            if not runner_seen_contains(seen, import_path):
+                if not exists(import_path):
+                    return {"error": "import_not_found:" + import_path, "seen": seen, "source": ""}
+                seen = append(seen, import_path)
+                let nested = runner_resolve_imports(read_text(import_path), seen)
+                if nested["error"] != none:
+                    return nested
+                seen = nested["seen"]
+                resolved = resolved + nested["source"] + "\n"
+        else:
+            if line["indent"] == 0 and starts_with(text, "export "):
+                text = substring(text, 7, len(text))
+            resolved = resolved + runner_spaces(line["indent"]) + text + "\n"
+    return {"error": none, "seen": seen, "source": resolved}
+
+export fn runner_run_resolved(source, seen):
+    let resolved = runner_resolve_imports(source, seen)
+    if resolved["error"] != none:
+        return runner_result("error", [], resolved["error"], 1)
+    let program = seed_compile_program(resolved["source"])
     let state = vm_run(program)
     if state["error"] != none:
         return runner_result("error", state["output"], state["error"], 1)
     return runner_result("ok", state["output"], none, 0)
 
+export fn runner_run_source(source):
+    return runner_run_resolved(source, [])
+
 export fn runner_run_file(path):
     if not exists(path):
         return runner_result("error", [], "file_not_found:" + path, 1)
-    return runner_run_source(read_text(path))
+    return runner_run_resolved(read_text(path), [path])
 
 export fn runner_print_output(result):
     for value in result["output"]:
@@ -40,4 +96,4 @@ export fn runner_print_output(result):
     return result["exit_code"]
 
 export fn runner_entry_ownership():
-    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/runner_entry.zp", "stage": "runner_entry_single_file", "status": "zap_owned"}], "native_independent": false, "owner": "zap", "reference_owner": "rust", "schema_version": 1, "status": "zap_owned_runner_entry_r1"}
+    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/runner_entry.zp", "stage": "runner_entry_imports", "status": "zap_owned"}], "native_independent": false, "owner": "zap", "reference_owner": "rust", "schema_version": 1, "status": "zap_owned_runner_entry_r2"}
