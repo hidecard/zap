@@ -68,7 +68,11 @@
 # import resolution: top-level import lines are resolved recursively and
 # inlined at the import position (shared global scope, each path once --
 # the cycle guard), export prefixes are stripped, and a missing import
-# fails closed as import_not_found:<path>. Gate file fixtures use fixed relative paths
+# fails closed as import_not_found:<path>. Runner increment r3 adds
+# guest argv: the VM registries carry an argv list (vm_run_with_argv),
+# argv()/argc() builtins return it, and the runner forwards a
+# caller-supplied argument list (plain entry points pass []).
+# Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
 # (even inside a string literal) as an assignment and rejects it.
@@ -159,10 +163,12 @@ for required in \
     'import "bootstrap/b3/vm.zp"' \
     'export fn runner_run_source(' \
     'export fn runner_run_file(' \
+    'export fn runner_run_source_with_argv(' \
+    'export fn runner_run_file_with_argv(' \
     'export fn runner_resolve_imports(' \
     'seed_compile_program(resolved["source"])' \
     '"import_not_found:" + import_path' \
-    'vm_run(program)' \
+    'vm_run_with_argv(program, argv)' \
     '"file_not_found:" + path'; do
     if ! grep -Fq "$required" "$RUNNER_ENTRY"; then
         echo "FAIL: runner entry missing required structure: $required" >&2
@@ -186,7 +192,7 @@ fi
 
 TEST_FILE=$(mktemp ".zap-vm-opcodes.XXXXXX.zp")
 OUTPUT=$(mktemp)
-trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp .zap-runner-lib.zp .zap-runner-main2.zp .zap-runner-cycle-a.zp .zap-runner-cycle-b.zp .zap-runner-lib2.zp .zap-runner-main3.zp .zap-runner-no-such.zp' EXIT
+trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp .zap-runner-lib.zp .zap-runner-main2.zp .zap-runner-cycle-a.zp .zap-runner-cycle-b.zp .zap-runner-lib2.zp .zap-runner-main3.zp .zap-runner-no-such.zp .zap-runner-argv-main.zp' EXIT
 
 cat > "$TEST_FILE" <<'EOF'
 import "bootstrap/b3/vm.zp"
@@ -269,6 +275,11 @@ check_runner("runner_import_two_file", runner_run_file(".zap-runner-main2.zp"))
 check_runner("runner_import_cycle", runner_run_file(".zap-runner-cycle-a.zp"))
 check_runner("runner_import_dedupe", runner_run_file(".zap-runner-main3.zp"))
 check_runner("runner_import_missing", runner_run_source("import \".zap-runner-no-such.zp\"\nsay 1"))
+check_runner("runner_argv_echo", runner_run_source_with_argv("say argv()\nsay argc()", ["zap", "hello", "world"]))
+let runner_argv_index_source = "let args = argv()\nsay args[1]"
+check_runner("runner_argv_index", runner_run_source_with_argv(runner_argv_index_source, ["prog", "second"]))
+check_runner("runner_argv_default_empty", runner_run_source("say argv()\nsay argc()"))
+check_runner("runner_argv_file", runner_run_file_with_argv(".zap-runner-argv-main.zp", ["a", "b"]))
 say runner_entry_ownership()["status"]
 EOF
 
@@ -280,6 +291,7 @@ printf 'import ".zap-runner-cycle-b.zp"\nsay "a"\n' > .zap-runner-cycle-a.zp
 printf 'import ".zap-runner-cycle-a.zp"\nsay "b"\n' > .zap-runner-cycle-b.zp
 printf 'say "lib"\nexport fn seven():\n    return 7\n' > .zap-runner-lib2.zp
 printf 'import ".zap-runner-lib2.zp"\nimport ".zap-runner-lib2.zp"\nsay seven()\n' > .zap-runner-main3.zp
+printf 'say argc()\n' > .zap-runner-argv-main.zp
 "$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
 
 cat > "${OUTPUT}.expected" <<'EOF'
@@ -347,7 +359,11 @@ runner_import_two_file:[42]:ok:0
 runner_import_cycle:["b","a"]:ok:0
 runner_import_dedupe:["lib",7]:ok:0
 runner_import_missing:[]:error:import_not_found:.zap-runner-no-such.zp:1
-zap_owned_runner_entry_r2
+runner_argv_echo:[["zap","hello","world"],3]:ok:0
+runner_argv_index:["second"]:ok:0
+runner_argv_default_empty:[[],0]:ok:0
+runner_argv_file:[2]:ok:0
+zap_owned_runner_entry_r3
 EOF
 
 if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
@@ -355,5 +371,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r2 on 14 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures"
 echo "Zap VM opcode coverage verification passed"

@@ -1,6 +1,14 @@
 
 export fn vm_registries():
-    return {"active": 0 - 1, "modules": [], "tasks": []}
+    return {"active": 0 - 1, "argv": [], "modules": [], "tasks": []}
+
+export fn vm_registries_with_argv(argv):
+    return {"active": 0 - 1, "argv": argv, "modules": [], "tasks": []}
+
+export fn vm_argv(state):
+    if contains(json(state["registries"]), "\"argv\""):
+        return state["registries"]["argv"]
+    return []
 
 export fn vm_state_with(error, halted, handlers, ip, locals, output, stack, frames, functions, registries):
     return {"error": error, "halted": halted, "handlers": handlers, "ip": ip, "locals": locals, "output": output, "stack": stack, "frames": frames, "functions": functions, "registries": registries}
@@ -194,7 +202,7 @@ export fn vm_task_new(state, payload):
     if len(registries["tasks"]) >= 256:
         return {"error": "task_registry_exhausted", "state": state, "value": none}
     let task_id = len(registries["tasks"])
-    let updated = {"active": registries["active"], "modules": registries["modules"], "tasks": append(registries["tasks"], payload)}
+    let updated = {"active": registries["active"], "argv": vm_argv(state), "modules": registries["modules"], "tasks": append(registries["tasks"], payload)}
     return {"error": none, "state": vm_with_registries(state, updated), "value": vm_task_value(task_id)}
 
 export fn vm_task_await(state, task):
@@ -230,7 +238,7 @@ export fn vm_import_module(state, name):
         index = len(modules)
         let record = {"exports": {"entries": [], "vm_map": true}, "module": {"entries": [], "vm_map": true}, "name": name}
         modules = append(modules, record)
-    let updated = {"active": index, "modules": modules, "tasks": registries["tasks"]}
+    let updated = {"active": index, "argv": vm_argv(state), "modules": modules, "tasks": registries["tasks"]}
     return {"error": none, "state": vm_with_registries(state, updated), "value": modules[index]["module"]}
 
 export fn vm_export_value(state, name, value):
@@ -248,7 +256,7 @@ export fn vm_export_value(state, name, value):
     let record = modules[active]
     let updated_record = {"exports": vm_map_set(record["exports"], name, value), "module": record["module"], "name": record["name"]}
     let updated_modules = vm_module_replace(modules, active, updated_record, 0, [])
-    let updated = {"active": active, "modules": updated_modules, "tasks": registries["tasks"]}
+    let updated = {"active": active, "argv": vm_argv(state), "modules": updated_modules, "tasks": registries["tasks"]}
     return {"error": none, "state": vm_with_registries(state, updated), "value": none}
 
 export fn vm_map_set_entries(entries, key, value, index, result, found):
@@ -1214,11 +1222,11 @@ export fn vm_step(state, instruction):
         if name == "argv":
             if instruction["argc"] != 0:
                 return vm_fail(arguments["state"], "arity_error:argv")
-            return vm_push(arguments["state"], [])
+            return vm_push(arguments["state"], vm_argv(arguments["state"]))
         if name == "argc":
             if instruction["argc"] != 0:
                 return vm_fail(arguments["state"], "arity_error:argc")
-            return vm_push(arguments["state"], 0)
+            return vm_push(arguments["state"], len(vm_argv(arguments["state"])))
         if name == "len":
             if instruction["argc"] != 1:
                 return vm_fail(arguments["state"], "arity_error:len")
@@ -1504,8 +1512,11 @@ export fn vm_step(state, instruction):
     return vm_fail(advanced, "unknown_opcode:" + op)
 
 export fn vm_run(program):
+    return vm_run_with_argv(program, [])
+
+export fn vm_run_with_argv(program, argv):
     let functions = vm_collect_functions(program, 0, [])
-    let state = vm_state_with(none, false, [], 0, [], [], [], [], functions, vm_registries())
+    let state = vm_state_with(none, false, [], 0, [], [], [], [], functions, vm_registries_with_argv(argv))
     while state["ip"] < len(program):
         if state["halted"]:
             break

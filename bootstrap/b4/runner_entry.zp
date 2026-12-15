@@ -1,4 +1,4 @@
-# Zap-owned runner entry, increments r1 + r2 (blocker sub-step (b)).
+# Zap-owned runner entry, increments r1 + r2 + r3 (blocker sub-step (b)).
 #
 # Compiles Zap source text / files with the Zap-owned seed frontend
 # (bootstrap/b4/seed_lowering.zp seed_compile_program: tokenizer +
@@ -20,9 +20,15 @@
 # slice. Import paths resolve relative to the process working
 # directory (the host confinement root), not the importing file.
 #
-# Bounds, declared: no argv forwarding to the guest program yet (the
-# VM argv/argc builtins still return []/0 -- increment r3), and the
-# seed frontend slice does not cover classes / try / methods. Result
+# r3 adds guest argv: runner_run_source_with_argv /
+# runner_run_file_with_argv forward a caller-supplied argument list
+# into VM state (registries argv), so the guest argv()/argc()
+# builtins return it; the plain entry points pass []. Mapping the
+# result exit_code to a native process exit belongs to seed
+# production (sub-step (c)).
+#
+# Bounds, declared: the seed frontend slice does not cover classes /
+# try / methods. Result
 # maps carry an exit_code (0 ok, 1 error) for the eventual native
 # entry; this module cannot set the host process exit code. B4 is
 # NOT certified by this increment.
@@ -72,23 +78,29 @@ export fn runner_resolve_imports(source, seen):
             resolved = resolved + runner_spaces(line["indent"]) + text + "\n"
     return {"error": none, "seen": seen, "source": resolved}
 
-export fn runner_run_resolved(source, seen):
+export fn runner_run_resolved(source, seen, argv):
     let resolved = runner_resolve_imports(source, seen)
     if resolved["error"] != none:
         return runner_result("error", [], resolved["error"], 1)
     let program = seed_compile_program(resolved["source"])
-    let state = vm_run(program)
+    let state = vm_run_with_argv(program, argv)
     if state["error"] != none:
         return runner_result("error", state["output"], state["error"], 1)
     return runner_result("ok", state["output"], none, 0)
 
 export fn runner_run_source(source):
-    return runner_run_resolved(source, [])
+    return runner_run_resolved(source, [], [])
+
+export fn runner_run_source_with_argv(source, argv):
+    return runner_run_resolved(source, [], argv)
 
 export fn runner_run_file(path):
+    return runner_run_file_with_argv(path, [])
+
+export fn runner_run_file_with_argv(path, argv):
     if not exists(path):
         return runner_result("error", [], "file_not_found:" + path, 1)
-    return runner_run_resolved(read_text(path), [path])
+    return runner_run_resolved(read_text(path), [path], argv)
 
 export fn runner_print_output(result):
     for value in result["output"]:
@@ -96,4 +108,4 @@ export fn runner_print_output(result):
     return result["exit_code"]
 
 export fn runner_entry_ownership():
-    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/runner_entry.zp", "stage": "runner_entry_imports", "status": "zap_owned"}], "native_independent": false, "owner": "zap", "reference_owner": "rust", "schema_version": 1, "status": "zap_owned_runner_entry_r2"}
+    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/runner_entry.zp", "stage": "runner_entry_argv", "status": "zap_owned"}], "native_independent": false, "owner": "zap", "reference_owner": "rust", "schema_version": 1, "status": "zap_owned_runner_entry_r3"}
