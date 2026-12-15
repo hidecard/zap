@@ -65,6 +65,9 @@
 # Zap source with the Zap-owned seed frontend and executes it on this VM;
 # vm_step now guards the optional function_def binding key (seed lowering
 # emits function_def without binding/captures). Gate file fixtures use fixed relative paths
+# Guest sources containing "=" are bound with let first: the host
+# line parser treats a bare "=" in an expression-statement call line
+# (even inside a string literal) as an assignment and rejects it.
 # inside the repository-root confinement, removed before the run and
 # by the exit trap. This gate does not certify B4.
 set -euo pipefail
@@ -244,10 +247,13 @@ fn check_runner(name, result):
     else:
         say name + ":" + json(result["output"]) + ":error:" + result["error"] + ":" + str(result["exit_code"])
 check_runner("runner_arith", runner_run_source("say 1 + 2"))
-check_runner("runner_while_sum", runner_run_source("let total = 0\nlet i = 1\nwhile i <= 10:\n    total = total + i\n    i = i + 1\nsay total"))
+let runner_while_source = "let total = 0\nlet i = 1\nwhile i <= 10:\n    total = total + i\n    i = i + 1\nsay total"
+check_runner("runner_while_sum", runner_run_source(runner_while_source))
 check_runner("runner_function", runner_run_source("fn double(x):\n    return x * 2\nsay double(21)"))
-check_runner("runner_if_else", runner_run_source("let n = 7\nif n > 5:\n    say \"big\"\nelse:\n    say \"small\""))
-check_runner("runner_list", runner_run_source("let xs = [1, 2, 3]\nsay xs[1]\nsay len(xs)"))
+let runner_if_source = "let n = 7\nif n > 5:\n    say \"big\"\nelse:\n    say \"small\""
+check_runner("runner_if_else", runner_run_source(runner_if_source))
+let runner_list_source = "let xs = [1, 2, 3]\nsay xs[1]\nsay len(xs)"
+check_runner("runner_list", runner_run_source(runner_list_source))
 check_runner("runner_for", runner_run_source("for x in [10, 20]:\n    say x"))
 check_runner("runner_string_concat", runner_run_source("say \"za\" + \"p\""))
 check_runner("runner_unknown_local", runner_run_source("say missing_name"))
