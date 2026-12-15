@@ -1,0 +1,60 @@
+# Zap-owned seed entry, increment s1 (blocker sub-step (c)).
+#
+# Native seed shape: this module (runner + seed frontend + VM) is the
+# program compiled through the C backend into the general-purpose
+# seed binary, replacing the embedded-only c_backend_seed.zp subject
+# of produce_zap_seed.py. seed_dispatch(args) is pure and gate-tested;
+# seed_main() is the thin native wrapper reading host argv().
+#
+# CLI contract: --help / help / no args print "usage: zap ..." (the
+# evidence script greps seed --help for "usage: zap" to decide the
+# seed is general-purpose); run <file> [guest-args...] executes the
+# file through the Zap-owned runner with guest argv forwarded.
+#
+# Exit-code mapping: result maps carry exit_code (0 ok, 1 error).
+# The C backend has no exit builtin yet, so the native process exit
+# code cannot be set from Zap code; seed_main prints the error line
+# and returns the code to a caller that cannot yet consume it.
+# Declared divergence until the C runtime gains an exit surface.
+# B4 is NOT certified by this increment; provenance fields unchanged.
+
+import "bootstrap/b4/runner_entry.zp"
+import "bootstrap/b3/vm.zp"
+
+export fn seed_usage():
+    return "usage: zap run <file> [args...] | zap --help"
+
+export fn seed_result(lines, exit_code):
+    return {"exit_code": exit_code, "lines": lines}
+
+export fn seed_tail(args, index, result):
+    if index >= len(args):
+        return result
+    return seed_tail(args, index + 1, append(result, args[index]))
+
+export fn seed_dispatch(args):
+    if len(args) == 0:
+        return seed_result([seed_usage()], 1)
+    let command = args[0]
+    if command == "--help" or command == "help":
+        return seed_result([seed_usage()], 0)
+    if command == "run":
+        if len(args) < 2:
+            return seed_result(["error: run_requires_file", seed_usage()], 1)
+        let result = runner_run_file_with_argv(args[1], seed_tail(args, 2, []))
+        let lines = []
+        for value in result["output"]:
+            lines = append(lines, vm_to_text(value))
+        if result["error"] != none:
+            lines = append(lines, "error: " + result["error"])
+        return seed_result(lines, result["exit_code"])
+    return seed_result(["error: unknown_command:" + command, seed_usage()], 1)
+
+export fn seed_main():
+    let result = seed_dispatch(argv())
+    for line in result["lines"]:
+        say line
+    return result["exit_code"]
+
+export fn seed_entry_ownership():
+    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/seed_entry.zp", "stage": "seed_entry", "status": "zap_owned"}], "native_independent": false, "owner": "zap", "reference_owner": "rust", "schema_version": 1, "status": "zap_owned_seed_entry_s1"}

@@ -179,6 +179,23 @@ if grep -n -E '\b(cargo|rustc|rustup)\b' "$RUNNER_ENTRY"; then
     fail "runner entry contains a forbidden Rust/native fallback"
 fi
 
+SEED_ENTRY="bootstrap/b4/seed_entry.zp"
+[[ -f "$SEED_ENTRY" ]] || fail "missing $SEED_ENTRY"
+for required in \
+    'import "bootstrap/b4/runner_entry.zp"' \
+    'export fn seed_dispatch(' \
+    'export fn seed_main(' \
+    '"usage: zap run <file>' \
+    'runner_run_file_with_argv(args[1]'; do
+    if ! grep -Fq "$required" "$SEED_ENTRY"; then
+        echo "FAIL: seed entry missing required structure: $required" >&2
+        exit 1
+    fi
+done
+if grep -n -E '\b(cargo|rustc|rustup)\b' "$SEED_ENTRY"; then
+    fail "seed entry contains a forbidden Rust/native fallback"
+fi
+
 echo "PASS: Zap VM opcode dispatch structure present"
 
 ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
@@ -192,11 +209,12 @@ fi
 
 TEST_FILE=$(mktemp ".zap-vm-opcodes.XXXXXX.zp")
 OUTPUT=$(mktemp)
-trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp .zap-runner-lib.zp .zap-runner-main2.zp .zap-runner-cycle-a.zp .zap-runner-cycle-b.zp .zap-runner-lib2.zp .zap-runner-main3.zp .zap-runner-no-such.zp .zap-runner-argv-main.zp' EXIT
+trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp .zap-runner-lib.zp .zap-runner-main2.zp .zap-runner-cycle-a.zp .zap-runner-cycle-b.zp .zap-runner-lib2.zp .zap-runner-main3.zp .zap-runner-no-such.zp .zap-runner-argv-main.zp .zap-seed-missing.zp' EXIT
 
 cat > "$TEST_FILE" <<'EOF'
 import "bootstrap/b3/vm.zp"
 import "bootstrap/b4/runner_entry.zp"
+import "bootstrap/b4/seed_entry.zp"
 fn check(name, program):
     let state = vm_run(program)
     if state["error"] == none:
@@ -281,9 +299,23 @@ check_runner("runner_argv_index", runner_run_source_with_argv(runner_argv_index_
 check_runner("runner_argv_default_empty", runner_run_source("say argv()\nsay argc()"))
 check_runner("runner_argv_file", runner_run_file_with_argv(".zap-runner-argv-main.zp", ["a", "b"]))
 say runner_entry_ownership()["status"]
+fn check_seed(name, result):
+    say name + ":" + json(result["lines"]) + ":" + str(result["exit_code"])
+check_seed("seed_help", seed_dispatch(["--help"]))
+check_seed("seed_no_args", seed_dispatch([]))
+check_seed("seed_unknown", seed_dispatch(["bogus"]))
+check_seed("seed_run_no_file", seed_dispatch(["run"]))
+check_seed("seed_run_missing", seed_dispatch(["run", ".zap-seed-missing.zp"]))
+check_seed("seed_run_file", seed_dispatch(["run", ".zap-runner-entry-main.zp"]))
+check_seed("seed_run_argv", seed_dispatch(["run", ".zap-runner-argv-main.zp", "a", "b"]))
+let diff_fib_source = "fn fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\nsay fib(10)"
+check_runner("diff_fib", runner_run_source(diff_fib_source))
+let diff_map_source = "let m = {\"a\": 1}\nsay m[\"a\"] + 1"
+check_runner("diff_map", runner_run_source(diff_map_source))
+say seed_entry_ownership()["status"]
 EOF
 
-rm -f .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-missing.zp .zap-runner-no-such.zp
+rm -f .zap-seed-missing.zp .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-missing.zp .zap-runner-no-such.zp
 printf 'say 6 * 7\n' > .zap-runner-entry-main.zp
 printf 'export let base_value = 5\nexport fn triple(x):\n    return x * 3\n' > .zap-runner-lib.zp
 printf 'import ".zap-runner-lib.zp"\nsay triple(base_value + 9)\n' > .zap-runner-main2.zp
@@ -364,6 +396,16 @@ runner_argv_index:["second"]:ok:0
 runner_argv_default_empty:[[],0]:ok:0
 runner_argv_file:[2]:ok:0
 zap_owned_runner_entry_r3
+seed_help:["usage: zap run <file> [args...] | zap --help"]:0
+seed_no_args:["usage: zap run <file> [args...] | zap --help"]:1
+seed_unknown:["error: unknown_command:bogus","usage: zap run <file> [args...] | zap --help"]:1
+seed_run_no_file:["error: run_requires_file","usage: zap run <file> [args...] | zap --help"]:1
+seed_run_missing:["error: file_not_found:.zap-seed-missing.zp"]:1
+seed_run_file:["42"]:0
+seed_run_argv:["2"]:0
+diff_fib:[55]:ok:0
+diff_map:[2]:ok:0
+zap_owned_seed_entry_s1
 EOF
 
 if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
@@ -371,5 +413,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1/differential on 9 fixtures"
 echo "Zap VM opcode coverage verification passed"
