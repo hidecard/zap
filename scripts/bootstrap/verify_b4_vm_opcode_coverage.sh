@@ -93,6 +93,14 @@
 # aliases observe the mutation. Declared divergence: a distinct
 # but structurally equal container binding is written back too,
 # since VM values carry no object identity.
+# Frontend f2 adds break/continue in while/for to the seed frontend
+# (loop-context threading in seed_lowering.zp; break/continue emit
+# try_end per enclosing try inside the loop, then a sentinel jump
+# patched by the innermost loop; outside a loop they are silently
+# dropped). Runner fixtures below pin while/for break and continue,
+# nested-loop inner-only break, break inside if inside while, a loop
+# inside a function, continue inside try (handler popped, so a later
+# raise is uncaught), and the outside-loop silent drop.
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -243,6 +251,15 @@ grep -Fq '"op": "try_begin"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing try_begin lowering"
 grep -Fq 'ends_with(command, ".zp")' bootstrap/b4/seed_entry.zp \
     || fail "seed entry missing bare-file dispatch"
+# Frontend f2 structure: break/continue parse + loop-context lowering.
+grep -Fq 'export fn seed_lower_stmts_ctx(' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing loop-context statement lowering"
+grep -Fq 'export fn seed_lower_patch_loop_jumps(' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing break/continue sentinel patching"
+grep -Fq '"kind": "break"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing break statement"
+grep -Fq '"kind": "continue"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing continue statement"
 
 echo "PASS: Zap VM opcode dispatch structure present"
 
@@ -397,6 +414,24 @@ let diff_try_nested_source = "try:\n    try:\n        raise 1\n    except e:\n  
 check_runner("diff_try_nested", runner_run_source(diff_try_nested_source))
 let diff_raise_source = "raise \"x\""
 check_runner("diff_raise_uncaught", runner_run_source(diff_raise_source))
+let f2_while_break_source = "let i = 0\nwhile i < 10:\n    i = i + 1\n    break\nsay i"
+check_runner("f2_while_break", runner_run_source(f2_while_break_source))
+let f2_while_continue_source = "let i = 0\nlet total = 0\nwhile i < 5:\n    i = i + 1\n    if i == 3:\n        continue\n    total = total + i\nsay total"
+check_runner("f2_while_continue", runner_run_source(f2_while_continue_source))
+let f2_for_break_source = "let total = 0\nfor x in [10, 20, 30]:\n    total = total + x\n    break\nsay total"
+check_runner("f2_for_break", runner_run_source(f2_for_break_source))
+let f2_for_continue_source = "let total = 0\nfor x in [1, 2, 3, 4]:\n    if x == 2:\n        continue\n    total = total + x\nsay total"
+check_runner("f2_for_continue", runner_run_source(f2_for_continue_source))
+let f2_nested_break_source = "let total = 0\nfor x in [1, 2, 3]:\n    for y in [10, 20, 30]:\n        if y == 20:\n            break\n        total = total + x + y\nsay total"
+check_runner("f2_nested_break_inner", runner_run_source(f2_nested_break_source))
+let f2_break_if_source = "let i = 0\nwhile i < 10:\n    i = i + 1\n    if i == 3:\n        break\n    say i\nsay 99"
+check_runner("f2_break_if_while", runner_run_source(f2_break_if_source))
+let f2_fn_loop_source = "fn count_until(n):\n    let i = 0\n    while true:\n        i = i + 1\n        if i >= n:\n            break\n    return i\nsay count_until(4)"
+check_runner("f2_break_in_fn_loop", runner_run_source(f2_fn_loop_source))
+let f2_continue_try_source = "let i = 0\nwhile i < 3:\n    i = i + 1\n    try:\n        continue\n    except e:\n        say 99\n    say 50\nraise 5"
+check_runner("f2_continue_try_handler_popped", runner_run_source(f2_continue_try_source))
+let f2_outside_loop_source = "break\ncontinue\nsay 7"
+check_runner("f2_break_continue_outside_loop", runner_run_source(f2_outside_loop_source))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -510,6 +545,15 @@ diff_try_ok:[1,3]:ok:0
 diff_try_fn:[8]:ok:0
 diff_try_nested:[2]:ok:0
 diff_raise_uncaught:[]:error:raised:1
+f2_while_break:[1]:ok:0
+f2_while_continue:[12]:ok:0
+f2_for_break:[10]:ok:0
+f2_for_continue:[8]:ok:0
+f2_nested_break_inner:[36]:ok:0
+f2_break_if_while:[1,2,99]:ok:0
+f2_break_in_fn_loop:[4]:ok:0
+f2_continue_try_handler_popped:[]:error:raised:1
+f2_break_continue_outside_loop:[7]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
@@ -519,5 +563,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures"
 echo "Zap VM opcode coverage verification passed"

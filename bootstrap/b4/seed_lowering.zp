@@ -1687,6 +1687,24 @@
 #   compiles "index" the same way as "index_expr" instead of reproducing
 #   the reference crash; no fixture can distinguish the two.
 # - Frontend f1: try:/except [name]:/raise -> try_begin/try_end/raise.
+# - Frontend f2: break/continue in while/for via loop-context
+#   threading (seed_lower_stmts_ctx / seed_lower_stmt_ctx; ctx is
+#   -1 with no enclosing loop, else the number of try bodies
+#   entered since the innermost loop). break/continue emit one
+#   try_end per such try (so no stale VM handler survives the
+#   jump; a handler body itself needs none, raise already popped
+#   it), then a jump with sentinel target -1 (break) or -2
+#   (continue), patched by the innermost enclosing while/for
+#   once its body length is known: while break -> loop exit,
+#   continue -> condition base; for break -> loop exit, continue
+#   -> increment start. Nested loops patch their own sentinels
+#   first, so an outer patch never sees them. No legitimate jump
+#   target is negative (targets are base + offsets, base >= 0),
+#   so existing programs lower byte-identically. break/continue
+#   outside any loop are silently dropped ([]), consistent with
+#   the silent-drop diagnostics bound; only the exact bare lines
+#   `break` / `continue` are statements, so `let break = ...`,
+#   `break = ...` and `say break` keep their old meaning.
 # - NOT covered (no dedicated lowering): classes, import,
 #   methods and field access. The Python reference has no branches for
 #   them either: they fall through to expression statements, and "."
@@ -1980,12 +1998,33 @@ export fn seed_compile_expr(node, base):
     return []
 
 export fn seed_lower_stmts(stmts, base):
-    let result = []
-    for stmt in stmts:
-        result = seed_lowering_concat(result, seed_lower_stmt(stmt, base + len(result)))
-    return result
+    return seed_lower_stmts_ctx(stmts, base, 0 - 1)
 
 export fn seed_lower_stmt(stmt, base):
+    return seed_lower_stmt_ctx(stmt, base, 0 - 1)
+
+export fn seed_lower_patch_loop_jumps(instrs, break_target, continue_target):
+    let result = []
+    for instr in instrs:
+        if instr["op"] == "jump":
+            if instr["target"] == 0 - 1:
+                result = append(result, {"op": "jump", "target": break_target})
+            else:
+                if instr["target"] == 0 - 2:
+                    result = append(result, {"op": "jump", "target": continue_target})
+                else:
+                    result = append(result, instr)
+        else:
+            result = append(result, instr)
+    return result
+
+export fn seed_lower_stmts_ctx(stmts, base, ctx):
+    let result = []
+    for stmt in stmts:
+        result = seed_lowering_concat(result, seed_lower_stmt_ctx(stmt, base + len(result), ctx))
+    return result
+
+export fn seed_lower_stmt_ctx(stmt, base, ctx):
     let kind = stmt["kind"]
     if kind == "let" or kind == "assign":
         let store_instrs = seed_compile_expr(stmt["expr"], base)
@@ -2014,12 +2053,12 @@ export fn seed_lower_stmt(stmt, base):
         return expr_instrs
     if kind == "if":
         let if_cond = seed_compile_expr(stmt["cond"], base)
-        let then_instrs = seed_lower_stmts(stmt["then"], base + len(if_cond) + 1)
+        let then_instrs = seed_lower_stmts_ctx(stmt["then"], base + len(if_cond) + 1, ctx)
         if stmt["else"] == none:
             let if_instrs = seed_lowering_concat(if_cond, [{"op": "jump_if_false", "target": base + len(if_cond) + 1 + len(then_instrs)}])
             if_instrs = seed_lowering_concat(if_instrs, then_instrs)
             return if_instrs
-        let else_instrs = seed_lower_stmts(stmt["else"], base + len(if_cond) + 1 + len(then_instrs) + 1)
+        let else_instrs = seed_lower_stmts_ctx(stmt["else"], base + len(if_cond) + 1 + len(then_instrs) + 1, ctx)
         let if_else_instrs = seed_lowering_concat(if_cond, [{"op": "jump_if_false", "target": base + len(if_cond) + 1 + len(then_instrs) + 1}])
         if_else_instrs = seed_lowering_concat(if_else_instrs, then_instrs)
         if_else_instrs = append(if_else_instrs, {"op": "jump", "target": base + len(if_cond) + 1 + len(then_instrs) + 1 + len(else_instrs)})
@@ -2027,8 +2066,10 @@ export fn seed_lower_stmt(stmt, base):
         return if_else_instrs
     if kind == "while":
         let while_cond = seed_compile_expr(stmt["cond"], base)
-        let while_body = seed_lower_stmts(stmt["body"], base + len(while_cond) + 1)
-        let while_instrs = seed_lowering_concat(while_cond, [{"op": "jump_if_false", "target": base + len(while_cond) + 1 + len(while_body) + 1}])
+        let while_body_raw = seed_lower_stmts_ctx(stmt["body"], base + len(while_cond) + 1, 0)
+        let while_exit = base + len(while_cond) + 1 + len(while_body_raw) + 1
+        let while_body = seed_lower_patch_loop_jumps(while_body_raw, while_exit, base)
+        let while_instrs = seed_lowering_concat(while_cond, [{"op": "jump_if_false", "target": while_exit}])
         while_instrs = seed_lowering_concat(while_instrs, while_body)
         while_instrs = append(while_instrs, {"op": "jump", "target": base})
         return while_instrs
@@ -2046,9 +2087,11 @@ export fn seed_lower_stmt(stmt, base):
         let cond_start = len(for_head)
         let for_fetch = [{"name": idx_name, "op": "load"}, {"name": len_name, "op": "load"}, {"op": "less"}]
         let for_elem = [{"name": iter_name, "op": "load"}, {"name": idx_name, "op": "load"}, {"op": "list_get"}, {"name": stmt["var"], "op": "store"}]
-        let for_body = seed_lower_stmts(stmt["body"], base + cond_start + 8)
+        let for_body_raw = seed_lower_stmts_ctx(stmt["body"], base + cond_start + 8, 0)
+        let for_incr_start = base + cond_start + 8 + len(for_body_raw)
+        let for_body = seed_lower_patch_loop_jumps(for_body_raw, for_incr_start + 4 + 1, for_incr_start)
         let for_incr = [{"name": idx_name, "op": "load"}, {"op": "const", "value": 1}, {"op": "add"}, {"name": idx_name, "op": "store"}]
-        let for_exit = base + cond_start + 8 + len(for_body) + 4 + 1
+        let for_exit = for_incr_start + 4 + 1
         let for_instrs = seed_lowering_concat(for_head, for_fetch)
         for_instrs = append(for_instrs, {"op": "jump_if_false", "target": for_exit})
         for_instrs = seed_lowering_concat(for_instrs, for_elem)
@@ -2057,15 +2100,31 @@ export fn seed_lower_stmt(stmt, base):
         for_instrs = append(for_instrs, {"op": "jump", "target": base + cond_start})
         return for_instrs
     if kind == "try":
-        let try_body = seed_lower_stmts(stmt["body"], base + 1)
+        let try_ctx = ctx
+        if ctx >= 0:
+            try_ctx = ctx + 1
+        let try_body = seed_lower_stmts_ctx(stmt["body"], base + 1, try_ctx)
         let handler_start = base + 1 + len(try_body) + 2
-        let try_handler = seed_lower_stmts(stmt["handler"], handler_start)
+        let try_handler = seed_lower_stmts_ctx(stmt["handler"], handler_start, ctx)
         let try_instrs = [{"binding": stmt["binding"], "op": "try_begin", "target": handler_start}]
         try_instrs = seed_lowering_concat(try_instrs, try_body)
         try_instrs = append(try_instrs, {"op": "try_end"})
         try_instrs = append(try_instrs, {"op": "jump", "target": handler_start + len(try_handler)})
         try_instrs = seed_lowering_concat(try_instrs, try_handler)
         return try_instrs
+    if kind == "break" or kind == "continue":
+        if ctx < 0:
+            return []
+        let loop_jump_instrs = []
+        let try_depth = 0
+        while try_depth < ctx:
+            loop_jump_instrs = append(loop_jump_instrs, {"op": "try_end"})
+            try_depth = try_depth + 1
+        if kind == "break":
+            loop_jump_instrs = append(loop_jump_instrs, {"op": "jump", "target": 0 - 1})
+        else:
+            loop_jump_instrs = append(loop_jump_instrs, {"op": "jump", "target": 0 - 2})
+        return loop_jump_instrs
     if kind == "raise":
         let raise_instrs = seed_compile_expr(stmt["expr"], base)
         raise_instrs = append(raise_instrs, {"op": "raise"})
@@ -2156,6 +2215,10 @@ export fn seed_parse_stmt(lines, idx, indent):
     if starts_with(text, "raise "):
         let raise_expr = seed_parse_expr(seed_lowering_strip(substring(text, 6, len(text))))
         return {"idx": idx + 1, "stmt": {"expr": raise_expr, "kind": "raise"}}
+    if text == "break":
+        return {"idx": idx + 1, "stmt": {"kind": "break"}}
+    if text == "continue":
+        return {"idx": idx + 1, "stmt": {"kind": "continue"}}
     if starts_with(text, "let "):
         let let_rhs = substring(text, 4, len(text))
         let let_eq = seed_lowering_index_of(let_rhs, "=", 0)
