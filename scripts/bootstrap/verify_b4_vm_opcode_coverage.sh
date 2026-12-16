@@ -493,6 +493,10 @@ check_runner("f3_method_call_map_receiver", runner_run_source(f3_method_map_sour
 check_runner("f3_field_read_call_receiver", runner_run_source("say make().x"))
 check_runner("f3_method_call_expr_receiver", runner_run_source("say make().m(1)"))
 check_runner("f3_method_then_field_unknown_receiver", runner_run_source("say p.m(1).x"))
+let f3_field_read_map_source = "let p = {\"x\": 1}\nsay p.x"
+check_runner("f3_field_read_map_receiver", runner_run_source(f3_field_read_map_source))
+let f3_field_store_map_source = "let p = {\"x\": 1}\np.x = 5\nsay 1"
+check_runner("f3_field_store_map_receiver", runner_run_source(f3_field_store_map_source))
 check_runner("f3_number_dot_unchanged", runner_run_source("say 1.5"))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
@@ -629,6 +633,8 @@ f3_method_call_map_receiver:[]:error:unknown_call:m:1
 f3_field_read_call_receiver:[]:error:unknown_call:make:1
 f3_method_call_expr_receiver:[]:error:unknown_call:make:1
 f3_method_then_field_unknown_receiver:[]:error:unknown_local:p:1
+f3_field_read_map_receiver:[]:error:not_object:1
+f3_field_store_map_receiver:[]:error:not_object:1
 f3_number_dot_unchanged:[1]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1

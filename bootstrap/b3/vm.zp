@@ -409,6 +409,9 @@ export fn vm_object_set_field(object, field, value, index, result):
 export fn vm_dynamic_object():
     return {"class_name": "Dynamic", "fields": [], "object": true}
 
+export fn vm_is_object(value):
+    return contains(json(value), "\"object\":true")
+
 export fn vm_object_get_path(object, path, index):
     if not contains(json(object), "\"object\":true"):
         return {"error": "not_object", "value": none}
@@ -810,6 +813,8 @@ export fn vm_step(state, instruction):
         let receiver = vm_load(advanced, instruction["receiver"])
         if receiver["error"] != none:
             return vm_fail(advanced, receiver["error"])
+        if not vm_is_object(receiver["value"]):
+            return vm_fail(advanced, "not_object")
         let field = vm_object_field(receiver["value"], instruction["field"], len(receiver["value"]["fields"]) - 1)
         if field["error"] != none:
             return vm_fail(advanced, field["error"])
@@ -818,6 +823,8 @@ export fn vm_step(state, instruction):
         let receiver = vm_pop(advanced)
         if receiver["error"] != none:
             return vm_fail(advanced, receiver["error"])
+        if not vm_is_object(receiver["value"]):
+            return vm_fail(receiver["state"], "not_object")
         let field = vm_object_field(receiver["value"], instruction["field"], len(receiver["value"]["fields"]) - 1)
         if field["error"] != none:
             return vm_fail(receiver["state"], field["error"])
@@ -838,6 +845,8 @@ export fn vm_step(state, instruction):
         let receiver = vm_load(stored["state"], instruction["receiver"])
         if receiver["error"] != none:
             return vm_fail(stored["state"], receiver["error"])
+        if not vm_is_object(receiver["value"]):
+            return vm_fail(stored["state"], "not_object")
         let updated = {"class_name": receiver["value"]["class_name"], "fields": vm_object_set_field(receiver["value"], instruction["field"], stored["value"], 0, []), "object": true}
         return vm_store(stored["state"], instruction["receiver"], updated)
     if op == "field_store_path":
@@ -1230,6 +1239,8 @@ export fn vm_step(state, instruction):
         let receiver = vm_load(method_arguments["state"], instruction["receiver"])
         if receiver["error"] != none:
             return vm_fail(advanced, receiver["error"])
+        if not vm_is_object(receiver["value"]):
+            return vm_fail(advanced, "unknown_call:" + instruction["method"])
         let receiver_state = vm_state_with(none, false, method_arguments["state"]["handlers"], advanced["ip"] - 1, method_arguments["state"]["locals"], method_arguments["state"]["output"], method_arguments["state"]["stack"], method_arguments["state"]["frames"], method_arguments["state"]["functions"], method_arguments["state"]["registries"])
         let with_receiver = vm_push_values(vm_push(receiver_state, receiver["value"]), method_arguments["values"], 0)
         return vm_step(with_receiver, {"argc": instruction["argc"] + 1, "name": instruction["method"], "op": "call", "owner": receiver["value"]["class_name"]})
