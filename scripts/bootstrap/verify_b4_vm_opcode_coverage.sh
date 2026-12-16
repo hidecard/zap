@@ -218,6 +218,27 @@ if grep -n -E '\b(cargo|rustc|rustup)\b' "$SEED_ENTRY"; then
     fail "seed entry contains a forbidden Rust/native fallback"
 fi
 
+# s3 evidence wiring structure: general-purpose seed subject, produce
+# default switch, and the C exit surface in both C backends.
+SEED_MAIN="bootstrap/b4/seed_main.zp"
+[[ -f "$SEED_MAIN" ]] || fail "missing $SEED_MAIN"
+for required in \
+    'import "bootstrap/b4/seed_entry.zp"' \
+    'exit(seed_main())'; do
+    if ! grep -Fq "$required" "$SEED_MAIN"; then
+        echo "FAIL: seed main wrapper missing required structure: $required" >&2
+        exit 1
+    fi
+done
+grep -Fq 'source_path = "bootstrap/b4/seed_main.zp"' host/zap-bootstrap/produce_zap_seed.py \
+    || fail "produce_zap_seed.py default subject is not the seed entry wrapper"
+grep -Fq 'def inline_imports(' host/zap-bootstrap/produce_zap_seed.py \
+    || fail "produce_zap_seed.py missing import inlining for the seed subject"
+grep -Fq '"exit": (1, "builtin_exit(bi_args[0])")' host/zap-bootstrap/c_backend.py \
+    || fail "host C backend missing exit builtin"
+grep -Fq 'name == "exit"' bootstrap/b4/c_backend.zp \
+    || fail "Zap-owned C backend missing exit builtin"
+
 echo "PASS: Zap VM opcode dispatch structure present"
 
 ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
@@ -476,5 +497,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure"
 echo "Zap VM opcode coverage verification passed"

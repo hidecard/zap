@@ -98,6 +98,7 @@ _BUILTIN_SPECS = {
     "join": (2, "list_join_value(bi_args[0], bi_args[1]->str ? bi_args[1]->str : \"\")"),
     "diagnostic": (2, "vstr(diagnostic_format(bi_args[0]->str ? bi_args[0]->str : \"\", bi_args[1]->str ? bi_args[1]->str : \"\"))"),
     "equal": (2, "vstr(string_equals(bi_args[0], bi_args[1]) ? \"true\" : \"false\")"),
+    "exit": (1, "builtin_exit(bi_args[0])"),
 }
 
 
@@ -675,6 +676,12 @@ def emit_c(program, out_path):
     lines.append("  value *out = vlist();")
     lines.append("  for (int i = 1; i < g_argc; ++i) list_push(out, vstr(g_argv[i]));")
     lines.append("  return out;")
+    lines.append("}")
+    lines.append("")
+    lines.append("static value *builtin_exit(value *code) {")
+    lines.append("  fflush(stdout);")
+    lines.append("  exit((int)to_int(code->str ? code->str : \"0\"));")
+    lines.append("  return vnone();")
     lines.append("}")
     lines.append("")
     lines.append("static value *read_file_text(const char *path) {")

@@ -62,6 +62,36 @@ def bytecode_sha256(path):
     return hashlib.sha256(payload).hexdigest()
 
 
+def inline_imports(source_path, seen=None):
+    """Inline top-level import "path" lines recursively (s3).
+
+    The host bootstrap compiler (compile.py) has no import support, so
+    the general-purpose seed subject (bootstrap/b4/seed_main.zp, whose
+    chain is seed_entry -> runner_entry -> seed_lowering/vm) is bundled
+    into one translation unit here. Each file is inlined at most once
+    (dedupe is also the cycle guard) and top-level export prefixes are
+    stripped, mirroring the Zap-owned runner r2 policy. Paths resolve
+    relative to the repository root, matching the import strings.
+    Sources without imports pass through unchanged, so the legacy
+    embedded fixture subject keeps working via an explicit argument.
+    """
+    if seen is None:
+        seen = set()
+    resolved = (ROOT / source_path).resolve()
+    if resolved in seen:
+        return ""
+    seen.add(resolved)
+    out = []
+    for line in resolved.read_text(encoding="utf-8-sig").splitlines():
+        stripped = line.strip()
+        if stripped.startswith('import "') and stripped.endswith('"'):
+            out.append(inline_imports(stripped[len('import "'):-1], seen))
+        elif line.startswith("export "):
+            out.append(line[len("export "):])
+        else:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
 def produce_seed(source_path, output_dir):
     """Produce Zap-produced seed binary with metadata."""
     source = ROOT / source_path
@@ -75,7 +105,10 @@ def produce_seed(source_path, output_dir):
     output_path = output_dir / base_name
     
     print(f"Building Zap-produced seed for {platform_triple}...")
-    result = build_native_binary_from_file(str(source), str(output_path))
+    bundled = inline_imports(source_path)
+    bundled_path = output_dir / "seed_source.zp"
+    bundled_path.write_text(bundled, encoding="utf-8")
+    result = build_native_binary_from_file(str(bundled_path), str(output_path))
     
     c_path = Path(result["c_path"])
     exe_path = Path(result["exe_path"])
@@ -87,7 +120,7 @@ def produce_seed(source_path, output_dir):
     # Calculate hashes
     c_hash = sha256(c_path)
     exe_hash = sha256(exe_path)
-    bytecode_hash = bytecode_sha256(source)
+    bytecode_hash = bytecode_sha256(bundled_path)
     
     # Generate metadata
     commit = get_git_commit()
@@ -140,7 +173,12 @@ def main():
     if len(sys.argv) > 1:
         source_path = sys.argv[1]
     else:
-        source_path = "bootstrap/fixtures/b4/c_backend_seed.zp"
+        # s3: default subject is the general-purpose Zap-owned seed
+        # entry (seed_main -> seed_entry -> runner/VM), so the produced
+        # binary answers --help with "usage: zap" and the evidence
+        # script takes its general-purpose branch. The legacy embedded
+        # fixture remains available as an explicit argument.
+        source_path = "bootstrap/b4/seed_main.zp"
     
     if len(sys.argv) > 2:
         output_dir = sys.argv[2]

@@ -1,0 +1,20 @@
+# Zap-owned seed program entry, increment s3 (blocker sub-step (c)).
+#
+# This is the default subject of host/zap-bootstrap/produce_zap_seed.py:
+# the general-purpose seed binary compiled through the C backend. The
+# produce script inlines the import chain (seed_entry -> runner_entry
+# -> seed_lowering/vm) into one translation unit because the host
+# bootstrap compiler has no import support; each file is inlined once
+# and top-level export prefixes are stripped, mirroring runner r2.
+#
+# exit() is the C-backend exit surface added in s3: it maps the
+# seed_dispatch exit_code onto the native process exit code. Under
+# the Rust reference host this file is never imported by gates (it
+# would execute); gates test seed_dispatch/seed_main in seed_entry.zp
+# and grep this wrapper structurally.
+# B4 is NOT certified by this increment; provenance fields unchanged
+# until evidence gates pass on 3 platforms.
+
+import "bootstrap/b4/seed_entry.zp"
+
+exit(seed_main())

@@ -205,14 +205,14 @@ export fn c_backend_find_function_binding(bytecode, binding, index):
     return c_backend_find_function_binding(bytecode, binding, index + 1)
 
 export fn c_backend_builtin_manifest():
-    return ["argc", "argv", "async", "await", "contains", "diagnostic", "equal", "error", "error_message", "exists", "has_key", "is_error", "is_none", "is_some", "join", "json", "keys", "len_str", "none", "option_is_none", "option_is_some", "option_unwrap_or", "push", "read_file", "reverse", "some", "str", "int", "unwrap", "values", "write_file"]
+    return ["argc", "argv", "async", "await", "contains", "diagnostic", "equal", "error", "exit", "error_message", "exists", "has_key", "is_error", "is_none", "is_some", "join", "json", "keys", "len_str", "none", "option_is_none", "option_is_some", "option_unwrap_or", "push", "read_file", "reverse", "some", "str", "int", "unwrap", "values", "write_file"]
 
 export fn c_backend_builtin_arity(name):
     if name == "argc" or name == "argv" or name == "none":
         return 0
     if name == "contains" or name == "equal" or name == "has_key" or name == "join" or name == "option_unwrap_or" or name == "push" or name == "write_file" or name == "diagnostic":
         return 2
-    if name == "async" or name == "await" or name == "error" or name == "error_message" or name == "is_error" or name == "is_none" or name == "is_some" or name == "keys" or name == "len_str" or name == "option_is_none" or name == "option_is_some" or name == "reverse" or name == "some" or name == "str" or name == "int" or name == "unwrap" or name == "values" or name == "json" or name == "read_file" or name == "exists":
+    if name == "async" or name == "await" or name == "error" or name == "error_message" or name == "is_error" or name == "is_none" or name == "is_some" or name == "keys" or name == "len_str" or name == "option_is_none" or name == "option_is_some" or name == "reverse" or name == "some" or name == "str" or name == "int" or name == "unwrap" or name == "values" or name == "json" or name == "read_file" or name == "exists" or name == "exit":
         return 1
     return 0 - 1
 
@@ -260,6 +260,8 @@ export fn c_backend_emit_builtin_call(name, argc):
         return ["{ long rhs = zap_pop(); long lhs = zap_pop(); zap_push(zap_value_equal(lhs, rhs)); }"]
     if name == "join":
         return ["{ long sep = zap_pop(); long handle = zap_pop(); zap_push(zap_list_join(handle, sep)); }"]
+    if name == "exit":
+        return ["{ long code = zap_pop(); fflush(stdout); exit((int)code); zap_push(0); }"]
     if name == "argc":
         return ["zap_push(g_argc > 0 ? g_argc - 1 : 0);"]
     if name == "argv":
