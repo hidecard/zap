@@ -72,6 +72,19 @@
 # guest argv: the VM registries carry an argv list (vm_run_with_argv),
 # argv()/argc() builtins return it, and the runner forwards a
 # caller-supplied argument list (plain entry points pass []).
+# Differential increment s2 adds a corpus of guest programs run through
+# the seed/runner path and compared with Rust-zap reference semantics
+# (arithmetic, comparison, logic, strings, lists, maps, loops,
+# recursion, argv forwarding). Declared divergences from Rust zap,
+# pinned by the bytecode/seed fixtures above where noted: async is an
+# evaluated-payload box, not concurrency; export_value writes are not
+# visible via import_symbol (C asymmetry replicated); module maps are
+# registry snapshots, not aliases; option/error/file predicates push
+# "true"/"false" strings; a missing map key reads none, not "";
+# VM map values print in VM map form; unsupported guest constructs
+# may be silent-dropped by the bounded seed frontend instead of
+# producing Rust diagnostics; and the native process exit code is
+# not yet mapped from result exit_code (C exit surface pending, s3).
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -312,6 +325,29 @@ let diff_fib_source = "fn fib(n):\n    if n < 2:\n        return n\n    return f
 check_runner("diff_fib", runner_run_source(diff_fib_source))
 let diff_map_source = "let m = {\"a\": 1}\nsay m[\"a\"] + 1"
 check_runner("diff_map", runner_run_source(diff_map_source))
+let diff_arith_source = "say 2 + 3 * 4\nsay (2 + 3) * 4\nsay 10 - 4 - 3"
+check_runner("diff_arith", runner_run_source(diff_arith_source))
+let diff_compare_source = "say 3 < 5\nsay 5 <= 5\nsay 3 == 4\nsay 3 != 4"
+check_runner("diff_compare", runner_run_source(diff_compare_source))
+let diff_logic_source = "say 1 < 2 and 3 < 4\nsay 1 > 2 or 3 < 4"
+check_runner("diff_logic", runner_run_source(diff_logic_source))
+let diff_string_source = "say len(\"zap\")\nsay \"a\" + \"b\" + \"c\""
+check_runner("diff_string", runner_run_source(diff_string_source))
+let diff_list_assign_source = "let xs = [1, 2, 3]\nxs[1] = 9\nsay xs\nsay xs[0] + xs[2]"
+check_runner("diff_list_assign", runner_run_source(diff_list_assign_source))
+let diff_nested_source = "let total = 0\nfor x in [1, 2]:\n    for y in [10, 20]:\n        total = total + x * y\nsay total"
+check_runner("diff_nested_loop", runner_run_source(diff_nested_source))
+let diff_fact_source = "fn fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\nsay fact(5)"
+check_runner("diff_factorial", runner_run_source(diff_fact_source))
+let diff_branch_source = "let n = 2\nif n == 1:\n    say \"one\"\nelse:\n    if n == 2:\n        say \"two\"\n    else:\n        say \"other\""
+check_runner("diff_branch", runner_run_source(diff_branch_source))
+let diff_map_sum_source = "let m = {\"a\": 1, \"b\": 2}\nsay m[\"a\"] + m[\"b\"]"
+check_runner("diff_map_sum", runner_run_source(diff_map_sum_source))
+let diff_str_cmp_source = "say \"zap\" == \"zap\"\nsay \"a\" != \"b\""
+check_runner("diff_string_compare", runner_run_source(diff_str_cmp_source))
+let diff_countdown_source = "let n = 3\nwhile n > 0:\n    say n\n    n = n - 1"
+check_runner("diff_countdown", runner_run_source(diff_countdown_source))
+check_seed("diff_seed_argv", seed_dispatch(["run", ".zap-runner-argv-main.zp", "a", "b", "c"]))
 say seed_entry_ownership()["status"]
 EOF
 
@@ -405,6 +441,18 @@ seed_run_file:["42"]:0
 seed_run_argv:["2"]:0
 diff_fib:[55]:ok:0
 diff_map:[2]:ok:0
+diff_arith:[14,20,3]:ok:0
+diff_compare:[true,true,false,true]:ok:0
+diff_logic:[true,true]:ok:0
+diff_string:[3,"abc"]:ok:0
+diff_list_assign:[[1,9,3],4]:ok:0
+diff_nested_loop:[90]:ok:0
+diff_factorial:[120]:ok:0
+diff_branch:["two"]:ok:0
+diff_map_sum:[3]:ok:0
+diff_string_compare:[true,true]:ok:0
+diff_countdown:[3,2,1]:ok:0
+diff_seed_argv:["3"]:0
 zap_owned_seed_entry_s1
 EOF
 
@@ -413,5 +461,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1/differential on 9 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 14 fixtures"
 echo "Zap VM opcode coverage verification passed"
