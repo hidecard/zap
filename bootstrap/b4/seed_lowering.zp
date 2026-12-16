@@ -1705,12 +1705,44 @@
 #   the silent-drop diagnostics bound; only the exact bare lines
 #   `break` / `continue` are statements, so `let break = ...`,
 #   `break = ...` and `say break` keep their old meaning.
-# - NOT covered (no dedicated lowering): classes, import,
-#   methods and field access. The Python reference has no branches for
-#   them either: they fall through to expression statements, and "."
-#   is dropped silently by the tokenizer, so `x.y()` parses as the
-#   variable `x`. This slice reproduces that fall-through exactly
-#   rather than inventing new semantics.
+# - Frontend f3: field access / method call. The VM shapes (from
+#   bootstrap/b3/vm.zp) are receiver-name based, not stack based:
+#   field_load {receiver, field} loads the named local and pushes
+#   its field; field_load_path {path: [root, f1, ...]} walks a
+#   field chain from the named root (guarded: a non-object root
+#   fails "not_object"); field_load_value {field} pops a receiver
+#   value and pushes its field; field_store {receiver, field} pops
+#   the value and stores the updated object back to the named
+#   local; field_store_path {path} pops the value and walks /
+#   creates intermediate Dynamic objects from the named root
+#   (guarded "not_object" like the load path); method_call
+#   {receiver, method, argc} pops argc arguments (pushed first, in
+#   order), loads the named receiver, and re-dispatches as call
+#   with the receiver prepended and owner = receiver class_name,
+#   so methods resolve on class instances only (a map receiver has
+#   no class_name and fails "unknown_call:<method>").
+#   Lowering: `x.y` -> field_load, `x.y.z` -> field_load_path,
+#   `<expr>.y` -> compile expr + field_load_value; `x.m(args)` ->
+#   compile args + method_call; `<expr>.m(args)` compiles the
+#   receiver into a __zap_recv_<base> temporary first (the VM has
+#   no method_call_value), then args + method_call on the temp.
+#   Statement `x.y = v` -> compile v + field_store, `x.y.z = v` ->
+#   compile v + field_store_path. Only identifier-rooted paths are
+#   field-store statements; anything else keeps the old fall-through.
+#   Field access is on VM objects ({class_name, fields, object}),
+#   NOT on maps: a map has no "fields", so `m.x` on a map is not
+#   map_get and its VM behaviour is unguarded (len of the missing
+#   "fields"); map access stays `m["x"]`. Until f4 (class def)
+#   guest source cannot construct an object, so the gate pins the
+#   positive semantics with direct VM programs and the frontend
+#   paths with deterministic VM errors (unknown_local / not_object
+#   / unknown_call). Existing programs lower byte-identically: the
+#   new branches trigger only on the new node/statement kinds, and
+#   "." previously never reached the parser.
+# - NOT covered (no dedicated lowering): classes, import. The
+#   Python reference has no branches for them either: they fall
+#   through to expression statements. This slice reproduces that
+#   fall-through exactly rather than inventing new semantics.
 # - Unknown statement kinds lower to [] and unknown expression kinds
 #   compile to [], exactly like the reference `_lower` / `_compile_expr`
 #   fall-throughs; the gate pins both as rejection fixtures.
@@ -1819,6 +1851,33 @@ export fn seed_lowering_is_identifier(name):
             return false
         i = i + 1
     return true
+
+export fn seed_lowering_split_field_path(name):
+    let parts = []
+    let rest = name
+    while true:
+        let dot_pos = seed_lowering_index_of(rest, ".", 0)
+        if dot_pos < 0:
+            parts = append(parts, seed_lowering_strip(rest))
+            break
+        parts = append(parts, seed_lowering_strip(substring(rest, 0, dot_pos)))
+        rest = substring(rest, dot_pos + 1, len(rest))
+    if len(parts) < 2:
+        return []
+    for part in parts:
+        if not seed_lowering_is_identifier(part):
+            return []
+    return parts
+
+export fn seed_lowering_field_path(node):
+    if node["kind"] == "var":
+        return [node["name"]]
+    if node["kind"] == "field":
+        let parent_path = seed_lowering_field_path(node["object"])
+        if len(parent_path) == 0:
+            return []
+        return append(parent_path, node["name"])
+    return []
 
 export fn seed_lowering_concat(left, right):
     let result = []
@@ -1995,6 +2054,29 @@ export fn seed_compile_expr(node, base):
         let len_instrs = seed_compile_expr(node["arg"], base)
         len_instrs = append(len_instrs, {"op": "list_len"})
         return len_instrs
+    if kind == "field":
+        let field_path = seed_lowering_field_path(node)
+        if len(field_path) == 2:
+            return [{"field": field_path[1], "op": "field_load", "receiver": field_path[0]}]
+        if len(field_path) > 2:
+            return [{"op": "field_load_path", "path": field_path}]
+        let field_instrs = seed_compile_expr(node["object"], base)
+        field_instrs = append(field_instrs, {"field": node["name"], "op": "field_load_value"})
+        return field_instrs
+    if kind == "method_call":
+        if node["object"]["kind"] == "var":
+            let method_instrs = []
+            for method_arg in node["args"]:
+                method_instrs = seed_lowering_concat(method_instrs, seed_compile_expr(method_arg, base + len(method_instrs)))
+            method_instrs = append(method_instrs, {"argc": len(node["args"]), "method": node["name"], "op": "method_call", "receiver": node["object"]["name"]})
+            return method_instrs
+        let recv_name = "__zap_recv_" + str(base)
+        let recv_instrs = seed_compile_expr(node["object"], base)
+        recv_instrs = append(recv_instrs, {"name": recv_name, "op": "store"})
+        for recv_arg in node["args"]:
+            recv_instrs = seed_lowering_concat(recv_instrs, seed_compile_expr(recv_arg, base + len(recv_instrs)))
+        recv_instrs = append(recv_instrs, {"argc": len(node["args"]), "method": node["name"], "op": "method_call", "receiver": recv_name})
+        return recv_instrs
     return []
 
 export fn seed_lower_stmts(stmts, base):
@@ -2037,6 +2119,13 @@ export fn seed_lower_stmt_ctx(stmt, base, ctx):
         set_index_instrs = append(set_index_instrs, {"op": "list_set"})
         set_index_instrs = append(set_index_instrs, {"op": "pop"})
         return set_index_instrs
+    if kind == "field_store":
+        let field_store_instrs = seed_compile_expr(stmt["expr"], base)
+        if len(stmt["path"]) == 2:
+            field_store_instrs = append(field_store_instrs, {"field": stmt["path"][1], "op": "field_store", "receiver": stmt["path"][0]})
+        else:
+            field_store_instrs = append(field_store_instrs, {"op": "field_store_path", "path": stmt["path"]})
+        return field_store_instrs
     if kind == "say":
         let say_instrs = seed_compile_expr(stmt["expr"], base)
         say_instrs = append(say_instrs, {"op": "print"})
@@ -2238,6 +2327,9 @@ export fn seed_parse_stmt(lines, idx, indent):
             let assign_expr_text = seed_lowering_strip(substring(text, eq_pos + 1, len(text)))
             if seed_lowering_is_identifier(assign_name):
                 return {"idx": idx + 1, "stmt": {"expr": seed_parse_expr(assign_expr_text), "kind": "assign", "name": assign_name}}
+            let field_path = seed_lowering_split_field_path(assign_name)
+            if len(field_path) >= 2:
+                return {"idx": idx + 1, "stmt": {"expr": seed_parse_expr(assign_expr_text), "kind": "field_store", "path": field_path}}
             if ends_with(assign_name, "]") and contains(assign_name, "["):
                 let bracket_pos = seed_lowering_index_of(assign_name, "[", 0)
                 let base_name = seed_lowering_strip(substring(assign_name, 0, bracket_pos))

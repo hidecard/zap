@@ -26,6 +26,12 @@
 #   still yields one STRING token with the text up to end of input.
 # - Characters Python does not recognise (for example "@") are dropped
 #   silently, exactly like the Python reference.
+# - Frontend f3: "." is an OP token (the Python reference drops it), so
+#   the slice-2 parser can build field-access / method-call nodes.
+#   Existing programs are unaffected: "." inside a string literal is
+#   still string content, and a "." after a number literal is trailing
+#   input the parser ignores exactly as before ("1.5" still parses as
+#   the number 1, because the NUMBER primary has no postfix step).
 # - No end token is emitted: the Python reference returns only the tokens
 #   it found, and empty input yields [].
 #
@@ -133,7 +139,7 @@ export fn seed_tokenize_expr(text):
                                                             tokens = append(tokens, {"kind": "OP", "value": two})
                                                             i = i + 2
                                                         else:
-                                                            if ch == "+" or ch == "-" or ch == "*" or ch == "/" or ch == "%" or ch == "<" or ch == ">" or ch == "(" or ch == ")" or ch == "[" or ch == "]" or ch == "=" or ch == "," or ch == ":":
+                                                            if ch == "+" or ch == "-" or ch == "*" or ch == "/" or ch == "%" or ch == "<" or ch == ">" or ch == "(" or ch == ")" or ch == "[" or ch == "]" or ch == "=" or ch == "," or ch == ":" or ch == ".":
                                                                 tokens = append(tokens, {"kind": "OP", "value": ch})
                                                                 i = i + 1
                                                             else:

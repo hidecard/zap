@@ -13,12 +13,18 @@
 # {"kind": "list", "elements": [...]},
 # {"kind": "map", "entries": [[key, value], ...]},
 # {"kind": "index_expr", "base": ..., "index": ...}.
+# Frontend f3 adds {"kind": "field", "object": ..., "name": ...}
+# for `x.y` and {"kind": "method_call", "object": ..., "name": ...,
+# "args": [...]} for `x.m(args)`; the Python reference has no such
+# nodes (it drops "."), so these shapes are new and pinned by the
+# opcode-coverage gate fixtures.
 # Map entries are two-element lists, so `json()` renders them exactly as
 # Python renders the reference (key, value) tuples.
 #
 # Precedence, lowest to highest, exactly like the Python reference:
 # or -> and -> not -> comparison (< > == != <= >=, in) -> additive (+ -) ->
-# multiplicative (* / %) -> postfix ([index]) -> primary (literals, names,
+# multiplicative (* / %) -> postfix ([index], .field, .method(args)) ->
+# primary (literals, names,
 # calls, list/map literals, parentheses, unary +/-).
 #
 # State threading: the Python parser carries a mutable `pos` cursor. Every
@@ -187,7 +193,38 @@ export fn seed_parse_postfix(tokens, pos, node):
             p = p + 1
             current = {"base": current, "index": index, "kind": "index_expr"}
         else:
-            break
+            if tok["kind"] == "OP" and tok["value"] == ".":
+                let name_tok = seed_parse_peek(tokens, p + 1)
+                if name_tok["kind"] != "ID":
+                    break
+                let field_name = name_tok["value"]
+                let after_name = seed_parse_peek(tokens, p + 2)
+                if after_name["kind"] == "OP" and after_name["value"] == "(":
+                    p = p + 3
+                    let method_args = []
+                    let method_close = seed_parse_peek(tokens, p)
+                    if method_close["kind"] == "OP" and method_close["value"] == ")":
+                        p = p + 1
+                    else:
+                        let method_first = seed_parse_comparison(tokens, p)
+                        method_args = append(method_args, method_first["node"])
+                        p = method_first["pos"]
+                        while true:
+                            let method_sep = seed_parse_peek(tokens, p)
+                            if method_sep["kind"] == "OP" and method_sep["value"] == ",":
+                                p = p + 1
+                                let method_next = seed_parse_comparison(tokens, p)
+                                method_args = append(method_args, method_next["node"])
+                                p = method_next["pos"]
+                            else:
+                                break
+                        p = p + 1
+                    current = {"args": method_args, "kind": "method_call", "name": field_name, "object": current}
+                else:
+                    p = p + 2
+                    current = {"kind": "field", "name": field_name, "object": current}
+            else:
+                break
     return {"node": current, "pos": p}
 
 export fn seed_parse_map_entry(tokens, pos):

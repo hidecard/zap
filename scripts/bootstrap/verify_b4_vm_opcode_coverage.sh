@@ -101,6 +101,29 @@
 # nested-loop inner-only break, break inside if inside while, a loop
 # inside a function, continue inside try (handler popped, so a later
 # raise is uncaught), and the outside-loop silent drop.
+# Frontend f3 adds field access / method call to the seed frontend
+# ("." OP token in seed_frontend.zp, postfix .field / .method(args)
+# in seed_parser.zp, receiver-name lowering in seed_lowering.zp:
+# x.y -> field_load, x.y.z -> field_load_path, <expr>.y ->
+# field_load_value, x.y = v -> field_store, x.y.z = v ->
+# field_store_path, x.m(args) -> method_call with args pushed
+# first; a non-variable method receiver is compiled into a
+# __zap_recv_<base> temporary because the VM has no
+# method_call_value). VM field/method ops act on objects
+# ({class_name, fields, object}), not maps, and guest source
+# cannot construct an object until f4 (class def), so the
+# positive semantics are pinned below with direct VM programs
+# over const-constructed objects (field_load / field_load_path /
+# field_load_value, field_store then read incl. a new field,
+# field_store_path creating a nested Dynamic object, method_call
+# resolving through class_def + owner function_def with the
+# receiver bound as the first parameter), while the frontend
+# paths are pinned with runner fixtures whose VM errors are
+# deterministic from vm.zp (unknown_local for an unbound receiver,
+# not_object for a nested path on a map, unknown_call for a
+# method on a map receiver, which has no class_name, and for a
+# call-expression receiver). A "." after a number literal stays
+# trailing input ("1.5" reads as 1), exactly as before f3.
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -261,6 +284,27 @@ grep -Fq '"kind": "break"' bootstrap/b4/seed_lowering.zp \
 grep -Fq '"kind": "continue"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing continue statement"
 
+# Frontend f3 structure: "." token, postfix field/method parse,
+# receiver-name field/method lowering.
+grep -Fq 'or ch == "."' bootstrap/b4/seed_frontend.zp \
+    || fail "seed frontend missing dot token"
+grep -Fq '"kind": "field"' bootstrap/b4/seed_parser.zp \
+    || fail "seed parser missing field node"
+grep -Fq '"kind": "method_call"' bootstrap/b4/seed_parser.zp \
+    || fail "seed parser missing method_call node"
+grep -Fq '"op": "field_load"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing field_load lowering"
+grep -Fq '"op": "field_load_path"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing field_load_path lowering"
+grep -Fq '"op": "field_load_value"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing field_load_value lowering"
+grep -Fq '"op": "field_store"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing field_store lowering"
+grep -Fq '"op": "field_store_path"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing field_store_path lowering"
+grep -Fq '"op": "method_call"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing method_call lowering"
+
 echo "PASS: Zap VM opcode dispatch structure present"
 
 ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
@@ -336,6 +380,10 @@ check("import_symbol_non_map_fails", [{"op": "const", "value": 1}, {"op": "const
 check("builtin_file_roundtrip", [{"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "const", "value": "zap-vm-a34"}, {"op": "call", "name": "write_file", "argc": 2}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("builtin_read_file_missing", [{"op": "const", "value": ".zap-vm-coverage-missing.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_error", "argc": 1}, {"op": "print"}, {"op": "call", "name": "error_message", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "no_such_opcode"}, {"op": "print"}, {"op": "halt"}])
+check("field_load_ops", [{"op": "const", "value": {"class_name": "Point", "fields": [{"name": "x", "value": 3}, {"name": "y", "value": 4}], "object": true}}, {"op": "store", "name": "p"}, {"field": "x", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"op": "field_load_path", "path": ["p", "y"]}, {"op": "print"}, {"name": "p", "op": "load"}, {"field": "y", "op": "field_load_value"}, {"op": "print"}, {"op": "halt"}])
+check("field_store_read", [{"op": "const", "value": {"class_name": "Point", "fields": [{"name": "x", "value": 3}], "object": true}}, {"op": "store", "name": "p"}, {"op": "const", "value": 9}, {"field": "x", "op": "field_store", "receiver": "p"}, {"op": "const", "value": 7}, {"field": "z", "op": "field_store", "receiver": "p"}, {"field": "x", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"field": "z", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"op": "halt"}])
+check("field_store_path_nested", [{"op": "const", "value": {"class_name": "Dynamic", "fields": [], "object": true}}, {"op": "store", "name": "p"}, {"op": "const", "value": 5}, {"op": "field_store_path", "path": ["p", "a", "b"]}, {"op": "field_load_path", "path": ["p", "a", "b"]}, {"op": "print"}, {"name": "p", "op": "load"}, {"field": "a", "op": "field_load_value"}, {"field": "b", "op": "field_load_value"}, {"op": "print"}, {"op": "halt"}])
+check("method_call_dispatch", [{"end": 1, "name": "Point", "op": "class_def", "parents": []}, {"binding": none, "captures": [], "end": 6, "entry": 2, "name": "add_x", "op": "function_def", "owner": "Point", "params": ["self", "n"]}, {"field": "x", "op": "field_load", "receiver": "self"}, {"name": "n", "op": "load"}, {"op": "add"}, {"op": "return_value"}, {"op": "const", "value": {"class_name": "Point", "fields": [{"name": "x", "value": 3}], "object": true}}, {"op": "store", "name": "p"}, {"op": "const", "value": 4}, {"argc": 1, "method": "add_x", "op": "method_call", "receiver": "p"}, {"op": "print"}, {"op": "halt"}])
 fn check_runner(name, result):
     if result["status"] == "ok":
         say name + ":" + json(result["output"]) + ":ok:" + str(result["exit_code"])
@@ -432,6 +480,20 @@ let f2_continue_try_source = "let i = 0\nwhile i < 3:\n    i = i + 1\n    try:\n
 check_runner("f2_continue_try_handler_popped", runner_run_source(f2_continue_try_source))
 let f2_outside_loop_source = "break\ncontinue\nsay 7"
 check_runner("f2_break_continue_outside_loop", runner_run_source(f2_outside_loop_source))
+check_runner("f3_field_read_unknown_receiver", runner_run_source("say p.x"))
+let f3_field_store_source = "p.x = 5\nsay 1"
+check_runner("f3_field_store_unknown_receiver", runner_run_source(f3_field_store_source))
+let f3_nested_read_source = "let p = {\"x\": 1}\nsay p.y.z"
+check_runner("f3_nested_field_read_non_object", runner_run_source(f3_nested_read_source))
+let f3_nested_store_source = "let p = {\"x\": 1}\np.y.z = 5\nsay 1"
+check_runner("f3_nested_field_store_non_object", runner_run_source(f3_nested_store_source))
+check_runner("f3_method_call_unknown_receiver", runner_run_source("say p.m(2)"))
+let f3_method_map_source = "let p = {\"x\": 1}\nsay p.m(2)"
+check_runner("f3_method_call_map_receiver", runner_run_source(f3_method_map_source))
+check_runner("f3_field_read_call_receiver", runner_run_source("say make().x"))
+check_runner("f3_method_call_expr_receiver", runner_run_source("say make().m(1)"))
+check_runner("f3_method_then_field_unknown_receiver", runner_run_source("say p.m(1).x"))
+check_runner("f3_number_dot_unchanged", runner_run_source("say 1.5"))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -498,6 +560,10 @@ import_symbol_non_map_fails:[]:error:import_symbol_non_map
 builtin_file_roundtrip:["false","true","true","zap-vm-a34"]:ok
 builtin_read_file_missing:["true","read_file_failed"]:ok
 unknown_opcode_fails_closed:[]:error:unknown_opcode:no_such_opcode
+field_load_ops:[3,4,4]:ok
+field_store_read:[9,7]:ok
+field_store_path_nested:[5,5]:ok
+method_call_dispatch:[7]:ok
 runner_arith:[3]:ok:0
 runner_while_sum:[55]:ok:0
 runner_function:[42]:ok:0
@@ -554,6 +620,16 @@ f2_break_if_while:[1,2,99]:ok:0
 f2_break_in_fn_loop:[4]:ok:0
 f2_continue_try_handler_popped:[]:error:raised:1
 f2_break_continue_outside_loop:[7]:ok:0
+f3_field_read_unknown_receiver:[]:error:unknown_local:p:1
+f3_field_store_unknown_receiver:[]:error:unknown_local:p:1
+f3_nested_field_read_non_object:[]:error:not_object:1
+f3_nested_field_store_non_object:[]:error:not_object:1
+f3_method_call_unknown_receiver:[]:error:unknown_local:p:1
+f3_method_call_map_receiver:[]:error:unknown_call:m:1
+f3_field_read_call_receiver:[]:error:unknown_call:make:1
+f3_method_call_expr_receiver:[]:error:unknown_call:make:1
+f3_method_then_field_unknown_receiver:[]:error:unknown_local:p:1
+f3_number_dot_unchanged:[1]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
@@ -563,5 +639,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures"
 echo "Zap VM opcode coverage verification passed"
