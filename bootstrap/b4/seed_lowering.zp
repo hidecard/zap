@@ -1686,7 +1686,8 @@
 #   is unreachable: the parser only ever emits "index_expr". This slice
 #   compiles "index" the same way as "index_expr" instead of reproducing
 #   the reference crash; no fixture can distinguish the two.
-# - NOT covered (no dedicated lowering): classes, try/except, import,
+# - Frontend f1: try:/except [name]:/raise -> try_begin/try_end/raise.
+# - NOT covered (no dedicated lowering): classes, import,
 #   methods and field access. The Python reference has no branches for
 #   them either: they fall through to expression statements, and "."
 #   is dropped silently by the tokenizer, so `x.y()` parses as the
@@ -1878,6 +1879,8 @@ export fn seed_compile_expr(node, base):
         unary_instrs = seed_lowering_concat(unary_instrs, seed_compile_expr(node["operand"], base + 1))
         unary_instrs = append(unary_instrs, {"op": "subtract"})
         return unary_instrs
+    if kind == "none":
+        return [{"op": "const", "value": none}]
     if kind == "num":
         return [{"op": "const", "value": node["value"]}]
     if kind == "str":
@@ -2053,6 +2056,20 @@ export fn seed_lower_stmt(stmt, base):
         for_instrs = seed_lowering_concat(for_instrs, for_incr)
         for_instrs = append(for_instrs, {"op": "jump", "target": base + cond_start})
         return for_instrs
+    if kind == "try":
+        let try_body = seed_lower_stmts(stmt["body"], base + 1)
+        let handler_start = base + 1 + len(try_body) + 2
+        let try_handler = seed_lower_stmts(stmt["handler"], handler_start)
+        let try_instrs = [{"binding": stmt["binding"], "op": "try_begin", "target": handler_start}]
+        try_instrs = seed_lowering_concat(try_instrs, try_body)
+        try_instrs = append(try_instrs, {"op": "try_end"})
+        try_instrs = append(try_instrs, {"op": "jump", "target": handler_start + len(try_handler)})
+        try_instrs = seed_lowering_concat(try_instrs, try_handler)
+        return try_instrs
+    if kind == "raise":
+        let raise_instrs = seed_compile_expr(stmt["expr"], base)
+        raise_instrs = append(raise_instrs, {"op": "raise"})
+        return raise_instrs
     return []
 
 export fn seed_parse_block(lines, idx, indent):
@@ -2117,6 +2134,28 @@ export fn seed_parse_stmt(lines, idx, indent):
         let for_body_indent = lines[idx + 1]["indent"]
         let for_body_parsed = seed_parse_block(lines, idx + 1, for_body_indent)
         return {"idx": for_body_parsed["idx"], "stmt": {"body": for_body_parsed["stmts"], "iterable": for_iterable, "kind": "for", "var": for_var}}
+    if text == "try:":
+        let try_body_indent = lines[idx + 1]["indent"]
+        let try_body_parsed = seed_parse_block(lines, idx + 1, try_body_indent)
+        let try_end = try_body_parsed["idx"]
+        let try_binding = none
+        let try_handler = []
+        if try_end < len(lines):
+            let except_line = lines[try_end]
+            if except_line["indent"] == indent and starts_with(except_line["text"], "except"):
+                let except_rest = seed_lowering_strip(seed_lowering_rstrip_colons(substring(except_line["text"], 6, len(except_line["text"]))))
+                if except_rest != "":
+                    try_binding = except_rest
+                let handler_indent = lines[try_end + 1]["indent"]
+                let handler_parsed = seed_parse_block(lines, try_end + 1, handler_indent)
+                try_handler = handler_parsed["stmts"]
+                try_end = handler_parsed["idx"]
+        return {"idx": try_end, "stmt": {"binding": try_binding, "body": try_body_parsed["stmts"], "handler": try_handler, "kind": "try"}}
+    if text == "raise":
+        return {"idx": idx + 1, "stmt": {"expr": {"kind": "none"}, "kind": "raise"}}
+    if starts_with(text, "raise "):
+        let raise_expr = seed_parse_expr(seed_lowering_strip(substring(text, 6, len(text))))
+        return {"idx": idx + 1, "stmt": {"expr": raise_expr, "kind": "raise"}}
     if starts_with(text, "let "):
         let let_rhs = substring(text, 4, len(text))
         let let_eq = seed_lowering_index_of(let_rhs, "=", 0)

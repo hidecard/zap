@@ -38,6 +38,14 @@ export fn seed_dispatch(args):
     let command = args[0]
     if command == "--help" or command == "help":
         return seed_result([seed_usage()], 0)
+    if ends_with(command, ".zp"):
+        let bare_result = runner_run_file_with_argv(command, seed_tail(args, 1, []))
+        let bare_lines = []
+        for value in bare_result["output"]:
+            bare_lines = append(bare_lines, vm_to_text(value))
+        if bare_result["error"] != none:
+            bare_lines = append(bare_lines, "error: " + bare_result["error"])
+        return seed_result(bare_lines, bare_result["exit_code"])
     if command == "run":
         if len(args) < 2:
             return seed_result(["error: run_requires_file", seed_usage()], 1)

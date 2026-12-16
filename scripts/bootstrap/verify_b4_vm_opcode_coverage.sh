@@ -238,6 +238,11 @@ grep -Fq '"exit": (1, "builtin_exit(bi_args[0])")' host/zap-bootstrap/c_backend.
     || fail "host C backend missing exit builtin"
 grep -Fq 'name == "exit"' bootstrap/b4/c_backend.zp \
     || fail "Zap-owned C backend missing exit builtin"
+# Frontend f1 structure: try/except/raise lowering + seed bare-file dispatch.
+grep -Fq '"op": "try_begin"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing try_begin lowering"
+grep -Fq 'ends_with(command, ".zp")' bootstrap/b4/seed_entry.zp \
+    || fail "seed entry missing bare-file dispatch"
 
 echo "PASS: Zap VM opcode dispatch structure present"
 
@@ -382,6 +387,17 @@ check_runner("diff_string_compare", runner_run_source(diff_str_cmp_source))
 let diff_countdown_source = "let n = 3\nwhile n > 0:\n    say n\n    n = n - 1"
 check_runner("diff_countdown", runner_run_source(diff_countdown_source))
 check_seed("diff_seed_argv", seed_dispatch(["run", ".zap-runner-argv-main.zp", "a", "b", "c"]))
+let diff_try_source = "try:\n    raise \"boom\"\nexcept e:\n    say e"
+check_runner("diff_try_raise", runner_run_source(diff_try_source))
+let diff_try_ok_source = "try:\n    say 1\nexcept e:\n    say 2\nsay 3"
+check_runner("diff_try_ok", runner_run_source(diff_try_ok_source))
+let diff_try_fn_source = "fn boom():\n    raise 7\ntry:\n    say boom()\nexcept e:\n    say e + 1"
+check_runner("diff_try_fn", runner_run_source(diff_try_fn_source))
+let diff_try_nested_source = "try:\n    try:\n        raise 1\n    except e:\n        raise e + 1\nexcept e:\n    say e"
+check_runner("diff_try_nested", runner_run_source(diff_try_nested_source))
+let diff_raise_source = "raise \"x\""
+check_runner("diff_raise_uncaught", runner_run_source(diff_raise_source))
+check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
 
@@ -489,6 +505,12 @@ diff_map_sum:[3]:ok:0
 diff_string_compare:[true,true]:ok:0
 diff_countdown:[3,2,1]:ok:0
 diff_seed_argv:["3"]:0
+diff_try_raise:["boom"]:ok:0
+diff_try_ok:[1,3]:ok:0
+diff_try_fn:[8]:ok:0
+diff_try_nested:[2]:ok:0
+diff_raise_uncaught:[]:error:raised:1
+seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
 
@@ -497,5 +519,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file"
 echo "Zap VM opcode coverage verification passed"
