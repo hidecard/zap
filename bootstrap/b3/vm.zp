@@ -153,6 +153,28 @@ export fn vm_list_set(values, target, replacement, index, result):
         value = replacement
     return vm_list_set(values, target, replacement, index + 1, append(result, value))
 
+export fn vm_name_seen(names, name, index):
+    if index >= len(names):
+        return false
+    if names[index] == name:
+        return true
+    return vm_name_seen(names, name, index + 1)
+
+export fn vm_write_back_from(state, target, updated, index, seen):
+    if index < 0:
+        return state
+    let item = state["locals"][index]
+    if vm_name_seen(seen, item["name"], 0):
+        return vm_write_back_from(state, target, updated, index - 1, seen)
+    let next_seen = append(seen, item["name"])
+    if json(item["value"]) == json(target):
+        let stored = vm_store(state, item["name"], updated)
+        return vm_write_back_from(stored, target, updated, index - 1, next_seen)
+    return vm_write_back_from(state, target, updated, index - 1, next_seen)
+
+export fn vm_write_back_mutation(state, target, updated):
+    return vm_write_back_from(state, target, updated, len(state["locals"]) - 1, [])
+
 export fn vm_list_concat(left, right, index, result):
     if index >= len(left):
         let right_index = index - len(left)
@@ -921,9 +943,13 @@ export fn vm_step(state, instruction):
         if starts_with(json(target["value"]), "["):
             if index["value"] < 0 or index["value"] >= len(target["value"]):
                 return vm_fail(target["state"], "index out of range")
-            return vm_push(target["state"], vm_list_set(target["value"], index["value"], replacement["value"], 0, []))
+            let updated_list = vm_list_set(target["value"], index["value"], replacement["value"], 0, [])
+            let written_list = vm_write_back_mutation(target["state"], target["value"], updated_list)
+            return vm_push(written_list, updated_list)
         if vm_is_map(target["value"]):
-            return vm_push(target["state"], vm_map_set(target["value"], index["value"], replacement["value"]))
+            let updated_map = vm_map_set(target["value"], index["value"], replacement["value"])
+            let written_map = vm_write_back_mutation(target["state"], target["value"], updated_map)
+            return vm_push(written_map, updated_map)
         return vm_fail(target["state"], "list_set_non_list")
     if op == "list_append":
         let item = vm_pop(advanced)

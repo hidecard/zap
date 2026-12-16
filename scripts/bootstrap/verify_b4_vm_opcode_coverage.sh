@@ -85,6 +85,14 @@
 # may be silent-dropped by the bounded seed frontend instead of
 # producing Rust diagnostics; and the native process exit code is
 # not yet mapped from result exit_code (C exit surface pending, s3).
+# Index assignment mutates in place, matching the C backend
+# (index_set/list_set mutate the container object; seed lowering
+# emits load + list_set + pop, discarding the pushed reference):
+# the VM list_set op writes the updated container back to every
+# binding whose current value structurally equals the target, so
+# aliases observe the mutation. Declared divergence: a distinct
+# but structurally equal container binding is written back too,
+# since VM values carry no object identity.
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -107,6 +115,7 @@ for required in \
     'if op == "list_len":' \
     'if op == "list_get":' \
     'if op == "list_set":' \
+    'export fn vm_write_back_mutation(' \
     'if op == "list_append":' \
     'if op == "list_reverse":' \
     'if op == "list_contains":' \
@@ -335,6 +344,10 @@ let diff_string_source = "say len(\"zap\")\nsay \"a\" + \"b\" + \"c\""
 check_runner("diff_string", runner_run_source(diff_string_source))
 let diff_list_assign_source = "let xs = [1, 2, 3]\nxs[1] = 9\nsay xs\nsay xs[0] + xs[2]"
 check_runner("diff_list_assign", runner_run_source(diff_list_assign_source))
+let diff_list_alias_source = "let xs = [1, 2, 3]\nlet ys = xs\nxs[1] = 9\nsay ys"
+check_runner("diff_list_alias", runner_run_source(diff_list_alias_source))
+let diff_map_assign_source = "let m = {\"a\": 1}\nm[\"a\"] = 5\nsay m[\"a\"]"
+check_runner("diff_map_assign", runner_run_source(diff_map_assign_source))
 let diff_nested_source = "let total = 0\nfor x in [1, 2]:\n    for y in [10, 20]:\n        total = total + x * y\nsay total"
 check_runner("diff_nested_loop", runner_run_source(diff_nested_source))
 let diff_fact_source = "fn fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\nsay fact(5)"
@@ -446,6 +459,8 @@ diff_compare:[true,true,false,true]:ok:0
 diff_logic:[true,true]:ok:0
 diff_string:[3,"abc"]:ok:0
 diff_list_assign:[[1,9,3],4]:ok:0
+diff_list_alias:[[1,9,3]]:ok:0
+diff_map_assign:[5]:ok:0
 diff_nested_loop:[90]:ok:0
 diff_factorial:[120]:ok:0
 diff_branch:["two"]:ok:0
@@ -461,5 +476,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 14 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 50 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures"
 echo "Zap VM opcode coverage verification passed"
