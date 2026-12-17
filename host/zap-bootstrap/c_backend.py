@@ -963,11 +963,14 @@ def emit_c(program, out_path):
             function_ranges.append((instr.get("entry", 0),
                                     instr.get("end", instr.get("entry", 0))))
 
+    # Precomputed membership (was O(instructions x functions) linear scan).
+    _in_function_flags = bytearray(len(program))
+    for _start, _end in function_ranges:
+        for _i in range(max(_start, 0), min(_end, len(program))):
+            _in_function_flags[_i] = 1
+
     def _in_function(instr_index):
-        for start, end in function_ranges:
-            if start <= instr_index < end:
-                return True
-        return False
+        return 0 <= instr_index < len(program) and bool(_in_function_flags[instr_index])
 
     param_names = set()
     for info in functions.values():
@@ -1150,18 +1153,12 @@ def emit_c(program, out_path):
             lines.append("  push(&st, a);")
             lines.append("  ia = call_pop(&st);")
             lines.append(f"  if (ia < 0) {{ goto label_{len(program)}; }}")
-            for site in return_sites:
-                lines.append(f"  if (ia == {site}) {{ goto label_{site}; }}")
-            lines.append("  fprintf(stderr, \"invalid return site\\n\");")
-            lines.append("  exit(1);")
+            lines.append("  goto return_dispatch;")
         elif op == "return_none":
             lines.append("  push(&st, vnone());")
             lines.append("  ia = call_pop(&st);")
             lines.append(f"  if (ia < 0) {{ goto label_{len(program)}; }}")
-            for site in return_sites:
-                lines.append(f"  if (ia == {site}) {{ goto label_{site}; }}")
-            lines.append("  fprintf(stderr, \"invalid return site\\n\");")
-            lines.append("  exit(1);")
+            lines.append("  goto return_dispatch;")
         elif op == "make_list":
             count = int(instr.get("count", 0))
             lines.append("  {")
@@ -1345,6 +1342,22 @@ def emit_c(program, out_path):
     lines.append("    printf(\"%s\\n\", st.output[ia]);")
     lines.append("  }")
     lines.append("  return 0;")
+    # Single shared return dispatch (seed-speed fix): previously every
+    # return_value/return_none emitted a linear if-chain over ALL return
+    # sites, so the general-purpose seed (717 returns x 1092 sites)
+    # generated 782,964 dispatch lines / 32.6 MB of C in one main() and
+    # cc -O2 took hours (CI 50114588153: Windows 5h35m). One switch here
+    # is semantically identical: ia still holds the call_pop site id,
+    # the return value is already on the stack, ia<0 still goes to the
+    # end label, unknown sites still print "invalid return site" and
+    # exit(1). Placed after `return 0;` so fall-through cannot reach it;
+    # only the goto from a return instruction can.
+    lines.append("return_dispatch: ;")
+    lines.append("  switch (ia) {")
+    for site in return_sites:
+        lines.append(f"    case {site}: goto label_{site};")
+    lines.append("    default: fprintf(stderr, \"invalid return site\\n\"); exit(1);")
+    lines.append("  }")
     lines.append("}")
 
     with open(out_path, "w", newline="\n") as fh:
@@ -1463,6 +1476,17 @@ def _normalize_windows_pe(path):
 def compile_c(c_path, out_path, compiler=None, extra_args=None):
     """Compile the emitted C file into a native executable."""
     cc = compiler or find_c_compiler()
+    # Seed-speed fix: emitted C is one giant main() (general-purpose seed:
+    # ~45k lines even after the shared return dispatch). Optimizer passes
+    # are superlinear on that CFG: measured gcc -O0 13s, -O1 2m06s,
+    # -O2 >4m locally and hours in CI on the old 828k-line output
+    # (run 50114588153). Default to -O0 (MSVC /Od); ZAP_C_OPT=1|2
+    # re-enables optimization for small programs. Semantics unchanged;
+    # the seed binary runs somewhat slower.
+    _opt = os.environ.get("ZAP_C_OPT", "0")
+    if _opt not in ("0", "1", "2"):
+        _opt = "0"
+    _msvc_opt = "/Od" if _opt == "0" else f"/O{_opt}"
     if cc is None:
         raise RuntimeError("no system C compiler found (tried gcc/clang/cc/cl.exe)")
     if os.path.basename(cc).lower() in {"cl", "cl.exe"}:
@@ -1483,7 +1507,7 @@ def compile_c(c_path, out_path, compiler=None, extra_args=None):
             if vcvars:
                 bat_lines.append(f'call "{vcvars}" >nul')
             bat_lines.append(
-                f'"{cc}" /Brepro /nologo /O2 /Fo:"{object_path}" /Fe:"{out_path}" "{c_path}" /link /Brepro')
+                f'"{cc}" /Brepro /nologo {_msvc_opt} /Fo:"{object_path}" /Fe:"{out_path}" "{c_path}" /link /Brepro')
             with open(bat_path, "w", newline="\r\n") as fh:
                 fh.write("\n".join(bat_lines) + "\n")
             args = ["cmd", "/c", bat_path]
@@ -1501,7 +1525,7 @@ def compile_c(c_path, out_path, compiler=None, extra_args=None):
     else:
         bat_path = None
         object_path = None
-        args = [cc, "-O2", "-o", out_path, c_path]
+        args = [cc, f"-O{_opt}", "-o", out_path, c_path]
     if extra_args:
         args.extend(extra_args)
     try:
