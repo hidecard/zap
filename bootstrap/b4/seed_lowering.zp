@@ -2088,7 +2088,9 @@ export fn seed_compile_expr(node, base):
         if node["name"] == "new" and len(node["args"]) >= 1 and node["args"][0]["kind"] == "str":
             let new_instrs = []
             let new_arg_index = 1
-            while new_arg_index < len(node["args"]):
+            while true:
+                if new_arg_index >= len(node["args"]):
+                    break
                 new_instrs = seed_lowering_concat(new_instrs, seed_compile_expr(node["args"][new_arg_index], base + len(new_instrs)))
                 new_arg_index = new_arg_index + 1
             new_instrs = append(new_instrs, {"argc": len(node["args"]) - 1, "name": node["args"][0]["value"], "op": "call"})
@@ -2545,13 +2547,17 @@ export fn seed_compile_program(source):
             let class_index = len(program)
             let field_stmts = []
             let field_index = 0
-            while field_index < len(fn["fields"]):
+            while true:
+                if field_index >= len(fn["fields"]):
+                    break
                 let field = fn["fields"][field_index]
                 field_stmts = append(field_stmts, {"expr": field["expr"], "kind": "field_store", "path": ["self", field["name"]]})
                 field_index = field_index + 1
             let has_init = false
             let method_index = 0
-            while method_index < len(fn["methods"]):
+            while true:
+                if method_index >= len(fn["methods"]):
+                    break
                 if fn["methods"][method_index]["name"] == "__init__":
                     has_init = true
                 method_index = method_index + 1
@@ -2560,7 +2566,9 @@ export fn seed_compile_program(source):
                 class_methods = seed_lowering_concat([{"body": field_stmts, "kind": "method", "name": "__init__", "params": ["self"]}], class_methods)
             let class_block = []
             let class_method_index = 0
-            while class_method_index < len(class_methods):
+            while true:
+                if class_method_index >= len(class_methods):
+                    break
                 let method = class_methods[class_method_index]
                 let method_stmts = method["body"]
                 if method["name"] == "__init__" and has_init:
