@@ -166,6 +166,18 @@
 # last marker names the failing stage in one CI cycle. The probes
 # carry exact expected lines, so a green run also pins the staged
 # semantics; remove them once the root cause is fixed.
+# Frontend f4 fix3 (coverage CI 49984604048: crash inside
+# seed_compile_program, after f4_diag_stage:compile): root cause
+# is host while-condition evaluation against a stale vars snapshot
+# (evaluator syncs vars only at statement start; assignment writes
+# the frame), so `while index < len(xs): ... index = index + 1`
+# runs one extra iteration and indexes xs[len]. The f4-fix
+# explicit-index while loops introduced exactly that shape. Fix:
+# while-true + internal guard (re-syncs at the guard statement),
+# the idiom every older seed loop uses; applied to the field,
+# method, class-method and new()-arg index loops in
+# seed_lowering.zp. Diagnostic stage markers kept until
+# runner_full passes. Proper host sync fix is separate.
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -362,7 +374,7 @@ grep -Fq 'node["name"] == "new"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing new() constructor rewrite"
 grep -Fq '"op": "super_call"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing super_call lowering"
-grep -Fq 'while class_method_index < len(class_methods):' bootstrap/b4/seed_lowering.zp \
+grep -Fq 'if class_method_index >= len(class_methods):' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing f4-fix while-loop class emission"
 grep -Fq 'if class_i >= len(lines) or lines[class_i]["indent"] <= indent:' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing f4-fix class EOF guard"
