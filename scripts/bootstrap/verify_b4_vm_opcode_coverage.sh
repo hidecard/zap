@@ -151,6 +151,35 @@
 # (empty class / empty method body, pinned below), and makes
 # this gate print the partial fixture output on a host crash
 # so the triggering fixture is the next line in source order.
+# Frontend f5 adds import/export statement lowering + nested-fn
+# closures to the seed frontend (seed_lowering.zp only). File
+# loading stays with the runner: top-level imports are inlined
+# and top-level export prefixes stripped before compilation, so
+# the f5 lowering is pinned below by direct seed_compile_program
+# fixtures (bypassing runner preprocessing) plus runner fixtures
+# for the forms the runner leaves alone (nested import, nested
+# fn). import "path" lowers to const + import_module + pop: the
+# VM registers/activates the module and pushes its empty module
+# map, loading no file and binding no names (a missing file is
+# not an error at this layer; the runner import_not_found above
+# remains the fail-closed path, and module-provided names stay
+# unbound). export let / export fn additionally emit const name
+# + load name + export_value (active module's export map,
+# __main__ created when no import ran; the export/import_symbol
+# asymmetry stays pinned by the direct VM fixtures -- there is
+# no guest import_symbol syntax). A nested fn lowers inline to
+# function_def {binding, captures, mangled name} + body +
+# return_none: captures are the body's free names (variable
+# references and assignment roots minus params and let/for/
+# nested-fn-bound names, collected through nested bodies; call
+# names are not captured), snapshotted at the definition point
+# (the Rust reference reads live -- the snapshot divergence is
+# pinned), bound in the callee and synced back into the
+# caller's closure value on return, so returned counters keep
+# state and two counters stay independent. Recursion through
+# the nested fn's own name does not resolve (mangled definition
+# name; unknown_call pinned), and break inside a nested fn
+# cannot break an enclosing loop (context reset, pinned).
 # Frontend f4 diagnostic (coverage CI 49970135655: partial output
 # ends at f3_number_dot_unchanged, then host `index out of range`;
 # trigger is the first f4 fixture, f4_construct_field_read). Two
@@ -378,6 +407,23 @@ grep -Fq 'if class_method_index >= len(class_methods):' bootstrap/b4/seed_loweri
     || fail "seed lowering missing f4-fix while-loop class emission"
 grep -Fq 'if class_i >= len(lines) or lines[class_i]["indent"] <= indent:' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing f4-fix class EOF guard"
+
+# Frontend f5 structure: import/export parse + lowering, nested-fn
+# closure emission with capture collection.
+grep -Fq 'starts_with(text, "import \"")' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing import statement"
+grep -Fq 'starts_with(text, "export fn ")' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing export fn statement"
+grep -Fq 'starts_with(text, "export let ")' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing export let statement"
+grep -Fq '"op": "import_module"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing import_module lowering"
+grep -Fq '"op": "export_value"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing export_value lowering"
+grep -Fq '"binding": stmt["name"]' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing closure binding emission"
+grep -Fq 'export fn seed_lowering_closure_captures(' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing closure capture collection"
 
 echo "PASS: Zap VM opcode dispatch structure present"
 
@@ -626,6 +672,38 @@ check_runner("f4_constructor_self_binding", runner_run_source(f4_self_binding_so
 check_runner("f4_empty_class_eof", runner_run_source("class Empty:"))
 let f4_method_eof_source = "class Empty:\n    fn ping(self):"
 check_runner("f4_method_header_eof", runner_run_source(f4_method_eof_source))
+let f5_import_source = "import \"no_such_module.zp\"\nsay 1"
+check("f5_import_no_file_load", seed_compile_program(f5_import_source))
+let f5_import_semicolon_source = "import \"alpha.zp\";\nsay 2"
+check("f5_import_semicolon", seed_compile_program(f5_import_semicolon_source))
+let f5_import_binds_source = "import \"lib.zp\"\nsay greet"
+check("f5_import_binds_no_names", seed_compile_program(f5_import_binds_source))
+let f5_export_let_source = "export let answer = 40 + 2\nsay answer"
+check("f5_export_let", seed_compile_program(f5_export_let_source))
+let f5_export_fn_source = "export fn triple(x):\n    return x * 3\nsay triple(14)"
+check("f5_export_fn", seed_compile_program(f5_export_fn_source))
+let f5_import_export_source = "import \"alpha.zp\"\nexport let answer = 42\nsay answer"
+check("f5_import_then_export_let", seed_compile_program(f5_import_export_source))
+let f5_nested_import_source = "fn seven():\n    import \"no_such_module.zp\"\n    return 7\nsay seven()"
+check_runner("f5_nested_import_no_load", runner_run_source(f5_nested_import_source))
+let f5_counter_source = "fn make_counter():\n    let count = 0\n    fn next():\n        count = count + 1\n        return count\n    return next\nlet counter = make_counter()\nsay counter()\nsay counter()"
+check_runner("f5_closure_counter", runner_run_source(f5_counter_source))
+let f5_two_counters_source = "fn make_counter():\n    let count = 0\n    fn next():\n        count = count + 1\n        return count\n    return next\nlet first = make_counter()\nlet second = make_counter()\nsay first()\nsay first()\nsay second()"
+check_runner("f5_closure_two_counters", runner_run_source(f5_two_counters_source))
+let f5_adder_source = "fn make_adder(n):\n    fn add(x):\n        return x + n\n    return add\nlet add_five = make_adder(5)\nsay add_five(37)"
+check_runner("f5_closure_capture_param", runner_run_source(f5_adder_source))
+let f5_direct_call_source = "fn outer():\n    let base = 40\n    fn plus_two():\n        return base + 2\n    return plus_two()\nsay outer()"
+check_runner("f5_closure_direct_call", runner_run_source(f5_direct_call_source))
+let f5_snapshot_source = "fn make_reader():\n    let value = 1\n    fn read():\n        return value\n    value = 2\n    return read\nlet read = make_reader()\nsay read()"
+check_runner("f5_closure_capture_snapshot", runner_run_source(f5_snapshot_source))
+let f5_no_return_source = "fn outer():\n    fn noop():\n        let x = 1\n    noop()\n    return 7\nsay outer()"
+check_runner("f5_closure_no_return", runner_run_source(f5_no_return_source))
+let f5_transitive_source = "fn outer():\n    let base = 40\n    fn middle():\n        fn inner():\n            return base + 2\n        return inner\n    let f = middle()\n    return f()\nsay outer()"
+check_runner("f5_closure_transitive_capture", runner_run_source(f5_transitive_source))
+let f5_break_source = "fn outer():\n    let total = 0\n    for x in [1, 2, 3]:\n        fn add_x():\n            break\n            return x\n        total = total + add_x()\n    return total\nsay outer()"
+check_runner("f5_closure_break_not_outer_loop", runner_run_source(f5_break_source))
+let f5_recursion_source = "fn make_fact():\n    fn inner(n):\n        if n <= 1:\n            return 1\n        return n * inner(n - 1)\n    return inner\nlet fact = make_fact()\nsay fact(3)"
+check_runner("f5_closure_recursion_unsupported", runner_run_source(f5_recursion_source))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -792,6 +870,22 @@ f4_mutating_method_value_semantics:[1,2]:ok:0
 f4_constructor_self_binding:[3]:ok:0
 f4_empty_class_eof:[]:ok:0
 f4_method_header_eof:[]:ok:0
+f5_import_no_file_load:[1]:ok
+f5_import_semicolon:[2]:ok
+f5_import_binds_no_names:[]:error:unknown_local:greet
+f5_export_let:[42]:ok
+f5_export_fn:[42]:ok
+f5_import_then_export_let:[42]:ok
+f5_nested_import_no_load:[7]:ok:0
+f5_closure_counter:[1,2]:ok:0
+f5_closure_two_counters:[1,2,1]:ok:0
+f5_closure_capture_param:[42]:ok:0
+f5_closure_direct_call:[42]:ok:0
+f5_closure_capture_snapshot:[1]:ok:0
+f5_closure_no_return:[7]:ok:0
+f5_closure_transitive_capture:[42]:ok:0
+f5_closure_break_not_outer_loop:[6]:ok:0
+f5_closure_recursion_unsupported:[]:error:unknown_call:inner:1
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
@@ -801,5 +895,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures + f4 diagnostic stage probes"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures + f4 diagnostic stage probes + frontend f5 import/export/closure on 16 fixtures"
 echo "Zap VM opcode coverage verification passed"
