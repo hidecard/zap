@@ -1739,10 +1739,74 @@
 #   / unknown_call). Existing programs lower byte-identically: the
 #   new branches trigger only on the new node/statement kinds, and
 #   "." previously never reached the parser.
-# - NOT covered (no dedicated lowering): classes, import. The
-#   Python reference has no branches for them either: they fall
-#   through to expression statements. This slice reproduces that
-#   fall-through exactly rather than inventing new semantics.
+# - Frontend f4: class def + methods + constructor call. Guest
+#   syntax follows the Rust reference (native evaluator): a
+#   top-level `class Name:` or `class Name extends Parent:` block
+#   whose members are `fn name(params):` methods (a `def` alias
+#   and public/private/protected prefixes are accepted and the
+#   visibility is not enforced -- the VM has no visibility) and
+#   `let field = expr` field declarations. `self` is inserted as
+#   the first parameter when the method does not declare it,
+#   exactly like the Rust reference, and the constructor method
+#   `init` is renamed to the VM's `__init__` (`__init__` written
+#   directly is kept). Lowering emits, at the class's position in
+#   the definition order seed_compile_program already uses for
+#   functions, one class_def {base, end, name, parents} (end past
+#   the whole class block; the VM collects class_def/function_def
+#   from the whole program and execution jumps over them) plus
+#   one function_def {end, entry, name, owner: class name,
+#   params} per method. Field declarations become a field_store
+#   prologue on `self` at the head of __init__ (synthesised as
+#   __init__(self) when the class declares fields but no init),
+#   mirroring the Rust field-initialisation order (defaults
+#   before the init body; the expressions evaluate in __init__
+#   scope). Every method body gets an epilogue the plain `fn`
+#   path deliberately does not have: __init__ ends with
+#   load self + return_value, other methods with return_none.
+#   The __init__ epilogue is load-bearing: the VM constructor
+#   dispatch (call to the class name, re-dispatched as
+#   __init__ with the fresh empty instance prepended and
+#   constructor:true) returns the ORIGINAL empty instance when
+#   __init__ returns none, so self.field stores would be lost
+#   without returning the updated self; and with no epilogue at
+#   all a method would fall through into the next definition.
+#   Construction is a plain call: `Name(args)` lowers through
+#   the existing call path and the VM resolves the class and
+#   its __init__ (arity argc + 1 including self; no __init__
+#   means Name() pushes an empty instance and Name(args) fails
+#   arity_error:Name; a wrong-arity init fails
+#   arity_error:__init__; an unknown name fails
+#   unknown_call:Name). The Rust surface form
+#   `new("Name", args)` is rewritten in seed_compile_expr to
+#   the same call when the first argument is a string literal;
+#   the Rust explicit-fields map form new("Name", {"f": v})
+#   is NOT supported (the map would be passed as a constructor
+#   argument), and a user function named `new` is shadowed for
+#   string-first-argument calls. `super.method(args)` lowers
+#   to the VM super_call {argc, method} (super.init maps to
+#   __init__), so `super` is reserved in method-call position.
+#   VM value semantics bound what methods can do: field_store
+#   inside a method updates only the callee's `self` binding,
+#   so a mutating method must `return self` and the caller must
+#   reassign (p = p.bump()); an unassigned p.bump() leaves p
+#   unchanged. The VM also appends the returned instance as
+#   `self` in the caller's locals after any __init__ return
+#   (vm_return_value), so `self` stays bound after construction
+#   and super.init(...) field stores are visible to the rest of
+#   the subclass init; the gate pins both behaviours. Classes
+#   are top-level only: a class statement nested in a block is
+#   consumed by the parser and dropped by lowering, like a
+#   nested fn. A top-level fn with the class's name wins a
+#   Name(args) call when its arity matches (the VM looks up
+#   functions before classes). Existing programs lower
+#   byte-identically: the new branches trigger only on `class `
+#   statements, `new("...")` calls (previously an unknown_call
+#   at run time), and `super.` method calls.
+# - NOT covered (no dedicated lowering): import. The
+#   Python reference has no branch for it either: it falls
+#   through to an expression statement. This slice reproduces
+#   that fall-through exactly rather than inventing new
+#   semantics.
 # - Unknown statement kinds lower to [] and unknown expression kinds
 #   compile to [], exactly like the reference `_lower` / `_compile_expr`
 #   fall-throughs; the gate pins both as rejection fixtures.
@@ -1879,6 +1943,49 @@ export fn seed_lowering_field_path(node):
         return append(parent_path, node["name"])
     return []
 
+export fn seed_lowering_strip_visibility(text):
+    if starts_with(text, "public "):
+        return seed_lowering_strip(substring(text, 7, len(text)))
+    if starts_with(text, "private "):
+        return seed_lowering_strip(substring(text, 8, len(text)))
+    if starts_with(text, "protected "):
+        return seed_lowering_strip(substring(text, 10, len(text)))
+    return text
+
+export fn seed_parse_fn_header(text, prefix_len):
+    let header = text
+    if ends_with(text, ":"):
+        header = substring(text, 0, len(text) - 1)
+    let fn_rest = seed_lowering_strip(substring(header, prefix_len, len(header)))
+    let fn_open = seed_lowering_index_of(fn_rest, "(", 0)
+    let fn_name = seed_lowering_strip(substring(fn_rest, 0, fn_open))
+    let fn_close = seed_lowering_rindex_of(fn_rest, ")")
+    let fn_params = seed_lowering_split_params(substring(fn_rest, fn_open + 1, fn_close))
+    return {"name": fn_name, "params": fn_params}
+
+export fn seed_lowering_class_header(text):
+    let header = text
+    if ends_with(text, ":"):
+        header = substring(text, 0, len(text) - 1)
+    let rest = seed_lowering_strip(substring(header, 6, len(header)))
+    let extends_pos = seed_lowering_index_of(rest, " extends ", 0)
+    if extends_pos >= 0:
+        let class_name = seed_lowering_strip(substring(rest, 0, extends_pos))
+        let class_base = seed_lowering_strip(substring(rest, extends_pos + 9, len(rest)))
+        return {"base": class_base, "name": class_name}
+    let space_pos = seed_lowering_index_of(rest, " ", 0)
+    if space_pos >= 0:
+        rest = substring(rest, 0, space_pos)
+    return {"base": none, "name": rest}
+
+export fn seed_lowering_method_params(params):
+    if len(params) > 0 and params[0] == "self":
+        return params
+    let result = ["self"]
+    for param in params:
+        result = append(result, param)
+    return result
+
 export fn seed_lowering_concat(left, right):
     let result = []
     for left_item in left:
@@ -1967,6 +2074,14 @@ export fn seed_compile_expr(node, base):
     if kind == "var":
         return [{"op": "load", "name": node["name"]}]
     if kind == "call":
+        if node["name"] == "new" and len(node["args"]) >= 1 and node["args"][0]["kind"] == "str":
+            let new_instrs = []
+            let new_arg_index = 1
+            while new_arg_index < len(node["args"]):
+                new_instrs = seed_lowering_concat(new_instrs, seed_compile_expr(node["args"][new_arg_index], base + len(new_instrs)))
+                new_arg_index = new_arg_index + 1
+            new_instrs = append(new_instrs, {"argc": len(node["args"]) - 1, "name": node["args"][0]["value"], "op": "call"})
+            return new_instrs
         let call_instrs = []
         for arg in node["args"]:
             call_instrs = seed_lowering_concat(call_instrs, seed_compile_expr(arg, base + len(call_instrs)))
@@ -2064,6 +2179,15 @@ export fn seed_compile_expr(node, base):
         field_instrs = append(field_instrs, {"field": node["name"], "op": "field_load_value"})
         return field_instrs
     if kind == "method_call":
+        if node["object"]["kind"] == "var" and node["object"]["name"] == "super":
+            let super_method = node["name"]
+            if super_method == "init":
+                super_method = "__init__"
+            let super_instrs = []
+            for super_arg in node["args"]:
+                super_instrs = seed_lowering_concat(super_instrs, seed_compile_expr(super_arg, base + len(super_instrs)))
+            super_instrs = append(super_instrs, {"argc": len(node["args"]), "method": super_method, "op": "super_call"})
+            return super_instrs
         if node["object"]["kind"] == "var":
             let method_instrs = []
             for method_arg in node["args"]:
@@ -2241,18 +2365,54 @@ export fn seed_parse_block(lines, idx, indent):
 export fn seed_parse_stmt(lines, idx, indent):
     let line = lines[idx]
     let text = line["text"]
+    if starts_with(text, "class "):
+        let class_header = seed_lowering_class_header(text)
+        let class_methods = []
+        let class_fields = []
+        let class_i = idx + 1
+        let class_body_indent = lines[class_i]["indent"]
+        while true:
+            if class_i >= len(lines):
+                break
+            let class_line = lines[class_i]
+            if class_line["indent"] < class_body_indent:
+                break
+            if class_line["indent"] > class_body_indent:
+                class_i = class_i + 1
+            else:
+                let member_text = seed_lowering_strip_visibility(class_line["text"])
+                if starts_with(member_text, "fn ") or starts_with(member_text, "def "):
+                    let member_prefix = 3
+                    if starts_with(member_text, "def "):
+                        member_prefix = 4
+                    let member_header = seed_parse_fn_header(member_text, member_prefix)
+                    let member_name = member_header["name"]
+                    if member_name == "init":
+                        member_name = "__init__"
+                    let member_body_indent = lines[class_i + 1]["indent"]
+                    let member_body = seed_parse_block(lines, class_i + 1, member_body_indent)
+                    class_methods = append(class_methods, {"body": member_body["stmts"], "kind": "method", "name": member_name, "params": seed_lowering_method_params(member_header["params"])})
+                    class_i = member_body["idx"]
+                else:
+                    if starts_with(member_text, "let "):
+                        let field_rhs = substring(member_text, 4, len(member_text))
+                        let field_eq = seed_lowering_index_of(field_rhs, "=", 0)
+                        let field_name = seed_lowering_strip(field_rhs)
+                        let field_expr = {"kind": "none"}
+                        if field_eq >= 0:
+                            field_name = seed_lowering_strip(substring(field_rhs, 0, field_eq))
+                            field_expr = seed_parse_expr(seed_lowering_strip(substring(field_rhs, field_eq + 1, len(field_rhs))))
+                        let field_colon = seed_lowering_index_of(field_name, ":", 0)
+                        if field_colon >= 0:
+                            field_name = seed_lowering_strip(substring(field_name, 0, field_colon))
+                        class_fields = append(class_fields, {"expr": field_expr, "name": field_name})
+                    class_i = class_i + 1
+        return {"idx": class_i, "stmt": {"base": class_header["base"], "fields": class_fields, "kind": "class", "methods": class_methods, "name": class_header["name"]}}
     if starts_with(text, "fn "):
-        let header = text
-        if ends_with(text, ":"):
-            header = substring(text, 0, len(text) - 1)
-        let fn_rest = seed_lowering_strip(substring(header, 3, len(header)))
-        let fn_open = seed_lowering_index_of(fn_rest, "(", 0)
-        let fn_name = seed_lowering_strip(substring(fn_rest, 0, fn_open))
-        let fn_close = seed_lowering_rindex_of(fn_rest, ")")
-        let fn_params = seed_lowering_split_params(substring(fn_rest, fn_open + 1, fn_close))
+        let fn_header = seed_parse_fn_header(text, 3)
         let fn_body_indent = lines[idx + 1]["indent"]
         let fn_body_parsed = seed_parse_block(lines, idx + 1, fn_body_indent)
-        return {"idx": fn_body_parsed["idx"], "stmt": {"body": fn_body_parsed["stmts"], "kind": "function", "name": fn_name, "params": fn_params}}
+        return {"idx": fn_body_parsed["idx"], "stmt": {"body": fn_body_parsed["stmts"], "kind": "function", "name": fn_header["name"], "params": fn_header["params"]}}
     if starts_with(text, "if "):
         let if_cond_text = seed_lowering_strip(seed_lowering_rstrip_colons(substring(text, 3, len(text))))
         let if_cond = seed_parse_expr(if_cond_text)
@@ -2359,17 +2519,48 @@ export fn seed_compile_program(source):
             let top_parsed = seed_parse_stmt(lines, i, 0)
             if top_parsed["stmt"] != none:
                 let top_stmt = top_parsed["stmt"]
-                if top_stmt["kind"] == "function":
+                if top_stmt["kind"] == "function" or top_stmt["kind"] == "class":
                     functions = append(functions, top_stmt)
                 else:
                     main = append(main, top_stmt)
             i = top_parsed["idx"]
     let program = []
     for fn in functions:
-        let fdef_index = len(program)
-        let fn_body = seed_lower_stmts(fn["body"], fdef_index + 1)
-        program = append(program, {"end": fdef_index + 1 + len(fn_body), "entry": fdef_index + 1, "name": fn["name"], "op": "function_def", "params": fn["params"]})
-        program = seed_lowering_concat(program, fn_body)
+        if fn["kind"] == "class":
+            let class_index = len(program)
+            let field_stmts = []
+            for field in fn["fields"]:
+                field_stmts = append(field_stmts, {"expr": field["expr"], "kind": "field_store", "path": ["self", field["name"]]})
+            let has_init = false
+            for method in fn["methods"]:
+                if method["name"] == "__init__":
+                    has_init = true
+            let class_methods = fn["methods"]
+            if len(field_stmts) > 0 and not has_init:
+                class_methods = seed_lowering_concat([{"body": field_stmts, "kind": "method", "name": "__init__", "params": ["self"]}], class_methods)
+            let class_block = []
+            for method in class_methods:
+                let method_stmts = method["body"]
+                if method["name"] == "__init__" and has_init:
+                    method_stmts = seed_lowering_concat(field_stmts, method_stmts)
+                let mdef_index = class_index + 1 + len(class_block)
+                let method_body = seed_lower_stmts(method_stmts, mdef_index + 1)
+                if method["name"] == "__init__":
+                    method_body = seed_lowering_concat(method_body, [{"name": "self", "op": "load"}, {"op": "return_value"}])
+                else:
+                    method_body = append(method_body, {"op": "return_none"})
+                class_block = append(class_block, {"end": mdef_index + 1 + len(method_body), "entry": mdef_index + 1, "name": method["name"], "op": "function_def", "owner": fn["name"], "params": method["params"]})
+                class_block = seed_lowering_concat(class_block, method_body)
+            let class_parents = []
+            if fn["base"] != none:
+                class_parents = [fn["base"]]
+            program = append(program, {"base": fn["base"], "end": class_index + 1 + len(class_block), "name": fn["name"], "op": "class_def", "parents": class_parents})
+            program = seed_lowering_concat(program, class_block)
+        else:
+            let fdef_index = len(program)
+            let fn_body = seed_lower_stmts(fn["body"], fdef_index + 1)
+            program = append(program, {"end": fdef_index + 1 + len(fn_body), "entry": fdef_index + 1, "name": fn["name"], "op": "function_def", "params": fn["params"]})
+            program = seed_lowering_concat(program, fn_body)
     for main_stmt in main:
         program = seed_lowering_concat(program, seed_lower_stmt(main_stmt, len(program)))
     program = append(program, {"op": "halt"})

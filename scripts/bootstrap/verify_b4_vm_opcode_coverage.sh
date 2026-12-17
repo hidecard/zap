@@ -124,6 +124,25 @@
 # method on a map receiver, which has no class_name, and for a
 # call-expression receiver). A "." after a number literal stays
 # trailing input ("1.5" reads as 1), exactly as before f3.
+# Frontend f4 adds class def + methods + constructor call to the
+# seed frontend (class/extends statement, fn/def methods with
+# self auto-inserted and init renamed to __init__, let field
+# declarations as an __init__ field_store prologue, class_def +
+# owner function_def emission in definition order, method
+# epilogues -- load self + return_value for __init__ so field
+# stores survive the VM constructor dispatch, return_none for
+# other methods -- new("Name", args) rewritten to the plain
+# class-name call the VM constructor dispatch handles, and
+# super.method(args) lowered to super_call). Runner fixtures
+# below pin construction + field read, field write on a
+# constructed instance, a method reading self, auto-inserted
+# self, two independent instances, the new() form, field
+# defaults with a synthesised __init__, zero-arg construction
+# with no init, init arity and unknown-class errors,
+# inheritance with super.init, mutating-method value semantics
+# (unassigned bump() leaves the instance unchanged, reassigned
+# bump() persists), and the VM quirk that __init__ return
+# leaves `self` bound in the caller.
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -304,6 +323,22 @@ grep -Fq '"op": "field_store_path"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing field_store_path lowering"
 grep -Fq '"op": "method_call"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing method_call lowering"
+
+# Frontend f4 structure: class statement parse, class_def +
+# owner function_def emission, init rename, new() rewrite,
+# super_call lowering.
+grep -Fq 'starts_with(text, "class ")' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing class statement"
+grep -Fq '"op": "class_def"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing class_def emission"
+grep -Fq '"owner": fn["name"]' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing method owner emission"
+grep -Fq 'member_name = "__init__"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing init rename"
+grep -Fq 'node["name"] == "new"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing new() constructor rewrite"
+grep -Fq '"op": "super_call"' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing super_call lowering"
 
 echo "PASS: Zap VM opcode dispatch structure present"
 
@@ -498,6 +533,33 @@ check_runner("f3_field_read_map_receiver", runner_run_source(f3_field_read_map_s
 let f3_field_store_map_source = "let p = {\"x\": 1}\np.x = 5\nsay 1"
 check_runner("f3_field_store_map_receiver", runner_run_source(f3_field_store_map_source))
 check_runner("f3_number_dot_unchanged", runner_run_source("say 1.5"))
+let f4_point_source = "class Point:\n    fn init(self, x, y):\n        self.x = x\n        self.y = y\n    fn sum(self):\n        return self.x + self.y\n"
+let f4_construct_source = f4_point_source + "let p = Point(3, 4)\nsay p.x\nsay p.y"
+check_runner("f4_construct_field_read", runner_run_source(f4_construct_source))
+let f4_field_write_source = f4_point_source + "let p = Point(3, 4)\np.x = 9\nsay p.x + p.y"
+check_runner("f4_field_write", runner_run_source(f4_field_write_source))
+let f4_method_self_source = f4_point_source + "let p = Point(3, 4)\nsay p.sum()"
+check_runner("f4_method_self", runner_run_source(f4_method_self_source))
+let f4_auto_self_source = "class Point:\n    fn init(self, x, y):\n        self.x = x\n        self.y = y\n    fn add_x(n):\n        return self.x + n\nlet p = Point(3, 4)\nsay p.add_x(10)"
+check_runner("f4_method_auto_self", runner_run_source(f4_auto_self_source))
+let f4_two_instances_source = f4_point_source + "let p = Point(1, 2)\nlet q = Point(10, 20)\np.x = 99\nsay p.x\nsay q.x\nsay q.sum()"
+check_runner("f4_two_instances", runner_run_source(f4_two_instances_source))
+let f4_new_source = f4_point_source + "let p = new(\"Point\", 5, 6)\nsay p.sum()"
+check_runner("f4_new_constructor", runner_run_source(f4_new_source))
+let f4_field_defaults_source = "class Box:\n    let value = 7\n    fn get(self):\n        return self.value\nlet b = new(\"Box\")\nsay b.value\nsay b.get()"
+check_runner("f4_field_defaults", runner_run_source(f4_field_defaults_source))
+let f4_no_init_source = "class Empty:\n    fn ping(self):\n        return 42\nlet e = Empty()\nsay e.ping()"
+check_runner("f4_no_init_zero_arg", runner_run_source(f4_no_init_source))
+let f4_arity_source = f4_point_source + "let p = Point(1)\nsay p.x"
+check_runner("f4_init_arity_error", runner_run_source(f4_arity_source))
+let f4_unknown_class_source = "say Nope(1)"
+check_runner("f4_unknown_class", runner_run_source(f4_unknown_class_source))
+let f4_inheritance_source = f4_point_source + "class Point3 extends Point:\n    fn init(self, x, y, z):\n        super.init(x, y)\n        self.z = z\n    fn total(self):\n        return self.sum() + self.z\nlet p = Point3(1, 2, 3)\nsay p.total()\nsay p.x"
+check_runner("f4_inheritance_super_init", runner_run_source(f4_inheritance_source))
+let f4_mutating_source = "class Counter:\n    fn init(self, n):\n        self.n = n\n    fn bump(self):\n        self.n = self.n + 1\n        return self\nlet c = Counter(1)\nc.bump()\nsay c.n\nc = c.bump()\nsay c.n"
+check_runner("f4_mutating_method_value_semantics", runner_run_source(f4_mutating_source))
+let f4_self_binding_source = f4_point_source + "let p = Point(3, 4)\nsay self.x"
+check_runner("f4_constructor_self_binding", runner_run_source(f4_self_binding_source))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -636,6 +698,19 @@ f3_method_then_field_unknown_receiver:[]:error:unknown_local:p:1
 f3_field_read_map_receiver:[]:error:not_object:1
 f3_field_store_map_receiver:[]:error:not_object:1
 f3_number_dot_unchanged:[1]:ok:0
+f4_construct_field_read:[3,4]:ok:0
+f4_field_write:[13]:ok:0
+f4_method_self:[7]:ok:0
+f4_method_auto_self:[13]:ok:0
+f4_two_instances:[99,10,30]:ok:0
+f4_new_constructor:[11]:ok:0
+f4_field_defaults:[7,7]:ok:0
+f4_no_init_zero_arg:[42]:ok:0
+f4_init_arity_error:[]:error:arity_error:__init__:1
+f4_unknown_class:[]:error:unknown_call:Nope:1
+f4_inheritance_super_init:[6,1]:ok:0
+f4_mutating_method_value_semantics:[1,2]:ok:0
+f4_constructor_self_binding:[3]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
@@ -645,5 +720,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 13 fixtures"
 echo "Zap VM opcode coverage verification passed"
