@@ -1892,7 +1892,15 @@
 #   the new branches trigger only on `import "` / `export fn `
 #   / `export let ` statements (previously expression
 #   fall-through with the body dropped) and on nested fn
-#   statements (previously dropped).
+#   statements (previously dropped). The `exported` key is
+#   present only on export statements (value true); plain
+#   let/fn parse shapes carry no such key, exactly as before
+#   f5, because the lowering gate pins seed_parse_block JSON
+#   byte-for-byte against the Python reference -- an
+#   `exported: false` on plain statements changed that JSON
+#   (CI 50027568159, differ byte 54 line 2). Readers must go
+#   through seed_lowering_stmt_exported, since a missing-key
+#   read is a hard host KeyError, not none.
 # - Unknown statement kinds lower to [] and unknown expression kinds
 #   compile to [], exactly like the reference `_lower` / `_compile_expr`
 #   fall-throughs; the gate pins both as rejection fixtures.
@@ -2077,6 +2085,11 @@ export fn seed_lowering_name_seen(names, name):
         if existing == name:
             return true
     return false
+
+export fn seed_lowering_stmt_exported(stmt):
+    if not seed_lowering_name_seen(keys(stmt), "exported"):
+        return false
+    return stmt["exported"]
 
 export fn seed_lowering_add_name(names, name):
     if seed_lowering_name_seen(names, name):
@@ -2445,7 +2458,7 @@ export fn seed_lower_stmt_ctx(stmt, base, ctx):
     if kind == "let" or kind == "assign":
         let store_instrs = seed_compile_expr(stmt["expr"], base)
         store_instrs = append(store_instrs, {"name": stmt["name"], "op": "store"})
-        if kind == "let" and stmt["exported"]:
+        if kind == "let" and seed_lowering_stmt_exported(stmt):
             store_instrs = append(store_instrs, {"op": "const", "value": stmt["name"]})
             store_instrs = append(store_instrs, {"name": stmt["name"], "op": "load"})
             store_instrs = append(store_instrs, {"op": "export_value"})
@@ -2650,7 +2663,7 @@ export fn seed_parse_stmt(lines, idx, indent):
         let fn_header = seed_parse_fn_header(text, 3)
         let fn_body_indent = lines[idx + 1]["indent"]
         let fn_body_parsed = seed_parse_block(lines, idx + 1, fn_body_indent)
-        return {"idx": fn_body_parsed["idx"], "stmt": {"body": fn_body_parsed["stmts"], "exported": false, "kind": "function", "name": fn_header["name"], "params": fn_header["params"]}}
+        return {"idx": fn_body_parsed["idx"], "stmt": {"body": fn_body_parsed["stmts"], "kind": "function", "name": fn_header["name"], "params": fn_header["params"]}}
     if starts_with(text, "if "):
         let if_cond_text = seed_lowering_strip(seed_lowering_rstrip_colons(substring(text, 3, len(text))))
         let if_cond = seed_parse_expr(if_cond_text)
@@ -2717,7 +2730,7 @@ export fn seed_parse_stmt(lines, idx, indent):
         let let_eq = seed_lowering_index_of(let_rhs, "=", 0)
         let let_name = seed_lowering_strip(substring(let_rhs, 0, let_eq))
         let let_expr = seed_parse_expr(seed_lowering_strip(substring(let_rhs, let_eq + 1, len(let_rhs))))
-        return {"idx": idx + 1, "stmt": {"exported": false, "expr": let_expr, "kind": "let", "name": let_name}}
+        return {"idx": idx + 1, "stmt": {"expr": let_expr, "kind": "let", "name": let_name}}
     if starts_with(text, "say "):
         let say_expr = seed_parse_expr(seed_lowering_strip(substring(text, 4, len(text))))
         return {"idx": idx + 1, "stmt": {"expr": say_expr, "kind": "say"}}
@@ -2766,7 +2779,7 @@ export fn seed_compile_program(source):
                 if top_stmt["kind"] == "function" or top_stmt["kind"] == "class":
                     functions = append(functions, top_stmt)
                     if top_stmt["kind"] == "function":
-                        if top_stmt["exported"]:
+                        if seed_lowering_stmt_exported(top_stmt):
                             main = append(main, {"kind": "export_name", "name": top_stmt["name"]})
                 else:
                     main = append(main, top_stmt)
