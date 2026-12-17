@@ -1813,11 +1813,86 @@
 #   (EOF, or a following line at no greater indent) parses as an
 #   empty class / empty method body instead of indexing past
 #   the line list; the gate pins both EOF shapes.
-# - NOT covered (no dedicated lowering): import. The
-#   Python reference has no branch for it either: it falls
-#   through to an expression statement. This slice reproduces
-#   that fall-through exactly rather than inventing new
-#   semantics.
+# - Frontend f5: import / export statements + nested-fn closures.
+#   Guest syntax follows the Rust reference and the runner r2
+#   inlining semantics: `import "path"` (optional trailing `;`,
+#   which the Rust loader also strips) and top-level
+#   `export fn name(params):` / `export let name = expr`.
+#   File loading stays with the runner: runner_resolve_imports
+#   inlines top-level imports (shared global scope, each path
+#   once) and strips top-level `export ` prefixes before
+#   compilation, so those lines never reach this lowering on
+#   the runner path and f5 changes nothing there. What f5 adds
+#   is the lowering for programs compiled without that
+#   preprocessing (seed_compile_program directly, and nested
+#   imports, which the runner does not inline and the Rust
+#   reference loads relative to the defining module):
+#   `import "path"` -> const path + import_module + pop. The
+#   VM import_module only registers/activates the named module
+#   and pushes its (empty) module map; it loads no file and
+#   binds no names, so a direct-compiled import is a registry
+#   touch, NOT module loading -- names the module would have
+#   provided stay unbound (unknown_local / unknown_call), and
+#   a missing file is not an error here (the runner's
+#   import_not_found remains the fail-closed path). There is
+#   no guest syntax for import_symbol in the Rust reference or
+#   the runner, so none is invented; the VM/C asymmetry (an
+#   exported value is not visible via import_symbol) stays
+#   pinned by the direct VM fixtures. `export let` lowers as
+#   the let plus const name + load name + export_value (the VM
+#   pops value then name and writes the active module's export
+#   map, creating __main__ when no import ran first);
+#   `export fn` is hoisted like a plain fn and additionally
+#   emits that export_value sequence at its position in the
+#   main statement order, loading the function name (the VM
+#   load of a function name yields its closure value). The C
+#   backend manifest already lists import_module /
+#   import_symbol / export_value, so f5 programs stay
+#   C-validatable; its export_value emission pops only the
+#   value, leaving the name const on the C stack (harmless:
+#   later ops work on the stack top), a declared asymmetry.
+#   `export class` has no Rust-reference evidence and keeps
+#   the old fall-through. Nested `fn name(params):` inside a
+#   function body (the Rust closure form; no lambda-expression
+#   syntax exists in the local reference) lowers inline to
+#   function_def {binding: name, captures, end, entry,
+#   name: name + "__zap_closure_" + base, params} + body +
+#   return_none: the VM captures the named locals at the
+#   definition point, stores the closure value under the
+#   binding, and jumps past the body; a call through any
+#   variable holding that closure binds the captures in the
+#   callee and syncs them back into the caller's closure
+#   value on return, so a returned counter keeps its state.
+#   The mangled definition name keeps same-named nested fns
+#   (and a top-level fn of the same name) from colliding in
+#   the VM's first-match function lookup; the price is that
+#   recursion through the nested fn's own name does not
+#   resolve (unknown_call:<name>) unless the caller variable
+#   has that name. Captures are the body's free names --
+#   variable references and assignment / set_index /
+#   field-store roots, minus params and names let/for/nested-
+#   fn bound anywhere in the body (a whole-body approximation:
+#   a shadowed name may be missed) -- collected through
+#   nested bodies so transitive captures work. Call names are
+#   deliberately not captured: a plain fn resolves by name in
+#   both the VM and the C backend, while capturing it would
+#   make the C backend zap_load a name that is not a local;
+#   calling an outer closure variable from a nested fn is
+#   therefore unsupported (pass it as a parameter instead).
+#   Capture is a snapshot at the definition point, where the
+#   Rust reference reads live: reassigning the outer variable
+#   after the nested def is not seen by the closure (pinned
+#   by fixture). The loop/try context resets inside a nested
+#   fn, so break/continue there cannot break an outer loop.
+#   C-backend bounds: its capture array holds 16 values, and
+#   a closure called through a variable other than its
+#   binding name is rejected fail-closed
+#   (unknown_function:<var>), so returned closures are
+#   VM-only there. Existing programs lower byte-identically:
+#   the new branches trigger only on `import "` / `export fn `
+#   / `export let ` statements (previously expression
+#   fall-through with the body dropped) and on nested fn
+#   statements (previously dropped).
 # - Unknown statement kinds lower to [] and unknown expression kinds
 #   compile to [], exactly like the reference `_lower` / `_compile_expr`
 #   fall-throughs; the gate pins both as rejection fixtures.
@@ -1996,6 +2071,128 @@ export fn seed_lowering_method_params(params):
     for param in params:
         result = append(result, param)
     return result
+
+export fn seed_lowering_name_seen(names, name):
+    for existing in names:
+        if existing == name:
+            return true
+    return false
+
+export fn seed_lowering_add_name(names, name):
+    if seed_lowering_name_seen(names, name):
+        return names
+    return append(names, name)
+
+export fn seed_lowering_expr_names(node, names):
+    let kind = node["kind"]
+    if kind == "var":
+        return seed_lowering_add_name(names, node["name"])
+    if kind == "binop":
+        names = seed_lowering_expr_names(node["left"], names)
+        return seed_lowering_expr_names(node["right"], names)
+    if kind == "unary" or kind == "not":
+        return seed_lowering_expr_names(node["operand"], names)
+    if kind == "method_call":
+        names = seed_lowering_expr_names(node["object"], names)
+        for method_arg in node["args"]:
+            names = seed_lowering_expr_names(method_arg, names)
+        return names
+    if kind == "call":
+        for call_arg in node["args"]:
+            names = seed_lowering_expr_names(call_arg, names)
+        return names
+    if kind == "field":
+        return seed_lowering_expr_names(node["object"], names)
+    if kind == "list":
+        for element in node["elements"]:
+            names = seed_lowering_expr_names(element, names)
+        return names
+    if kind == "map":
+        for entry in node["entries"]:
+            names = seed_lowering_expr_names(entry[0], names)
+            names = seed_lowering_expr_names(entry[1], names)
+        return names
+    if kind == "index" or kind == "index_expr":
+        names = seed_lowering_expr_names(node["base"], names)
+        return seed_lowering_expr_names(node["index"], names)
+    if kind == "len":
+        return seed_lowering_expr_names(node["arg"], names)
+    if kind == "map_get" or kind == "map_set" or kind == "append" or kind == "keys" or kind == "values" or kind == "has_key" or kind == "contains":
+        for builtin_arg in node["args"]:
+            names = seed_lowering_expr_names(builtin_arg, names)
+        return names
+    return names
+
+export fn seed_lowering_stmt_bound_names(stmts, names):
+    for stmt in stmts:
+        let kind = stmt["kind"]
+        if kind == "let":
+            names = seed_lowering_add_name(names, stmt["name"])
+        if kind == "for":
+            names = seed_lowering_add_name(names, stmt["var"])
+            names = seed_lowering_stmt_bound_names(stmt["body"], names)
+        if kind == "function":
+            names = seed_lowering_add_name(names, stmt["name"])
+            for param in stmt["params"]:
+                names = seed_lowering_add_name(names, param)
+            names = seed_lowering_stmt_bound_names(stmt["body"], names)
+        if kind == "if":
+            names = seed_lowering_stmt_bound_names(stmt["then"], names)
+            if stmt["else"] != none:
+                names = seed_lowering_stmt_bound_names(stmt["else"], names)
+        if kind == "while":
+            names = seed_lowering_stmt_bound_names(stmt["body"], names)
+        if kind == "try":
+            names = seed_lowering_stmt_bound_names(stmt["body"], names)
+            names = seed_lowering_stmt_bound_names(stmt["handler"], names)
+    return names
+
+export fn seed_lowering_stmt_free_names(stmts, names):
+    for stmt in stmts:
+        let kind = stmt["kind"]
+        if kind == "let" or kind == "say" or kind == "expr" or kind == "raise":
+            names = seed_lowering_expr_names(stmt["expr"], names)
+        if kind == "return":
+            if stmt["expr"] != none:
+                names = seed_lowering_expr_names(stmt["expr"], names)
+        if kind == "assign":
+            names = seed_lowering_add_name(names, stmt["name"])
+            names = seed_lowering_expr_names(stmt["expr"], names)
+        if kind == "set_index":
+            names = seed_lowering_add_name(names, stmt["name"])
+            names = seed_lowering_expr_names(stmt["index"], names)
+            names = seed_lowering_expr_names(stmt["expr"], names)
+        if kind == "field_store":
+            names = seed_lowering_add_name(names, stmt["path"][0])
+            names = seed_lowering_expr_names(stmt["expr"], names)
+        if kind == "if":
+            names = seed_lowering_expr_names(stmt["cond"], names)
+            names = seed_lowering_stmt_free_names(stmt["then"], names)
+            if stmt["else"] != none:
+                names = seed_lowering_stmt_free_names(stmt["else"], names)
+        if kind == "while":
+            names = seed_lowering_expr_names(stmt["cond"], names)
+            names = seed_lowering_stmt_free_names(stmt["body"], names)
+        if kind == "for":
+            names = seed_lowering_expr_names(stmt["iterable"], names)
+            names = seed_lowering_stmt_free_names(stmt["body"], names)
+        if kind == "try":
+            names = seed_lowering_stmt_free_names(stmt["body"], names)
+            names = seed_lowering_stmt_free_names(stmt["handler"], names)
+        if kind == "function":
+            names = seed_lowering_stmt_free_names(stmt["body"], names)
+    return names
+
+export fn seed_lowering_closure_captures(stmt):
+    let bound = []
+    for param in stmt["params"]:
+        bound = seed_lowering_add_name(bound, param)
+    bound = seed_lowering_stmt_bound_names(stmt["body"], bound)
+    let captures = []
+    for free_name in seed_lowering_stmt_free_names(stmt["body"], []):
+        if not seed_lowering_name_seen(bound, free_name):
+            captures = append(captures, free_name)
+    return captures
 
 export fn seed_lowering_concat(left, right):
     let result = []
@@ -2248,7 +2445,20 @@ export fn seed_lower_stmt_ctx(stmt, base, ctx):
     if kind == "let" or kind == "assign":
         let store_instrs = seed_compile_expr(stmt["expr"], base)
         store_instrs = append(store_instrs, {"name": stmt["name"], "op": "store"})
+        if kind == "let" and stmt["exported"]:
+            store_instrs = append(store_instrs, {"op": "const", "value": stmt["name"]})
+            store_instrs = append(store_instrs, {"name": stmt["name"], "op": "load"})
+            store_instrs = append(store_instrs, {"op": "export_value"})
         return store_instrs
+    if kind == "import":
+        return [{"op": "const", "value": stmt["path"]}, {"op": "import_module"}, {"op": "pop"}]
+    if kind == "export_name":
+        return [{"op": "const", "value": stmt["name"]}, {"name": stmt["name"], "op": "load"}, {"op": "export_value"}]
+    if kind == "function":
+        let closure_body = seed_lower_stmts_ctx(stmt["body"], base + 1, 0 - 1)
+        closure_body = append(closure_body, {"op": "return_none"})
+        let closure_def = {"binding": stmt["name"], "captures": seed_lowering_closure_captures(stmt), "end": base + 1 + len(closure_body), "entry": base + 1, "name": stmt["name"] + "__zap_closure_" + str(base), "op": "function_def", "params": stmt["params"]}
+        return seed_lowering_concat([closure_def], closure_body)
     if kind == "set_index":
         let set_index_instrs = [{"name": stmt["name"], "op": "load"}]
         set_index_instrs = seed_lowering_concat(set_index_instrs, seed_compile_expr(stmt["index"], base + 1))
@@ -2425,11 +2635,22 @@ export fn seed_parse_stmt(lines, idx, indent):
                         class_fields = append(class_fields, {"expr": field_expr, "name": field_name})
                     class_i = class_i + 1
         return {"idx": class_i, "stmt": {"base": class_header["base"], "fields": class_fields, "kind": "class", "methods": class_methods, "name": class_header["name"]}}
+    if starts_with(text, "import \""):
+        let import_end = len(text)
+        if ends_with(text, "\";"):
+            import_end = len(text) - 1
+        if import_end > 9 and substring(text, import_end - 1, import_end) == "\"":
+            return {"idx": idx + 1, "stmt": {"kind": "import", "path": substring(text, 8, import_end - 1)}}
+    if starts_with(text, "export fn "):
+        let export_fn_header = seed_parse_fn_header(text, 10)
+        let export_fn_body_indent = lines[idx + 1]["indent"]
+        let export_fn_body_parsed = seed_parse_block(lines, idx + 1, export_fn_body_indent)
+        return {"idx": export_fn_body_parsed["idx"], "stmt": {"body": export_fn_body_parsed["stmts"], "exported": true, "kind": "function", "name": export_fn_header["name"], "params": export_fn_header["params"]}}
     if starts_with(text, "fn "):
         let fn_header = seed_parse_fn_header(text, 3)
         let fn_body_indent = lines[idx + 1]["indent"]
         let fn_body_parsed = seed_parse_block(lines, idx + 1, fn_body_indent)
-        return {"idx": fn_body_parsed["idx"], "stmt": {"body": fn_body_parsed["stmts"], "kind": "function", "name": fn_header["name"], "params": fn_header["params"]}}
+        return {"idx": fn_body_parsed["idx"], "stmt": {"body": fn_body_parsed["stmts"], "exported": false, "kind": "function", "name": fn_header["name"], "params": fn_header["params"]}}
     if starts_with(text, "if "):
         let if_cond_text = seed_lowering_strip(seed_lowering_rstrip_colons(substring(text, 3, len(text))))
         let if_cond = seed_parse_expr(if_cond_text)
@@ -2485,12 +2706,18 @@ export fn seed_parse_stmt(lines, idx, indent):
         return {"idx": idx + 1, "stmt": {"kind": "break"}}
     if text == "continue":
         return {"idx": idx + 1, "stmt": {"kind": "continue"}}
+    if starts_with(text, "export let "):
+        let export_let_rhs = substring(text, 11, len(text))
+        let export_let_eq = seed_lowering_index_of(export_let_rhs, "=", 0)
+        let export_let_name = seed_lowering_strip(substring(export_let_rhs, 0, export_let_eq))
+        let export_let_expr = seed_parse_expr(seed_lowering_strip(substring(export_let_rhs, export_let_eq + 1, len(export_let_rhs))))
+        return {"idx": idx + 1, "stmt": {"exported": true, "expr": export_let_expr, "kind": "let", "name": export_let_name}}
     if starts_with(text, "let "):
         let let_rhs = substring(text, 4, len(text))
         let let_eq = seed_lowering_index_of(let_rhs, "=", 0)
         let let_name = seed_lowering_strip(substring(let_rhs, 0, let_eq))
         let let_expr = seed_parse_expr(seed_lowering_strip(substring(let_rhs, let_eq + 1, len(let_rhs))))
-        return {"idx": idx + 1, "stmt": {"expr": let_expr, "kind": "let", "name": let_name}}
+        return {"idx": idx + 1, "stmt": {"exported": false, "expr": let_expr, "kind": "let", "name": let_name}}
     if starts_with(text, "say "):
         let say_expr = seed_parse_expr(seed_lowering_strip(substring(text, 4, len(text))))
         return {"idx": idx + 1, "stmt": {"expr": say_expr, "kind": "say"}}
@@ -2538,6 +2765,9 @@ export fn seed_compile_program(source):
                 let top_stmt = top_parsed["stmt"]
                 if top_stmt["kind"] == "function" or top_stmt["kind"] == "class":
                     functions = append(functions, top_stmt)
+                    if top_stmt["kind"] == "function":
+                        if top_stmt["exported"]:
+                            main = append(main, {"kind": "export_name", "name": top_stmt["name"]})
                 else:
                     main = append(main, top_stmt)
             i = top_parsed["idx"]
