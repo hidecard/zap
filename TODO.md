@@ -1,10 +1,18 @@
 ﻿# Zap Remaining TODO
 
-**စစ်ဆေး/Update သည့်နေ့:** 2026-11-15
+**စစ်ဆေး/Update သည့်နေ့:** 2026-12-17
 **Repository:** [hidecard/zap](https://github.com/hidecard/zap)
 **Latest published release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18)
 **Current branch:** `master`
 **Bootstrap stage:** B4 candidate (full-language and Rust-free seed certification remain open)
+
+### Status update (2026-12-17, master `22c0729a`)
+
+Language first; the Web framework is set aside until the language/bootstrap work is further along. Latest published release remains **v2.11.18**; the items below are post-v2.11.18 `master` development, not yet in a published release.
+
+- Proven: Zap-owned VM **66/66 opcodes + 31/31 builtins CI-proven**; seed lowering gate **1,263 fixtures in CI**; runner r1–r3 (single-file, import inlining, guest `argv`); general-purpose seed s1–s3 (`seed_main`, exit surface); seed frontend f1 `try`/`except`, f2 `break`/`continue`, f3 field/method (guard fix `306ad5c3`, CI 49934258199 all success except Sonar cancelled).
+- Landed: f4 class definitions (CI green after stale-host-while-condition guard fix `fd6e6e20`); f5 import/export statement lowering and nested-fn closures (CI green after parse-shape fix `22c0729a`, CI run 50053465353). Next: genuine Zap-seed evidence wiring (`ci-wired.yml` upload), provenance/certification only if it passes.
+- Still open: B4 is **not certified**. Genuine Zap-seed three-platform evidence is **not yet proven** — the earlier evidence subject was the cargo-built Rust seed, so no provenance flip. The rewired CI (`ci-wired.yml`) still needs GitHub web-UI upload, and the first genuine run may fail until the frontend compiles the full compiler-driver chain. `stdlib_catalog` remains held pending its own go-ahead and test run.
 
 ### AI-native roadmap alignment (2026-11-14)
 

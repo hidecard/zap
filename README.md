@@ -24,7 +24,7 @@ Zap is distributed as a native executable. After Zap is installed, a project can
 | Lockfile | `zap.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64, Windows x86_64, macOS ARM64 |
-| Bootstrap stage | **B4 candidate / not certified** — bounded Zap-owned C backend slices and three-platform C-backend evidence exist; full-language production ownership and certified Rust-free seed provenance remain pending |
+| Bootstrap stage | **B4 candidate / not certified** — bounded Zap-owned backend/VM/frontend slices are CI-gated (see proven state below); genuine Zap-seed three-platform evidence, full-language production ownership, and certified Rust-free seed provenance remain pending |
 | Reference implementation | Rust native CLI/runtime remains the owner of complete semantics |
 | License | MIT |
 | Repository | [github.com/hidecard/zap](https://github.com/hidecard/zap) |
@@ -187,9 +187,17 @@ The current stable direction covers the `.zp` language core, native CLI, project
 
 ### Bootstrap and self-hosting status
 
-Zap is at bootstrap stage **B4 candidate and not certified**. The Zap lexer/parser/type-checker/typed-IR work currently documented under `bootstrap/` remains **provisional and corpus-limited**: it provides differential evidence for selected fixtures, while the Rust native implementation remains the reference owner for complete semantics. Recent bounded Zap-owned backend slices cover numeric/generic collections, strings, options/errors, locals, function frames, and closure captures; these slices do not establish a general self-hosted compiler. Step 5 of the remaining plan adds Zap-owned frontend slices on top of the C backend: a tokenizer slice (`bootstrap/b4/seed_frontend.zp`), an expression-parser slice (`bootstrap/b4/seed_parser.zp`, 341 lines), and a statement-parsing/lowering slice (`bootstrap/b4/seed_lowering.zp`, 549 lines, 49 structure-gate fixtures as of 2026-12-09). The builtin-call manifest in the C backend covers 31/31 builtins, including `list_concat`.
+Zap is at bootstrap stage **B4 candidate and not certified**. The Rust native implementation remains the reference owner for complete semantics; the Zap-owned bootstrap work below is bounded, fixture-gated evidence, not a general self-hosted compiler and not production self-hosting. Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along.
 
-The repository has extensive B4 verification infrastructure: a 19-row Schema v2 acceptance manifest, executable C backend fixtures, a three-platform CI matrix with emitted-C/stdout hash aggregation, a full acceptance matrix gate, artifact manifest checks, and evidence collection. As of 2026-12-09 (master `b82ae19d`), the two latest completed CI runs — [48281985678](https://github.com/hidecard/zap/actions/runs/48281985678) and [48287857702](https://github.com/hidecard/zap/actions/runs/48287857702) — are fully green (11/11 jobs), after the earlier Rust-quality `run_zap()` smoke failures were fixed (C3 MRO gate path, break/payload stderr separation), the step-6 parity blocker was fixed (opcode count 65 → 66 after `list_concat`), and the RustSec audit went green (`serde_json` 1.0.157, `url` 2.5.9). B4 remains **not-certified**: the production seed transition, a general-purpose Zap VM / runner-capable seed, and certified Rust-free seed provenance are still outstanding, so do not treat the green CI runs as self-hosting or production-ready.
+**Proven state (2026-12-17, master `22c0729a`):**
+
+- Zap-owned VM coverage is **66/66 opcodes + 31/31 builtins, CI-proven**, and the seed lowering gate runs **1,263 fixtures in CI**.
+- Runner slices r1–r3 are in: single-file running, import inlining, and guest `argv`.
+- General-purpose seed slices s1–s3 are in: `seed_main` entry and its exit surface.
+- Seed frontend slices: f1 `try`/`except`, f2 `break`/`continue`, and f3 field/method access are landed; the f3 guard fix (`306ad5c3`) passed CI run [49934258199](https://github.com/hidecard/zap/actions/runs/49934258199) (all jobs success except Sonar, which was cancelled). f4 (class definitions) is landed with CI green after the stale-host-while-condition guard fix (`fd6e6e20`), and f5 (import/export statement lowering and nested-fn closures) is landed with CI green after the parse-shape fix (`22c0729a`, CI run [50053465353](https://github.com/hidecard/zap/actions/runs/50053465353); Rust quality checks success including seed lowering 1,263 fixtures and VM opcode coverage).
+- **Not yet proven:** B4 certification, and genuine Zap-seed three-platform evidence. The earlier three-platform evidence run exercised the cargo-built Rust seed, not a Zap-produced seed, so no provenance claim is flipped on that basis; a rewired CI configuration (`ci-wired.yml`) is prepared and still needs to be uploaded through the GitHub web UI before a genuine run can happen. The `stdlib_catalog` update also remains held.
+
+Green CI on the gates above therefore does not mean B4 is certified or that Zap is production self-hosted.
 
 Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, package/build ownership, VM execution ownership, and platform-seed acceptance remain future roadmap work. Do not interpret the current candidates as fully Zap-only or B4/self-hosted. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
 
