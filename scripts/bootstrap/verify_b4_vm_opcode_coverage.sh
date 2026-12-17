@@ -142,7 +142,15 @@
 # inheritance with super.init, mutating-method value semantics
 # (unassigned bump() leaves the instance unchanged, reassigned
 # bump() persists), and the VM quirk that __init__ return
-# leaves `self` bound in the caller.
+# leaves `self` bound in the caller. The f4 fix (coverage CI
+# 49949680372 host index-out-of-range on the first class
+# program; no ideal-semantics trace reproduces it) removes the
+# lexically nested `for` loops from class emission in
+# seed_compile_program (explicit-index while loops, identical
+# emitted instructions), guards class/method headers at EOF
+# (empty class / empty method body, pinned below), and makes
+# this gate print the partial fixture output on a host crash
+# so the triggering fixture is the next line in source order.
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -339,6 +347,10 @@ grep -Fq 'node["name"] == "new"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing new() constructor rewrite"
 grep -Fq '"op": "super_call"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing super_call lowering"
+grep -Fq 'while class_method_index < len(class_methods):' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing f4-fix while-loop class emission"
+grep -Fq 'if class_i >= len(lines) or lines[class_i]["indent"] <= indent:' bootstrap/b4/seed_lowering.zp \
+    || fail "seed lowering missing f4-fix class EOF guard"
 
 echo "PASS: Zap VM opcode dispatch structure present"
 
@@ -560,6 +572,9 @@ let f4_mutating_source = "class Counter:\n    fn init(self, n):\n        self.n 
 check_runner("f4_mutating_method_value_semantics", runner_run_source(f4_mutating_source))
 let f4_self_binding_source = f4_point_source + "let p = Point(3, 4)\nsay self.x"
 check_runner("f4_constructor_self_binding", runner_run_source(f4_self_binding_source))
+check_runner("f4_empty_class_eof", runner_run_source("class Empty:"))
+let f4_method_eof_source = "class Empty:\n    fn ping(self):"
+check_runner("f4_method_header_eof", runner_run_source(f4_method_eof_source))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -573,7 +588,7 @@ printf 'import ".zap-runner-cycle-a.zp"\nsay "b"\n' > .zap-runner-cycle-b.zp
 printf 'say "lib"\nexport fn seven():\n    return 7\n' > .zap-runner-lib2.zp
 printf 'import ".zap-runner-lib2.zp"\nimport ".zap-runner-lib2.zp"\nsay seven()\n' > .zap-runner-main3.zp
 printf 'say argc()\n' > .zap-runner-argv-main.zp
-"$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
+"$ZAP_BIN" "$TEST_FILE" > "$OUTPUT" || { cat "$OUTPUT" >&2; exit 1; }
 
 cat > "${OUTPUT}.expected" <<'EOF'
 list_concat:[[1,2,3]]:ok
@@ -711,6 +726,8 @@ f4_unknown_class:[]:error:unknown_call:Nope:1
 f4_inheritance_super_init:[6,1]:ok:0
 f4_mutating_method_value_semantics:[1,2]:ok:0
 f4_constructor_self_binding:[3]:ok:0
+f4_empty_class_eof:[]:ok:0
+f4_method_header_eof:[]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
@@ -720,5 +737,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 13 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures"
 echo "Zap VM opcode coverage verification passed"
