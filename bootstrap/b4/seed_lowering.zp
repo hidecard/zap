@@ -1801,7 +1801,18 @@
 #   functions before classes). Existing programs lower
 #   byte-identically: the new branches trigger only on `class `
 #   statements, `new("...")` calls (previously an unknown_call
-#   at run time), and `super.` method calls.
+#   at run time), and `super.` method calls. Class emission in
+#   seed_compile_program uses explicit-index while loops for the
+#   field/method lists instead of lexically nested `for` loops
+#   inside the outer definition loop (f4 fix: coverage CI
+#   49949680372 died with a host index-out-of-range on the first
+#   class program, which no ideal-semantics trace reproduces;
+#   the nested-for shape was the first-use construct in that
+#   path, and removing it changes no emitted instruction).
+#   A class header or method header with no following body line
+#   (EOF, or a following line at no greater indent) parses as an
+#   empty class / empty method body instead of indexing past
+#   the line list; the gate pins both EOF shapes.
 # - NOT covered (no dedicated lowering): import. The
 #   Python reference has no branch for it either: it falls
 #   through to an expression statement. This slice reproduces
@@ -2370,6 +2381,8 @@ export fn seed_parse_stmt(lines, idx, indent):
         let class_methods = []
         let class_fields = []
         let class_i = idx + 1
+        if class_i >= len(lines) or lines[class_i]["indent"] <= indent:
+            return {"idx": class_i, "stmt": {"base": class_header["base"], "fields": class_fields, "kind": "class", "methods": class_methods, "name": class_header["name"]}}
         let class_body_indent = lines[class_i]["indent"]
         while true:
             if class_i >= len(lines):
@@ -2389,8 +2402,10 @@ export fn seed_parse_stmt(lines, idx, indent):
                     let member_name = member_header["name"]
                     if member_name == "init":
                         member_name = "__init__"
-                    let member_body_indent = lines[class_i + 1]["indent"]
-                    let member_body = seed_parse_block(lines, class_i + 1, member_body_indent)
+                    let member_body = {"idx": class_i + 1, "stmts": []}
+                    if class_i + 1 < len(lines) and lines[class_i + 1]["indent"] > class_body_indent:
+                        let member_body_indent = lines[class_i + 1]["indent"]
+                        member_body = seed_parse_block(lines, class_i + 1, member_body_indent)
                     class_methods = append(class_methods, {"body": member_body["stmts"], "kind": "method", "name": member_name, "params": seed_lowering_method_params(member_header["params"])})
                     class_i = member_body["idx"]
                 else:
@@ -2529,17 +2544,24 @@ export fn seed_compile_program(source):
         if fn["kind"] == "class":
             let class_index = len(program)
             let field_stmts = []
-            for field in fn["fields"]:
+            let field_index = 0
+            while field_index < len(fn["fields"]):
+                let field = fn["fields"][field_index]
                 field_stmts = append(field_stmts, {"expr": field["expr"], "kind": "field_store", "path": ["self", field["name"]]})
+                field_index = field_index + 1
             let has_init = false
-            for method in fn["methods"]:
-                if method["name"] == "__init__":
+            let method_index = 0
+            while method_index < len(fn["methods"]):
+                if fn["methods"][method_index]["name"] == "__init__":
                     has_init = true
+                method_index = method_index + 1
             let class_methods = fn["methods"]
             if len(field_stmts) > 0 and not has_init:
                 class_methods = seed_lowering_concat([{"body": field_stmts, "kind": "method", "name": "__init__", "params": ["self"]}], class_methods)
             let class_block = []
-            for method in class_methods:
+            let class_method_index = 0
+            while class_method_index < len(class_methods):
+                let method = class_methods[class_method_index]
                 let method_stmts = method["body"]
                 if method["name"] == "__init__" and has_init:
                     method_stmts = seed_lowering_concat(field_stmts, method_stmts)
@@ -2551,6 +2573,7 @@ export fn seed_compile_program(source):
                     method_body = append(method_body, {"op": "return_none"})
                 class_block = append(class_block, {"end": mdef_index + 1 + len(method_body), "entry": mdef_index + 1, "name": method["name"], "op": "function_def", "owner": fn["name"], "params": method["params"]})
                 class_block = seed_lowering_concat(class_block, method_body)
+                class_method_index = class_method_index + 1
             let class_parents = []
             if fn["base"] != none:
                 class_parents = [fn["base"]]
