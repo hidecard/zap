@@ -774,7 +774,7 @@ jobs:
 
   b4-platform-evidence:
     name: B4 Platform Evidence ${{ matrix.name }}
-    needs: build
+    needs: [build, c-backend]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -793,10 +793,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Download current-master platform seed artifact
+      - name: Download Zap-produced seed artifact
         uses: actions/download-artifact@v4
         with:
-          name: zap-platform-seed-${{ matrix.target }}-${{ github.sha }}
+          name: zap-produced-seed-${{ matrix.target }}-${{ github.sha }}
           # The uploaded artifact contains the seed files at its root; place
           # them in the per-target directory used by the exported seed path.
           path: target/platform-seed/${{ matrix.target }}
@@ -918,7 +918,7 @@ jobs:
 
       - name: Produce Zap-produced seed binary
         shell: bash
-        run: python3 host/zap-bootstrap/produce_zap_seed.py bootstrap/fixtures/b4/c_backend_seed.zp target/seeds/${{ matrix.target }}
+        run: python3 host/zap-bootstrap/produce_zap_seed.py bootstrap/b4/seed_main.zp target/seeds/${{ matrix.target }}
 
       - name: Run B4 evidence verification with Zap-produced seed
         shell: bash
