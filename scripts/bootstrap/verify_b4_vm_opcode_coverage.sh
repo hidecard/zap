@@ -151,6 +151,21 @@
 # (empty class / empty method body, pinned below), and makes
 # this gate print the partial fixture output on a host crash
 # so the triggering fixture is the next line in source order.
+# Frontend f4 diagnostic (coverage CI 49970135655: partial output
+# ends at f3_number_dot_unchanged, then host `index out of range`;
+# trigger is the first f4 fixture, f4_construct_field_read). Two
+# static traces plus the Rust host semantics (append clones, for
+# iterates a snapshot, substring clamps, and/or short-circuit,
+# index-out-of-range only from list[number] past the end) found no
+# out-of-bounds index in the class parse/lower/VM path, so instead
+# of a blind fix the gate now stages that fixture: compile-only
+# probe (program length + opcode sequence), vm_run of the compiled
+# program, a hand-built equivalent VM program, then runner
+# class-only / construct-only / construct+read-x, each preceded by
+# an f4_diag_stage marker. On a host crash the partial output's
+# last marker names the failing stage in one CI cycle. The probes
+# carry exact expected lines, so a green run also pins the staged
+# semantics; remove them once the root cause is fixed.
 # Gate file fixtures use fixed relative paths
 # Guest sources containing "=" are bound with let first: the host
 # line parser treats a bare "=" in an expression-statement call line
@@ -369,6 +384,7 @@ trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtr
 
 cat > "$TEST_FILE" <<'EOF'
 import "bootstrap/b3/vm.zp"
+import "bootstrap/b4/seed_lowering.zp"
 import "bootstrap/b4/runner_entry.zp"
 import "bootstrap/b4/seed_entry.zp"
 fn check(name, program):
@@ -547,6 +563,29 @@ check_runner("f3_field_store_map_receiver", runner_run_source(f3_field_store_map
 check_runner("f3_number_dot_unchanged", runner_run_source("say 1.5"))
 let f4_point_source = "class Point:\n    fn init(self, x, y):\n        self.x = x\n        self.y = y\n    fn sum(self):\n        return self.x + self.y\n"
 let f4_construct_source = f4_point_source + "let p = Point(3, 4)\nsay p.x\nsay p.y"
+let f4_diag_construct_only_source = f4_point_source + "let p = Point(3, 4)"
+let f4_diag_read_x_source = f4_point_source + "let p = Point(3, 4)\nsay p.x"
+say "f4_diag_stage:compile"
+let f4_diag_program = seed_compile_program(f4_construct_source)
+let f4_diag_ops = []
+for f4_diag_instr in f4_diag_program:
+    f4_diag_ops = append(f4_diag_ops, f4_diag_instr["op"])
+say "f4_diag_program:" + str(len(f4_diag_program)) + ":" + json(f4_diag_ops)
+say "f4_diag_stage:vm_compiled"
+let f4_diag_state = vm_run(f4_diag_program)
+if f4_diag_state["error"] == none:
+    say "f4_diag_vm_compiled:" + json(f4_diag_state["output"]) + ":ok"
+else:
+    say "f4_diag_vm_compiled:" + json(f4_diag_state["output"]) + ":error:" + f4_diag_state["error"]
+say "f4_diag_stage:vm_handbuilt"
+check("f4_diag_vm_handbuilt", [{"base": none, "end": 14, "name": "Point", "op": "class_def", "parents": []}, {"end": 8, "entry": 2, "name": "__init__", "op": "function_def", "owner": "Point", "params": ["self", "x", "y"]}, {"name": "x", "op": "load"}, {"field": "x", "op": "field_store", "receiver": "self"}, {"name": "y", "op": "load"}, {"field": "y", "op": "field_store", "receiver": "self"}, {"name": "self", "op": "load"}, {"op": "return_value"}, {"end": 14, "entry": 9, "name": "sum", "op": "function_def", "owner": "Point", "params": ["self"]}, {"field": "x", "op": "field_load", "receiver": "self"}, {"field": "y", "op": "field_load", "receiver": "self"}, {"op": "add"}, {"op": "return_value"}, {"op": "return_none"}, {"op": "const", "value": 3}, {"op": "const", "value": 4}, {"argc": 2, "name": "Point", "op": "call"}, {"name": "p", "op": "store"}, {"field": "x", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"field": "y", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"op": "halt"}])
+say "f4_diag_stage:runner_class_only"
+check_runner("f4_diag_class_only", runner_run_source(f4_point_source))
+say "f4_diag_stage:runner_construct_only"
+check_runner("f4_diag_construct_only", runner_run_source(f4_diag_construct_only_source))
+say "f4_diag_stage:runner_read_x"
+check_runner("f4_diag_construct_read_x", runner_run_source(f4_diag_read_x_source))
+say "f4_diag_stage:runner_full"
 check_runner("f4_construct_field_read", runner_run_source(f4_construct_source))
 let f4_field_write_source = f4_point_source + "let p = Point(3, 4)\np.x = 9\nsay p.x + p.y"
 check_runner("f4_field_write", runner_run_source(f4_field_write_source))
@@ -713,6 +752,19 @@ f3_method_then_field_unknown_receiver:[]:error:unknown_local:p:1
 f3_field_read_map_receiver:[]:error:not_object:1
 f3_field_store_map_receiver:[]:error:not_object:1
 f3_number_dot_unchanged:[1]:ok:0
+f4_diag_stage:compile
+f4_diag_program:23:["class_def","function_def","load","field_store","load","field_store","load","return_value","function_def","field_load","field_load","add","return_value","return_none","const","const","call","store","field_load","print","field_load","print","halt"]
+f4_diag_stage:vm_compiled
+f4_diag_vm_compiled:[3,4]:ok
+f4_diag_stage:vm_handbuilt
+f4_diag_vm_handbuilt:[3,4]:ok
+f4_diag_stage:runner_class_only
+f4_diag_class_only:[]:ok:0
+f4_diag_stage:runner_construct_only
+f4_diag_construct_only:[]:ok:0
+f4_diag_stage:runner_read_x
+f4_diag_construct_read_x:[3]:ok:0
+f4_diag_stage:runner_full
 f4_construct_field_read:[3,4]:ok:0
 f4_field_write:[13]:ok:0
 f4_method_self:[7]:ok:0
@@ -737,5 +789,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures + f4 diagnostic stage probes"
 echo "Zap VM opcode coverage verification passed"
