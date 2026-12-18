@@ -178,6 +178,28 @@ export fn c_backend_emit_header():
     lines = append(lines, "static long zap_write_file(long path, long content) { const char *name = zap_is_string(path) ? zap_string_get(path) : \"\"; FILE *fh = fopen(name, \"wb\"); if (fh == NULL) return 0; if (zap_is_string(content)) fputs(zap_string_get(content), fh); fclose(fh); return 1; }")
     lines = append(lines, "static long zap_file_exists(long path) { const char *name = zap_is_string(path) ? zap_string_get(path) : \"\"; FILE *fh = fopen(name, \"rb\"); if (fh == NULL) return 0; fclose(fh); return 1; }")
     lines = append(lines, "static long zap_diagnostic(long code, long message) { char buffer[256]; const char *code_text = zap_is_string(code) ? zap_string_get(code) : \"ZAP-DIAG-000\"; const char *message_text = zap_is_string(message) ? zap_string_get(message) : \"\"; snprintf(buffer, sizeof(buffer), \"%s %s\", code_text, message_text); return zap_string_new(buffer); }")
+    lines = append(lines, "static const char *zap_text(long value) { return zap_is_string(value) ? zap_string_get(value) : \"\"; }")
+    lines = append(lines, "static long zap_starts_with(long value, long part) { return strncmp(zap_text(value), zap_text(part), strlen(zap_text(part))) == 0; }")
+    lines = append(lines, "static long zap_ends_with(long value, long part) { size_t sl = strlen(zap_text(value)); size_t pl = strlen(zap_text(part)); if (pl > sl) return 0; return strcmp(zap_text(value) + sl - pl, zap_text(part)) == 0; }")
+    lines = append(lines, "static size_t zap_utf8_len(const char *s) { unsigned char c = (unsigned char)s[0]; if (c < 0x80) return 1; if ((c & 0xE0) == 0xC0 && (s[1] & 0xC0) == 0x80) return 2; if ((c & 0xF0) == 0xE0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) return 3; if ((c & 0xF8) == 0xF0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80 && (s[3] & 0xC0) == 0x80) return 4; return 1; }")
+    lines = append(lines, "static size_t zap_utf8_offset(const char *s, long index) { size_t offset = 0; long i = 0; while (s[offset] != 0 && i < index) { offset += zap_utf8_len(s + offset); i++; } return offset; }")
+    lines = append(lines, "static long zap_substring(long value, long start, long end) { char buffer[256]; const char *s = zap_text(value); if (start < 0 || end < start) { fprintf(stderr, \"substring expects non-negative start/end indices\\n\"); exit(1); } size_t from = zap_utf8_offset(s, start); size_t to = zap_utf8_offset(s, end); size_t n = to - from; if (n > 255) n = 255; memcpy(buffer, s + from, n); buffer[n] = 0; return zap_string_new(buffer); }")
+    lines = append(lines, "static long zap_char_at(long value, long index) { char buffer[8]; const char *s = zap_text(value); if (index < 0) { fprintf(stderr, \"char_at expects a non-negative index\\n\"); exit(1); } size_t offset = zap_utf8_offset(s, index); if (s[offset] == 0) { fprintf(stderr, \"char_at index out of range\\n\"); exit(1); } size_t n = zap_utf8_len(s + offset); memcpy(buffer, s + offset, n); buffer[n] = 0; return zap_string_new(buffer); }")
+    lines = append(lines, "static long zap_trim(long value) { char buffer[256]; const char *s = zap_text(value); size_t from = 0; size_t to = strlen(s); while (from < to && (s[from] == ' ' || s[from] == '\\t' || s[from] == '\\n' || s[from] == '\\r')) from++; while (to > from && (s[to - 1] == ' ' || s[to - 1] == '\\t' || s[to - 1] == '\\n' || s[to - 1] == '\\r')) to--; size_t n = to - from; if (n > 255) n = 255; memcpy(buffer, s + from, n); buffer[n] = 0; return zap_string_new(buffer); }")
+    lines = append(lines, "static long zap_split(long value, long sep_value) { const char *s = zap_text(value); const char *sep = zap_text(sep_value); long out = zap_list_new(); size_t sep_len = strlen(sep); if (sep_len == 0) { zap_list_append(out, zap_string_new(\"\")); size_t offset = 0; while (s[offset] != 0) { char buffer[8]; size_t n = zap_utf8_len(s + offset); memcpy(buffer, s + offset, n); buffer[n] = 0; zap_list_append(out, zap_string_new(buffer)); offset += n; } zap_list_append(out, zap_string_new(\"\")); return out; } const char *cursor = s; for (;;) { const char *hit = strstr(cursor, sep); char buffer[256]; size_t n = hit == NULL ? strlen(cursor) : (size_t)(hit - cursor); if (n > 255) n = 255; memcpy(buffer, cursor, n); buffer[n] = 0; zap_list_append(out, zap_string_new(buffer)); if (hit == NULL) return out; cursor = hit + sep_len; } }")
+    lines = append(lines, "static long zap_replace(long value, long from_value, long to_value) { char buffer[256]; const char *s = zap_text(value); const char *from = zap_text(from_value); const char *to = zap_text(to_value); size_t from_len = strlen(from); size_t len = 0; buffer[0] = 0; const char *cursor = s; for (;;) { const char *hit = from_len == 0 ? cursor : strstr(cursor, from); size_t chunk = hit == NULL ? strlen(cursor) : (size_t)(hit - cursor); if (len + chunk > 255) chunk = 255 - len; memcpy(buffer + len, cursor, chunk); len += chunk; if (hit == NULL || len >= 255) break; size_t to_len = strlen(to); if (len + to_len > 255) to_len = 255 - len; memcpy(buffer + len, to, to_len); len += to_len; cursor = hit + from_len; if (from_len == 0) { if (*cursor == 0) break; size_t n = zap_utf8_len(cursor); if (len + n > 255) break; memcpy(buffer + len, cursor, n); len += n; cursor += n; if (*cursor == 0) { size_t tail = strlen(to); if (len + tail > 255) tail = 255 - len; memcpy(buffer + len, to, tail); len += tail; break; } } } buffer[len] = 0; return zap_string_new(buffer); }")
+    lines = append(lines, "static int zap_sort_compare(long left, long right) { if (zap_is_string(left) && zap_is_string(right)) return strcmp(zap_string_get(left), zap_string_get(right)); if (left < right) return -1; if (left > right) return 1; return 0; }")
+    lines = append(lines, "static long zap_sort(long handle) { int list = zap_list_index(handle); long out = zap_list_new(); int i; for (i = 0; i < zap_list_lengths[list]; ++i) zap_list_append(out, zap_lists[list][i]); int out_list = zap_list_index(out); for (i = 1; i < zap_list_lengths[out_list]; ++i) { long item = zap_lists[out_list][i]; int j = i - 1; while (j >= 0 && zap_sort_compare(zap_lists[out_list][j], item) > 0) { zap_lists[out_list][j + 1] = zap_lists[out_list][j]; j--; } zap_lists[out_list][j + 1] = item; } return out; }")
+    lines = append(lines, "static long zap_range(long start, long end) { long out = zap_list_new(); long i; for (i = start; i < end; ++i) zap_list_append(out, i); return out; }")
+    lines = append(lines, "static long zap_type(long value) { if (zap_is_map(value)) return zap_string_new(\"map\"); if (zap_is_list(value)) return zap_string_new(\"list\"); if (zap_is_string(value)) return zap_string_new(\"text\"); return zap_string_new(\"number\"); }")
+    lines = append(lines, "static const char *zap_json_cursor = NULL;")
+    lines = append(lines, "static void zap_json_space(void) { while (*zap_json_cursor == ' ' || *zap_json_cursor == '\\t' || *zap_json_cursor == '\\n' || *zap_json_cursor == '\\r') zap_json_cursor++; }")
+    lines = append(lines, "static long zap_json_any(void);")
+    lines = append(lines, "static long zap_json_string(void) { char buffer[256]; size_t len = 0; zap_json_cursor++; while (*zap_json_cursor != 0 && *zap_json_cursor != '\"') { char chunk[8]; size_t n = 0; if (*zap_json_cursor == '\\\\') { zap_json_cursor++; char esc = *zap_json_cursor; if (esc == 'n') chunk[n++] = '\\n'; else if (esc == 't') chunk[n++] = '\\t'; else if (esc == 'r') chunk[n++] = '\\r'; else if (esc == 'u') { unsigned code = 0; int i; for (i = 0; i < 4; ++i) { zap_json_cursor++; char h = *zap_json_cursor; code *= 16; if (h >= '0' && h <= '9') code += (unsigned)(h - '0'); else if (h >= 'a' && h <= 'f') code += (unsigned)(h - 'a' + 10); else if (h >= 'A' && h <= 'F') code += (unsigned)(h - 'A' + 10); } if (code < 0x80) chunk[n++] = (char)code; else if (code < 0x800) { chunk[n++] = (char)(0xC0 | (code >> 6)); chunk[n++] = (char)(0x80 | (code & 0x3F)); } else { chunk[n++] = (char)(0xE0 | (code >> 12)); chunk[n++] = (char)(0x80 | ((code >> 6) & 0x3F)); chunk[n++] = (char)(0x80 | (code & 0x3F)); } } else chunk[n++] = esc; if (*zap_json_cursor != 0) zap_json_cursor++; } else { n = zap_utf8_len(zap_json_cursor); memcpy(chunk, zap_json_cursor, n); zap_json_cursor += n; } if (len + n <= 255) { memcpy(buffer + len, chunk, n); len += n; } } if (*zap_json_cursor == '\"') zap_json_cursor++; buffer[len] = 0; return zap_string_new(buffer); }")
+    lines = append(lines, "static long zap_json_any(void) { zap_json_space(); char c = *zap_json_cursor; if (c == '\"') return zap_json_string(); if (c == '[') { zap_json_cursor++; long out = zap_list_new(); zap_json_space(); if (*zap_json_cursor == ']') { zap_json_cursor++; return out; } for (;;) { zap_list_append(out, zap_json_any()); zap_json_space(); if (*zap_json_cursor == ',') { zap_json_cursor++; continue; } if (*zap_json_cursor == ']') zap_json_cursor++; return out; } } if (c == '{') { zap_json_cursor++; long out = zap_map_new(); zap_json_space(); if (*zap_json_cursor == '}') { zap_json_cursor++; return out; } for (;;) { zap_json_space(); long key = zap_json_string(); zap_json_space(); if (*zap_json_cursor == ':') zap_json_cursor++; long item = zap_json_any(); zap_map_set(out, key, item); zap_json_space(); if (*zap_json_cursor == ',') { zap_json_cursor++; continue; } if (*zap_json_cursor == '}') zap_json_cursor++; return out; } } if (strncmp(zap_json_cursor, \"true\", 4) == 0) { zap_json_cursor += 4; return 1; } if (strncmp(zap_json_cursor, \"false\", 5) == 0) { zap_json_cursor += 5; return 0; } if (strncmp(zap_json_cursor, \"null\", 4) == 0) { zap_json_cursor += 4; return 0; } const char *start = zap_json_cursor; while ((*zap_json_cursor >= '0' && *zap_json_cursor <= '9') || *zap_json_cursor == '-' || *zap_json_cursor == '+' || *zap_json_cursor == '.' || *zap_json_cursor == 'e' || *zap_json_cursor == 'E') zap_json_cursor++; if (zap_json_cursor == start) { fprintf(stderr, \"from_json failed: unexpected character\\n\"); exit(1); } char buffer[64]; size_t n = (size_t)(zap_json_cursor - start); if (n > 63) n = 63; memcpy(buffer, start, n); buffer[n] = 0; return atol(buffer); }")
+    lines = append(lines, "static long zap_from_json(long value) { zap_json_cursor = zap_text(value); long out = zap_json_any(); zap_json_space(); return out; }")
+    lines = append(lines, "static long zap_read_text(long path) { return zap_read_file(path); }")
+    lines = append(lines, "static long zap_write_text(long path, long content) { if (!zap_write_file(path, content)) { fprintf(stderr, \"write_text failed\\n\"); exit(1); } return 0; }")
     lines = append(lines, "static int g_argc = 0;")
     lines = append(lines, "static long g_argv_list = 0;")
     lines = append(lines, "static void init_argv(int argc, char **argv) {")
@@ -205,14 +227,16 @@ export fn c_backend_find_function_binding(bytecode, binding, index):
     return c_backend_find_function_binding(bytecode, binding, index + 1)
 
 export fn c_backend_builtin_manifest():
-    return ["argc", "argv", "async", "await", "contains", "diagnostic", "equal", "error", "exit", "error_message", "exists", "has_key", "is_error", "is_none", "is_some", "join", "json", "keys", "len_str", "none", "option_is_none", "option_is_some", "option_unwrap_or", "push", "read_file", "reverse", "some", "str", "int", "unwrap", "values", "write_file"]
+    return ["argc", "argv", "async", "await", "char_at", "contains", "diagnostic", "ends_with", "equal", "error", "exit", "error_message", "exists", "from_json", "has_key", "is_error", "is_none", "is_some", "join", "json", "keys", "len_str", "none", "option_is_none", "option_is_some", "option_unwrap_or", "push", "range", "read_file", "read_text", "replace", "reverse", "some", "sort", "split", "starts_with", "str", "int", "substring", "trim", "type", "unwrap", "values", "write_file", "write_text"]
 
 export fn c_backend_builtin_arity(name):
     if name == "argc" or name == "argv" or name == "none":
         return 0
-    if name == "contains" or name == "equal" or name == "has_key" or name == "join" or name == "option_unwrap_or" or name == "push" or name == "write_file" or name == "diagnostic":
+    if name == "replace" or name == "substring":
+        return 3
+    if name == "char_at" or name == "contains" or name == "ends_with" or name == "equal" or name == "has_key" or name == "join" or name == "option_unwrap_or" or name == "push" or name == "range" or name == "split" or name == "starts_with" or name == "write_file" or name == "write_text" or name == "diagnostic":
         return 2
-    if name == "async" or name == "await" or name == "error" or name == "error_message" or name == "is_error" or name == "is_none" or name == "is_some" or name == "keys" or name == "len_str" or name == "option_is_none" or name == "option_is_some" or name == "reverse" or name == "some" or name == "str" or name == "int" or name == "unwrap" or name == "values" or name == "json" or name == "read_file" or name == "exists" or name == "exit":
+    if name == "async" or name == "await" or name == "error" or name == "error_message" or name == "is_error" or name == "is_none" or name == "is_some" or name == "keys" or name == "len_str" or name == "option_is_none" or name == "option_is_some" or name == "reverse" or name == "some" or name == "str" or name == "int" or name == "unwrap" or name == "values" or name == "json" or name == "read_file" or name == "read_text" or name == "exists" or name == "exit" or name == "from_json" or name == "sort" or name == "trim" or name == "type":
         return 1
     return 0 - 1
 
@@ -280,6 +304,32 @@ export fn c_backend_emit_builtin_call(name, argc):
         return ["{ long content = zap_pop(); long path = zap_pop(); zap_push(zap_write_file(path, content)); }"]
     if name == "diagnostic":
         return ["{ long message = zap_pop(); long code = zap_pop(); zap_push(zap_diagnostic(code, message)); }"]
+    if name == "starts_with":
+        return ["{ long part = zap_pop(); long value = zap_pop(); zap_push(zap_starts_with(value, part)); }"]
+    if name == "ends_with":
+        return ["{ long part = zap_pop(); long value = zap_pop(); zap_push(zap_ends_with(value, part)); }"]
+    if name == "substring":
+        return ["{ long end = zap_pop(); long start = zap_pop(); long value = zap_pop(); zap_push(zap_substring(value, start, end)); }"]
+    if name == "char_at":
+        return ["{ long index = zap_pop(); long value = zap_pop(); zap_push(zap_char_at(value, index)); }"]
+    if name == "trim":
+        return ["zap_push(zap_trim(zap_pop()));"]
+    if name == "split":
+        return ["{ long sep = zap_pop(); long value = zap_pop(); zap_push(zap_split(value, sep)); }"]
+    if name == "replace":
+        return ["{ long to = zap_pop(); long from = zap_pop(); long value = zap_pop(); zap_push(zap_replace(value, from, to)); }"]
+    if name == "sort":
+        return ["zap_push(zap_sort(zap_pop()));"]
+    if name == "range":
+        return ["{ long end = zap_pop(); long start = zap_pop(); zap_push(zap_range(start, end)); }"]
+    if name == "from_json":
+        return ["zap_push(zap_from_json(zap_pop()));"]
+    if name == "type":
+        return ["zap_push(zap_type(zap_pop()));"]
+    if name == "read_text":
+        return ["zap_push(zap_read_text(zap_pop()));"]
+    if name == "write_text":
+        return ["{ long content = zap_pop(); long path = zap_pop(); zap_push(zap_write_text(path, content)); }"]
     return []
 
 export fn c_backend_emit_instruction(instruction):
