@@ -358,16 +358,37 @@ export fn vm_contains_value(container, needle):
         return vm_text_contains(container, needle, 0)
     return none
 
+export fn vm_json_text(value):
+    if vm_is_map(value):
+        let encoded = []
+        for entry in value["entries"]:
+            encoded = append(encoded, json(entry["key"]) + ":" + vm_json_text(entry["value"]))
+        return "{" + join(encoded, ",") + "}"
+    if starts_with(json(value), "["):
+        let encoded = []
+        for item in value:
+            encoded = append(encoded, vm_json_text(item))
+        return "[" + join(encoded, ",") + "]"
+    return json(value)
+
 export fn vm_map_json_text(mapping):
-    let encoded = []
-    for entry in mapping["entries"]:
-        encoded = append(encoded, json(entry["key"]) + ":" + json(entry["value"]))
-    return "{" + join(encoded, ",") + "}"
+    return vm_json_text(mapping)
+
+export fn vm_display_text(value):
+    if vm_is_map(value):
+        let parts = []
+        for entry in value["entries"]:
+            parts = append(parts, entry["key"] + ": " + vm_display_text(entry["value"]))
+        return "{" + join(parts, ", ") + "}"
+    if starts_with(json(value), "["):
+        let parts = []
+        for item in value:
+            parts = append(parts, vm_display_text(item))
+        return "[" + join(parts, ", ") + "]"
+    return str(value)
 
 export fn vm_to_text(value):
-    if vm_is_map(value):
-        return vm_map_json_text(value)
-    return str(value)
+    return vm_display_text(value)
 
 export fn vm_digit_value(character):
     if character == "0":
@@ -1300,9 +1321,7 @@ export fn vm_step(state, instruction):
         if name == "str":
             if instruction["argc"] != 1:
                 return vm_fail(arguments["state"], "arity_error:str")
-            if vm_is_map(arguments["values"][0]):
-                return vm_push(arguments["state"], vm_map_json_text(arguments["values"][0]))
-            return vm_push(arguments["state"], str(arguments["values"][0]))
+            return vm_push(arguments["state"], vm_display_text(arguments["values"][0]))
         if name == "contains":
             if instruction["argc"] != 2:
                 return vm_fail(arguments["state"], "arity_error:contains")
@@ -1331,9 +1350,7 @@ export fn vm_step(state, instruction):
         if name == "json":
             if instruction["argc"] != 1:
                 return vm_fail(arguments["state"], "arity_error:json")
-            if vm_is_map(arguments["values"][0]):
-                return vm_push(arguments["state"], vm_map_json_text(arguments["values"][0]))
-            return vm_push(arguments["state"], json(arguments["values"][0]))
+            return vm_push(arguments["state"], vm_json_text(arguments["values"][0]))
         if name == "some" and instruction["argc"] == 1:
             return vm_push(arguments["state"], some(arguments["values"][0]))
         if name == "none" and instruction["argc"] == 0:
