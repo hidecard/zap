@@ -1458,6 +1458,8 @@ def emit_c(program, out_path):
 
     def _const_push(value):
         """Emit a stack push for a constant with the correct value kind."""
+        if value is None:
+            return "  push(&st, vnone());"
         if isinstance(value, bool):
             return '  push(&st, vstr("%s"));' % ("true" if value else "false")
         if isinstance(value, (int, float)):

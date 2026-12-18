@@ -233,6 +233,8 @@ class _ExprParser:
                 return {"kind": "bool", "value": True}
             if name == "false":
                 return {"kind": "bool", "value": False}
+            if name == "none":
+                return {"kind": "none"}
             node = {"kind": "var", "name": name}
             return self._postfix(node)
         if tok[0] == "LBRACKET":
@@ -393,6 +395,8 @@ def _compile_expr(node, base=0):
         return [{"op": "const", "value": node["value"]}]
     if node["kind"] == "bool":
         return [{"op": "const", "value": node["value"]}]
+    if node["kind"] == "none":
+        return [{"op": "const", "value": None}]
     if node["kind"] == "var":
         return [{"op": "load", "name": node["name"]}]
     if node["kind"] == "call":
