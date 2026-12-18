@@ -86,30 +86,6 @@ export fn vm_reverse(values, index, result):
         return result
     return vm_reverse(values, index - 1, append(result, values[index]))
 
-export fn vm_sort_insert(sorted, item, index, result):
-    if index >= len(sorted):
-        return append(result, item)
-    if item < sorted[index]:
-        let out = append(result, item)
-        let rest = index
-        while true:
-            if rest >= len(sorted):
-                break
-            out = append(out, sorted[rest])
-            rest = rest + 1
-        return out
-    return vm_sort_insert(sorted, item, index + 1, append(result, sorted[index]))
-
-export fn vm_sort_list(values, index, sorted):
-    if index >= len(values):
-        return sorted
-    return vm_sort_list(values, index + 1, vm_sort_insert(sorted, values[index], 0, []))
-
-export fn vm_range_list(current, end, result):
-    if current >= end:
-        return result
-    return vm_range_list(current + 1, end, append(result, current))
-
 export fn vm_from_json_value(value):
     if type(value) == "map":
         let out = {"entries": [], "vm_map": true}
@@ -1485,12 +1461,12 @@ export fn vm_step(state, instruction):
                 return vm_fail(arguments["state"], "arity_error:sort")
             if not starts_with(json(arguments["values"][0]), "["):
                 return vm_fail(arguments["state"], "sort_non_list")
-            return vm_push(arguments["state"], vm_sort_list(arguments["values"][0], 0, []))
+            return vm_push(arguments["state"], sort(arguments["values"][0]))
         if name == "range":
             if instruction["argc"] == 1:
-                return vm_push(arguments["state"], vm_range_list(0, arguments["values"][0], []))
+                return vm_push(arguments["state"], range(0, arguments["values"][0]))
             if instruction["argc"] == 2:
-                return vm_push(arguments["state"], vm_range_list(arguments["values"][0], arguments["values"][1], []))
+                return vm_push(arguments["state"], range(arguments["values"][0], arguments["values"][1]))
             return vm_fail(arguments["state"], "arity_error:range")
         if name == "from_json":
             if instruction["argc"] != 1:
