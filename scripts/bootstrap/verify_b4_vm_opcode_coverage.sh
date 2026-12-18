@@ -715,6 +715,8 @@ let builtin_string_source = "say starts_with(\"zap.zp\", \"zap\")\nsay ends_with
 check_runner("builtin_string_ops", runner_run_source(builtin_string_source))
 let builtin_len_contains_source = "say len(\"hello\")\nsay contains(\"hello\", \"ell\")\nsay contains([1, 2], 2)\nsay len([1, 2, 3])"
 check_runner("builtin_len_contains", runner_run_source(builtin_len_contains_source))
+let none_literal_source = "let x = none\nsay x == none\nsay x != 1\nsay true\nsay false"
+check_runner("none_literal", runner_run_source(none_literal_source))
 let builtin_list_source = "say sort([\"b\", \"a\", \"c\"])\nsay sort([3, 1, 2])\nsay range(0, 3)\nsay range(2)"
 check_runner("builtin_sort_range", runner_run_source(builtin_list_source))
 let builtin_json_source = "say from_json(\"[1, 2]\")[1]\nsay from_json(\"42\") + 1\nsay type([1])\nsay type(\"x\")\nsay type(3)"
@@ -909,6 +911,7 @@ f5_closure_break_not_outer_loop:[6]:ok:0
 f5_closure_recursion_unsupported:[]:error:unknown_call:inner:1
 builtin_string_ops:[true,true,"ell","e","hi",["a","b","c"],"a-b"]:ok:0
 builtin_len_contains:[5,true,true,3]:ok:0
+none_literal:[true,true,true,false]:ok:0
 builtin_sort_range:[["a","b","c"],[1,2,3],[0,1,2],[0,1]]:ok:0
 builtin_from_json_type:[2,43,"list","text","number"]:ok:0
 builtin_read_write_text:["hi"]:ok:0
