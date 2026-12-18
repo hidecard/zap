@@ -188,7 +188,7 @@ export fn seed_parse_postfix(tokens, pos, node):
         let tok = seed_parse_peek(tokens, p)
         if tok["kind"] == "LBRACKET":
             p = p + 1
-            let index_result = seed_parse_comparison(tokens, p)
+            let index_result = seed_parse_or(tokens, p)
             let index = index_result["node"]
             p = index_result["pos"]
             p = p + 1
@@ -207,14 +207,14 @@ export fn seed_parse_postfix(tokens, pos, node):
                     if method_close["kind"] == "OP" and method_close["value"] == ")":
                         p = p + 1
                     else:
-                        let method_first = seed_parse_comparison(tokens, p)
+                        let method_first = seed_parse_or(tokens, p)
                         method_args = append(method_args, method_first["node"])
                         p = method_first["pos"]
                         while true:
                             let method_sep = seed_parse_peek(tokens, p)
                             if method_sep["kind"] == "OP" and method_sep["value"] == ",":
                                 p = p + 1
-                                let method_next = seed_parse_comparison(tokens, p)
+                                let method_next = seed_parse_or(tokens, p)
                                 method_args = append(method_args, method_next["node"])
                                 p = method_next["pos"]
                             else:
@@ -230,13 +230,13 @@ export fn seed_parse_postfix(tokens, pos, node):
 
 export fn seed_parse_map_entry(tokens, pos):
     let p = pos
-    let key_result = seed_parse_comparison(tokens, p)
+    let key_result = seed_parse_or(tokens, p)
     let key = key_result["node"]
     p = key_result["pos"]
     let sep = seed_parse_peek(tokens, p)
     if sep["kind"] == "OP" and sep["value"] == ":":
         p = p + 1
-    let value_result = seed_parse_comparison(tokens, p)
+    let value_result = seed_parse_or(tokens, p)
     let value = value_result["node"]
     p = value_result["pos"]
     let entry = []
@@ -271,7 +271,7 @@ export fn seed_parse_primary(tokens, pos):
         let after = seed_parse_peek(tokens, p)
         if name == "len" and after["kind"] == "OP" and after["value"] == "(":
             p = p + 1
-            let arg_result = seed_parse_comparison(tokens, p)
+            let arg_result = seed_parse_or(tokens, p)
             let arg = arg_result["node"]
             p = arg_result["pos"]
             p = p + 1
@@ -279,14 +279,14 @@ export fn seed_parse_primary(tokens, pos):
         if seed_parse_is_map_builtin(name) and after["kind"] == "OP" and after["value"] == "(":
             p = p + 1
             let args = []
-            let first_result = seed_parse_comparison(tokens, p)
+            let first_result = seed_parse_or(tokens, p)
             args = append(args, first_result["node"])
             p = first_result["pos"]
             while true:
                 let sep = seed_parse_peek(tokens, p)
                 if sep["kind"] == "OP" and sep["value"] == ",":
                     p = p + 1
-                    let next_result = seed_parse_comparison(tokens, p)
+                    let next_result = seed_parse_or(tokens, p)
                     args = append(args, next_result["node"])
                     p = next_result["pos"]
                 else:
@@ -300,14 +300,14 @@ export fn seed_parse_primary(tokens, pos):
             if close["kind"] == "OP" and close["value"] == ")":
                 p = p + 1
             else:
-                let first_result = seed_parse_comparison(tokens, p)
+                let first_result = seed_parse_or(tokens, p)
                 args = append(args, first_result["node"])
                 p = first_result["pos"]
                 while true:
                     let sep = seed_parse_peek(tokens, p)
                     if sep["kind"] == "OP" and sep["value"] == ",":
                         p = p + 1
-                        let next_result = seed_parse_comparison(tokens, p)
+                        let next_result = seed_parse_or(tokens, p)
                         args = append(args, next_result["node"])
                         p = next_result["pos"]
                     else:
@@ -326,14 +326,14 @@ export fn seed_parse_primary(tokens, pos):
         let elements = []
         let first = seed_parse_peek(tokens, p)
         if first["kind"] != "RBRACKET":
-            let first_result = seed_parse_comparison(tokens, p)
+            let first_result = seed_parse_or(tokens, p)
             elements = append(elements, first_result["node"])
             p = first_result["pos"]
             while true:
                 let sep = seed_parse_peek(tokens, p)
                 if sep["kind"] == "OP" and sep["value"] == ",":
                     p = p + 1
-                    let next_result = seed_parse_comparison(tokens, p)
+                    let next_result = seed_parse_or(tokens, p)
                     elements = append(elements, next_result["node"])
                     p = next_result["pos"]
                 else:
@@ -361,7 +361,7 @@ export fn seed_parse_primary(tokens, pos):
         return seed_parse_postfix(tokens, p, {"entries": entries, "kind": "map"})
     if tok["kind"] == "OP" and tok["value"] == "(":
         p = p + 1
-        let inner_result = seed_parse_comparison(tokens, p)
+        let inner_result = seed_parse_or(tokens, p)
         let node = inner_result["node"]
         p = inner_result["pos"]
         p = p + 1

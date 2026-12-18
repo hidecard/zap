@@ -75,8 +75,22 @@ export fn seed_tokenize_expr(text):
                         break
                     if char_at(text, j) == "\"":
                         break
-                    value = value + char_at(text, j)
-                    j = j + 1
+                    if char_at(text, j) == "\\" and j + 1 < n:
+                        let esc = char_at(text, j + 1)
+                        if esc == "n":
+                            value = value + "\n"
+                        else:
+                            if esc == "t":
+                                value = value + "\t"
+                            else:
+                                if esc == "r":
+                                    value = value + "\r"
+                                else:
+                                    value = value + esc
+                        j = j + 2
+                    else:
+                        value = value + char_at(text, j)
+                        j = j + 1
                 tokens = append(tokens, {"kind": "STRING", "value": value})
                 i = j + 1
             else:
