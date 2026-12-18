@@ -339,6 +339,13 @@ export fn vm_map_values(mapping):
         result = append(result, entry["value"])
     return result
 
+export fn vm_text_contains(container, needle, index):
+    if index + len(needle) > len(container):
+        return false
+    if substring(container, index, index + len(needle)) == needle:
+        return true
+    return vm_text_contains(container, needle, index + 1)
+
 export fn vm_contains_value(container, needle):
     if vm_is_map(container):
         return vm_map_has_key(container, needle)
@@ -347,6 +354,8 @@ export fn vm_contains_value(container, needle):
             if item == needle:
                 return true
         return false
+    if starts_with(json(container), "\"") and starts_with(json(needle), "\""):
+        return vm_text_contains(container, needle, 0)
     return none
 
 export fn vm_map_json_text(mapping):
@@ -1297,7 +1306,10 @@ export fn vm_step(state, instruction):
         if name == "contains":
             if instruction["argc"] != 2:
                 return vm_fail(arguments["state"], "arity_error:contains")
-            return vm_push(arguments["state"], contains(arguments["values"][0], arguments["values"][1]))
+            let contains_found = vm_contains_value(arguments["values"][0], arguments["values"][1])
+            if contains_found == none:
+                return vm_fail(arguments["state"], "contains_non_container")
+            return vm_push(arguments["state"], contains_found)
         if name == "keys" or name == "values":
             if instruction["argc"] != 1:
                 return vm_fail(arguments["state"], "arity_error:" + name)
