@@ -48,8 +48,13 @@ def _tokenize_expr(text):
             j = i + 1
             s = ""
             while j < n and text[j] != '"':
-                s += text[j]
-                j += 1
+                if text[j] == "\\" and j + 1 < n:
+                    esc = text[j + 1]
+                    s += {"n": "\n", "t": "\t", "r": "\r"}.get(esc, esc)
+                    j += 2
+                else:
+                    s += text[j]
+                    j += 1
             tokens.append(("STRING", s))
             i = j + 1
         elif c == '[':
@@ -177,7 +182,7 @@ class _ExprParser:
     def _postfix(self, node):
         while self.peek()[0] == "LBRACKET":
             self.take()
-            index = self._comparison()
+            index = self._or()
             self.take()  # ']'
             node = {"kind": "index_expr", "base": node, "index": index}
         return node
@@ -202,17 +207,17 @@ class _ExprParser:
             name = self.take()[1]
             if name == "len" and self.peek()[0] == "OP" and self.peek()[1] == "(":
                 self.take()
-                arg = self._comparison()
+                arg = self._or()
                 self.take()  # ')'
                 node = {"kind": "len", "arg": arg}
                 return self._postfix(node)
             if name in ("keys", "values", "has_key", "contains", "append", "map_get", "map_set") \
                     and self.peek()[0] == "OP" and self.peek()[1] == "(":
                 self.take()
-                args = [self._comparison()]
+                args = [self._or()]
                 while self.peek()[0] == "OP" and self.peek()[1] == ",":
                     self.take()
-                    args.append(self._comparison())
+                    args.append(self._or())
                 self.take()  # ')'
                 node = {"kind": name, "args": args}
                 return self._postfix(node)
@@ -222,10 +227,10 @@ class _ExprParser:
                 if self.peek()[0] == "OP" and self.peek()[1] == ")":
                     self.take()
                 else:
-                    args.append(self._comparison())
+                    args.append(self._or())
                     while self.peek()[0] == "OP" and self.peek()[1] == ",":
                         self.take()
-                        args.append(self._comparison())
+                        args.append(self._or())
                     self.take()  # ')'
                 node = {"kind": "call", "name": name, "args": args}
                 return self._postfix(node)
@@ -241,10 +246,10 @@ class _ExprParser:
             self.take()
             elements = []
             if self.peek()[0] != "RBRACKET":
-                elements.append(self._comparison())
+                elements.append(self._or())
                 while self.peek()[0] == "OP" and self.peek()[1] == ",":
                     self.take()
-                    elements.append(self._comparison())
+                    elements.append(self._or())
             self.take()  # ']'
             node = {"kind": "list", "elements": elements}
             return self._postfix(node)
@@ -261,17 +266,17 @@ class _ExprParser:
             return self._postfix(node)
         if tok[0] == "OP" and tok[1] == "(":
             self.take()
-            node = self._comparison()
+            node = self._or()
             self.take()  # ')'
             return self._postfix(node)
         self.take()
         return {"kind": "num", "value": 0}
 
     def _map_entry(self):
-        key = self._comparison()
+        key = self._or()
         if self.peek()[0] == "OP" and self.peek()[1] == ":":
             self.take()
-        value = self._comparison()
+        value = self._or()
         return (key, value)
 
 

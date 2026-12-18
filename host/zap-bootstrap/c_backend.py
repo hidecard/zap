@@ -69,7 +69,7 @@ def _c_escape(value):
 # language surface relies on; anything else must be a Zap-defined function.
 _BUILTIN_SPECS = {
     "str": (1, "vstr(fmt(bi_args[0]))"),
-    "int": (1, "vstr(from_int(to_int(bi_args[0]->str)))"),
+    "int": (1, "vnum(from_int(to_int(bi_args[0]->str)))"),
     "json": (1, "json_serialize(bi_args[0])"),
     "len_str": (1, "string_length(bi_args[0])"),
     "keys": (1, "map_keys(bi_args[0])"),
@@ -79,26 +79,26 @@ _BUILTIN_SPECS = {
     "push": (2, "list_append_value(bi_args[0], bi_args[1])"),
     "reverse": (1, "list_reverse_value(bi_args[0])"),
     "argv": (0, "builtin_argv()"),
-    "argc": (0, "vstr(from_int((int32_t)(g_argc > 0 ? g_argc - 1 : 0)))"),
+    "argc": (0, "vnum(from_int((int32_t)(g_argc > 0 ? g_argc - 1 : 0)))"),
     "read_file": (1, "read_file_text(bi_args[0]->str ? bi_args[0]->str : \"\")"),
     "write_file": (2, "write_file_text(bi_args[0]->str ? bi_args[0]->str : \"\", bi_args[1]->str ? bi_args[1]->str : \"\")"),
     "exists": (1, "file_exists(bi_args[0]->str ? bi_args[0]->str : \"\")"),
-    "is_error": (1, "vstr(is_error(bi_args[0]) ? \"true\" : \"false\")"),
+    "is_error": (1, "vbool(is_error(bi_args[0]) ? \"true\" : \"false\")"),
     "error": (1, "verr(bi_args[0]->str ? bi_args[0]->str : \"\")"),
     "error_message": (1, "vstr(is_error(bi_args[0]) && bi_args[0]->str ? bi_args[0]->str : \"\")"),
     "unwrap": (1, "unwrap_value(bi_args[0])"),
     "some": (1, "vsome(bi_args[0])"),
     "none": (0, "vnone()"),
-    "option_is_some": (1, "vstr(bi_args[0]->kind == VK_SOME ? \"true\" : \"false\")"),
-    "is_some": (1, "vstr(bi_args[0]->kind == VK_SOME ? \"true\" : \"false\")"),
-    "option_is_none": (1, "vstr(bi_args[0]->kind == VK_NONE ? \"true\" : \"false\")"),
-    "is_none": (1, "vstr(bi_args[0]->kind == VK_NONE ? \"true\" : \"false\")"),
+    "option_is_some": (1, "vbool(bi_args[0]->kind == VK_SOME)"),
+    "is_some": (1, "vbool(bi_args[0]->kind == VK_SOME)"),
+    "option_is_none": (1, "vbool(bi_args[0]->kind == VK_NONE)"),
+    "is_none": (1, "vbool(bi_args[0]->kind == VK_NONE)"),
     "option_unwrap_or": (2, "option_unwrap_or_value(bi_args[0], bi_args[1])"),
     "async": (1, "async_new_value(bi_args[0])"),
     "await": (1, "task_run(bi_args[0]->task_id)"),
     "join": (2, "list_join_value(bi_args[0], bi_args[1]->str ? bi_args[1]->str : \"\")"),
     "diagnostic": (2, "vstr(diagnostic_format(bi_args[0]->str ? bi_args[0]->str : \"\", bi_args[1]->str ? bi_args[1]->str : \"\"))"),
-    "equal": (2, "vstr(string_equals(bi_args[0], bi_args[1]) ? \"true\" : \"false\")"),
+    "equal": (2, "vbool(string_equals(bi_args[0], bi_args[1]))"),
     "exit": (1, "builtin_exit(bi_args[0])"),
     # String/list primitives the bootstrap chain (seed frontend, VM,
     # compiler driver) calls directly. Semantics follow the Rust
@@ -303,7 +303,7 @@ def emit_c(program, out_path):
     lines.append("")
     lines.append("static char *fmt(value *v);")
     lines.append("")
-    lines.append("enum { VK_STR = 0, VK_LIST = 1, VK_MAP = 2, VK_ERROR = 3, VK_SOME = 4, VK_NONE = 5, VK_TASK = 6 };")
+    lines.append("enum { VK_STR = 0, VK_LIST = 1, VK_MAP = 2, VK_ERROR = 3, VK_SOME = 4, VK_NONE = 5, VK_TASK = 6, VK_NUM = 7, VK_BOOL = 8 };")
     lines.append("")
     lines.append("struct value {")
     lines.append("  int kind;")
@@ -345,6 +345,18 @@ def emit_c(program, out_path):
     lines.append("static value *vstr(const char *s) {")
     lines.append("  value *v = vmake(VK_STR);")
     lines.append("  v->str = strdup(s ? s : \"\");")
+    lines.append("  return v;")
+    lines.append("}")
+    lines.append("")
+    lines.append("static value *vnum(const char *s) {")
+    lines.append("  value *v = vmake(VK_NUM);")
+    lines.append("  v->str = strdup(s ? s : \"0\");")
+    lines.append("  return v;")
+    lines.append("}")
+    lines.append("")
+    lines.append("static value *vbool(int matched) {")
+    lines.append("  value *v = vmake(VK_BOOL);")
+    lines.append("  v->str = strdup(matched ? \"true\" : \"false\");")
     lines.append("  return v;")
     lines.append("}")
     lines.append("")
@@ -393,6 +405,8 @@ def emit_c(program, out_path):
     lines.append("  frame *frames;")
     lines.append("  int frame_count;")
     lines.append("} state;")
+    lines.append("")
+    lines.append("static state *g_state = NULL;")
     lines.append("")
     lines.append("static void push(state *st, value *v) {")
     lines.append("  if (st->stack_count >= st->stack_cap) {")
@@ -485,7 +499,7 @@ def emit_c(program, out_path):
     lines.append("static bool to_bool(value *v) {")
     lines.append("  if (v == NULL) return false;")
     lines.append("  if (v->kind == VK_NONE) return false;")
-    lines.append("  if (v->kind == VK_STR) {")
+    lines.append("  if (v->kind == VK_STR || v->kind == VK_NUM || v->kind == VK_BOOL) {")
     lines.append("    if (v->str == NULL || v->str[0] == 0) return false;")
     lines.append("    if (strcmp(v->str, \"false\") == 0) return false;")
     lines.append("    if (strcmp(v->str, \"0\") == 0) return false;")
@@ -544,7 +558,7 @@ def emit_c(program, out_path):
     lines.append("")
     lines.append("static value *map_has_key(value *map, const char *key) {")
     lines.append("  if (map->kind != VK_MAP) { fprintf(stderr, \"map_has_key_non_map\\n\"); exit(1); }")
-    lines.append("  return vstr(map_find(map, key) >= 0 ? \"true\" : \"false\");")
+    lines.append("  return vbool(map_find(map, key) >= 0);")
     lines.append("}")
     lines.append("")
     lines.append("static value *map_keys(value *map) {")
@@ -604,18 +618,18 @@ def emit_c(program, out_path):
     lines.append("  if (container->kind == VK_LIST) {")
     lines.append("    for (int i = 0; i < container->count; ++i) {")
     lines.append("      value *item = container->items[i];")
-    lines.append("      if (item == needle) return vstr(\"true\");")
-    lines.append("      if (item->str != NULL && needle->str != NULL && strcmp(item->str, needle->str) == 0) return vstr(\"true\");")
+    lines.append("      if (item == needle) return vbool(1);")
+    lines.append("      if (item->kind == needle->kind && item->str != NULL && needle->str != NULL && strcmp(item->str, needle->str) == 0) return vbool(1);")
     lines.append("    }")
-    lines.append("    return vstr(\"false\");")
+    lines.append("    return vbool(0);")
     lines.append("  }")
     lines.append("  if (container->kind == VK_MAP) {")
-    lines.append("    return vstr(map_find(container, needle->str ? needle->str : \"\") >= 0 ? \"true\" : \"false\");")
+    lines.append("    return vbool(map_find(container, needle->str ? needle->str : \"\") >= 0);")
     lines.append("  }")
     lines.append("  if (container->kind == VK_STR) {")
     lines.append("    const char *haystack = container->str ? container->str : \"\";")
     lines.append("    const char *needle_text = needle->str ? needle->str : \"\";")
-    lines.append("    return vstr(strstr(haystack, needle_text) != NULL ? \"true\" : \"false\");")
+    lines.append("    return vbool(strstr(haystack, needle_text) != NULL);")
     lines.append("  }")
     lines.append("  fprintf(stderr, \"contains_non_container\\n\");")
     lines.append("  exit(1);")
@@ -690,7 +704,8 @@ def emit_c(program, out_path):
     lines.append("    case VK_TASK: return vstr(\"task\");")
     lines.append("    default: break;")
     lines.append("  }")
-    lines.append("  if (is_int_str(v->str)) return vstr(\"int\");")
+    lines.append("  if (v->kind == VK_NUM) return vstr(\"int\");")
+    lines.append("  if (v->kind == VK_BOOL) return vstr(\"bool\");")
     lines.append("  return vstr(\"str\");")
     lines.append("}")
     lines.append("")
@@ -705,6 +720,7 @@ def emit_c(program, out_path):
     lines.append("}")
     lines.append("")
     lines.append("static value *builtin_exit(value *code) {")
+    lines.append("  if (g_state != NULL) { for (int i = 0; i < g_state->output_count; ++i) printf(\"%s\\n\", g_state->output[i]); g_state->output_count = 0; }")
     lines.append("  fflush(stdout);")
     lines.append("  exit((int)to_int(code->str ? code->str : \"0\"));")
     lines.append("  return vnone();")
@@ -714,7 +730,7 @@ def emit_c(program, out_path):
     lines.append("  return (v != NULL && v->str != NULL) ? v->str : \"\";")
     lines.append("}")
     lines.append("static value *bool_value(int matched) {")
-    lines.append("  return vstr(matched ? \"true\" : \"false\");")
+    lines.append("  return vbool(matched);")
     lines.append("}")
     lines.append("static value *string_starts_with(value *v, value *part) {")
     lines.append("  const char *s = value_text(v);")
@@ -897,7 +913,7 @@ def emit_c(program, out_path):
     lines.append("static int sort_compare(value *a, value *b) {")
     lines.append("  const char *l = value_text(a);")
     lines.append("  const char *r = value_text(b);")
-    lines.append("  if (is_int_str(l) && is_int_str(r)) {")
+    lines.append("  if (a->kind == VK_NUM && b->kind == VK_NUM) {")
     lines.append("    int32_t li = to_int(l);")
     lines.append("    int32_t ri = to_int(r);")
     lines.append("    if (li < ri) return -1;")
@@ -925,7 +941,7 @@ def emit_c(program, out_path):
     lines.append("  long start = to_int(value_text(start_v));")
     lines.append("  long end = to_int(value_text(end_v));")
     lines.append("  value *out = vlist();")
-    lines.append("  for (long i = start; i < end; ++i) list_push(out, vstr(from_int((int32_t)i)));")
+    lines.append("  for (long i = start; i < end; ++i) list_push(out, vnum(from_int((int32_t)i)));")
     lines.append("  return out;")
     lines.append("}")
     lines.append("static value *type_value(value *v) {")
@@ -939,8 +955,8 @@ def emit_c(program, out_path):
     lines.append("    case VK_TASK: return vstr(\"future\");")
     lines.append("    default: break;")
     lines.append("  }")
-    lines.append("  if (strcmp(value_text(v), \"true\") == 0 || strcmp(value_text(v), \"false\") == 0) return vstr(\"bool\");")
-    lines.append("  if (is_int_str(value_text(v))) return vstr(\"number\");")
+    lines.append("  if (v->kind == VK_BOOL) return vstr(\"bool\");")
+    lines.append("  if (v->kind == VK_NUM) return vstr(\"number\");")
     lines.append("  return vstr(\"text\");")
     lines.append("}")
     lines.append("static const char *g_json_cursor = NULL;")
@@ -1029,7 +1045,7 @@ def emit_c(program, out_path):
     lines.append("  }")
     lines.append("  if (*g_json_cursor == '\"') g_json_cursor++;")
     lines.append("  buf[len] = 0;")
-    lines.append("  value *out = vstr(buf);")
+    lines.append("  value *out = vnum(buf);")
     lines.append("  free(buf);")
     lines.append("  return out;")
     lines.append("}")
@@ -1068,8 +1084,8 @@ def emit_c(program, out_path):
     lines.append("      return out;")
     lines.append("    }")
     lines.append("  }")
-    lines.append("  if (strncmp(g_json_cursor, \"true\", 4) == 0) { g_json_cursor += 4; return vstr(\"true\"); }")
-    lines.append("  if (strncmp(g_json_cursor, \"false\", 5) == 0) { g_json_cursor += 5; return vstr(\"false\"); }")
+    lines.append("  if (strncmp(g_json_cursor, \"true\", 4) == 0) { g_json_cursor += 4; return vbool(1); }")
+    lines.append("  if (strncmp(g_json_cursor, \"false\", 5) == 0) { g_json_cursor += 5; return vbool(0); }")
     lines.append("  if (strncmp(g_json_cursor, \"null\", 4) == 0) { g_json_cursor += 4; return vnone(); }")
     lines.append("  const char *start = g_json_cursor;")
     lines.append("  while ((*g_json_cursor >= '0' && *g_json_cursor <= '9') || *g_json_cursor == '-' || *g_json_cursor == '+' || *g_json_cursor == '.' || *g_json_cursor == 'e' || *g_json_cursor == 'E') g_json_cursor++;")
@@ -1120,10 +1136,10 @@ def emit_c(program, out_path):
     lines.append("")
     lines.append("static value *write_file_text(const char *path, const char *content) {")
     lines.append("  FILE *fh = fopen(path, \"wb\");")
-    lines.append("  if (fh == NULL) return vstr(\"false\");")
+    lines.append("  if (fh == NULL) return vbool(0);")
     lines.append("  if (content != NULL && content[0] != 0) fwrite(content, 1, strlen(content), fh);")
     lines.append("  fclose(fh);")
-    lines.append("  return vstr(\"true\");")
+    lines.append("  return vbool(1);")
     lines.append("}")
     lines.append("")
     lines.append("static value *write_text_value(value *path, value *content) {")
@@ -1134,9 +1150,9 @@ def emit_c(program, out_path):
     lines.append("")
     lines.append("static value *file_exists(const char *path) {")
     lines.append("  FILE *fh = fopen(path, \"rb\");")
-    lines.append("  if (fh == NULL) return vstr(\"false\");")
+    lines.append("  if (fh == NULL) return vbool(0);")
     lines.append("  fclose(fh);")
-    lines.append("  return vstr(\"true\");")
+    lines.append("  return vbool(1);")
     lines.append("}")
     lines.append("")
     lines.append("static value *string_length(value *v) {")
@@ -1145,7 +1161,7 @@ def emit_c(program, out_path):
     lines.append("  for (const unsigned char *p = (const unsigned char *)s; *p != 0; ++p) {")
     lines.append("    if ((*p & 0xC0) != 0x80) chars++;")
     lines.append("  }")
-    lines.append("  return vstr(from_int(chars));")
+    lines.append("  return vnum(from_int(chars));")
     lines.append("}")
     lines.append("")
     lines.append("static bool string_equals(value *a, value *b) {")
@@ -1159,7 +1175,7 @@ def emit_c(program, out_path):
     lines.append("  if (a == NULL || b == NULL) return false;")
     lines.append("  if (a->kind != b->kind) return false;")
     lines.append("  switch (a->kind) {")
-    lines.append("    case VK_STR: return string_equals(a, b);")
+    lines.append("    case VK_STR: case VK_NUM: case VK_BOOL: return string_equals(a, b);")
     lines.append("    case VK_NONE: return true;")
     lines.append("    case VK_ERROR: return string_equals(a, b);")
     lines.append("    case VK_SOME: return values_equal(a->items[0], b->items[0]);")
@@ -1186,8 +1202,59 @@ def emit_c(program, out_path):
     lines.append("")
     lines.append("static value *json_serialize(value *v);")
     lines.append("")
+    lines.append("static char *json_escape(const char *s) {")
+    lines.append("  size_t cap = strlen(s) * 6 + 3;")
+    lines.append("  char *buf = (char *)malloc(cap);")
+    lines.append("  size_t len = 0;")
+    lines.append("  buf[len++] = '\\\"';")
+    lines.append("  for (const unsigned char *p = (const unsigned char *)s; *p != 0; ++p) {")
+    lines.append("    unsigned char c = *p;")
+    lines.append("    if (c == '\\\"' || c == '\\\\') { buf[len++] = '\\\\'; buf[len++] = (char)c; }")
+    lines.append("    else if (c == '\\n') { buf[len++] = '\\\\'; buf[len++] = 'n'; }")
+    lines.append("    else if (c == '\\r') { buf[len++] = '\\\\'; buf[len++] = 'r'; }")
+    lines.append("    else if (c == '\\t') { buf[len++] = '\\\\'; buf[len++] = 't'; }")
+    lines.append("    else if (c < 0x20) { len += (size_t)snprintf(buf + len, cap - len, \"\\\\u%04x\", c); }")
+    lines.append("    else buf[len++] = (char)c;")
+    lines.append("  }")
+    lines.append("  buf[len++] = '\\\"';")
+    lines.append("  buf[len] = 0;")
+    lines.append("  return buf;")
+    lines.append("}")
+    lines.append("")
+    lines.append("static char *json_text(value *v) {")
+    lines.append("  if (v == NULL || v->kind == VK_NONE) return strdup(\"null\");")
+    lines.append("  if (v->kind == VK_STR || v->kind == VK_ERROR) return json_escape(v->str ? v->str : \"\");")
+    lines.append("  if (v->kind == VK_NUM || v->kind == VK_BOOL) return strdup(v->str ? v->str : \"0\");")
+    lines.append("  if (v->kind == VK_SOME) return json_text(v->items[0]);")
+    lines.append("  if (v->kind == VK_LIST || v->kind == VK_MAP) {")
+    lines.append("    size_t cap = 64; size_t len = 0;")
+    lines.append("    char *buf = (char *)malloc(cap);")
+    lines.append("    buf[len++] = v->kind == VK_LIST ? '[' : '{';")
+    lines.append("    for (int i = 0; i < v->count; ++i) {")
+    lines.append("      char *part = NULL;")
+    lines.append("      if (v->kind == VK_MAP) {")
+    lines.append("        char *key = json_escape(v->items[i]->str ? v->items[i]->str : \"\");")
+    lines.append("        char *val = json_text(v->vals[i]);")
+    lines.append("        part = (char *)malloc(strlen(key) + strlen(val) + 2);")
+    lines.append("        sprintf(part, \"%s:%s\", key, val);")
+    lines.append("        free(key); free(val);")
+    lines.append("      } else {")
+    lines.append("        part = json_text(v->items[i]);")
+    lines.append("      }")
+    lines.append("      size_t need = len + strlen(part) + 3;")
+    lines.append("      while (need > cap) { cap *= 2; buf = (char *)realloc(buf, cap); }")
+    lines.append("      if (i > 0) buf[len++] = ',';")
+    lines.append("      strcpy(buf + len, part); len += strlen(part); free(part);")
+    lines.append("    }")
+    lines.append("    buf[len++] = v->kind == VK_LIST ? ']' : '}';")
+    lines.append("    buf[len] = 0;")
+    lines.append("    return buf;")
+    lines.append("  }")
+    lines.append("  return strdup(\"null\");")
+    lines.append("}")
+    lines.append("")
     lines.append("static value *json_serialize(value *v) {")
-    lines.append("  char *s = fmt(v);")
+    lines.append("  char *s = json_text(v);")
     lines.append("  value *out = vstr(s);")
     lines.append("  free(s);")
     lines.append("  return out;")
@@ -1198,7 +1265,7 @@ def emit_c(program, out_path):
     lines.append("")
     lines.append("static char *fmt(value *v) {")
     lines.append("  if (v == NULL) return strdup(\"\");")
-    lines.append("  if (v->kind == VK_STR) return strdup(v->str ? v->str : \"\");")
+    lines.append("  if (v->kind == VK_STR || v->kind == VK_NUM || v->kind == VK_BOOL) return strdup(v->str ? v->str : \"\");")
     lines.append("  if (v->kind == VK_NONE) return strdup(\"none\");")
     lines.append("  if (v->kind == VK_ERROR) {")
     lines.append("    size_t n = strlen(v->str ? v->str : \"\") + 32;")
@@ -1461,15 +1528,16 @@ def emit_c(program, out_path):
         if value is None:
             return "  push(&st, vnone());"
         if isinstance(value, bool):
-            return '  push(&st, vstr("%s"));' % ("true" if value else "false")
+            return "  push(&st, vbool(%d));" % (1 if value else 0)
         if isinstance(value, (int, float)):
-            return "  push(&st, vstr(from_int(%d)));" % int(value)
+            return "  push(&st, vnum(from_int(%d)));" % int(value)
         return "  push(&st, vstr(%s));" % json.dumps(str(value))
 
     lines.append("int main(int argc, char **argv) {")
     lines.append("  g_argc = argc;")
     lines.append("  g_argv = argv;")
     lines.append("  state st = {0};")
+    lines.append("  g_state = &st;")
     lines.append("  value *a;")
     lines.append("  value *b;")
     lines.append("  value *c;")
@@ -1505,10 +1573,10 @@ def emit_c(program, out_path):
             short_label = idx + len(program) + 1
             end_label = idx + len(program) + 2
             lines.append("  if (!to_bool(b)) { goto label_%d; }" % short_label)
-            lines.append("  push(&st, vstr(to_bool(a) ? \"true\" : \"false\"));")
+            lines.append("  push(&st, vbool(to_bool(a)));")
             lines.append("  goto label_%d;" % end_label)
             lines.append("label_%d:" % short_label)
-            lines.append("  push(&st, vstr(\"false\"));")
+            lines.append("  push(&st, vbool(0));")
             lines.append("label_%d:" % end_label)
         elif op == "or":
             lines.append("  a = pop(&st);")
@@ -1516,10 +1584,10 @@ def emit_c(program, out_path):
             short_label = idx + len(program) + 1
             end_label = idx + len(program) + 2
             lines.append("  if (to_bool(b)) { goto label_%d; }" % short_label)
-            lines.append("  push(&st, vstr(to_bool(a) ? \"true\" : \"false\"));")
+            lines.append("  push(&st, vbool(to_bool(a)));")
             lines.append("  goto label_%d;" % end_label)
             lines.append("label_%d:" % short_label)
-            lines.append("  push(&st, vstr(\"true\"));")
+            lines.append("  push(&st, vbool(1));")
             lines.append("label_%d:" % end_label)
         elif op in ("add", "subtract", "multiply", "divide", "remainder", "less", "greater",
                     "equal", "not_equal", "less_equal", "greater_equal", "in",
@@ -1529,30 +1597,30 @@ def emit_c(program, out_path):
                 lines.append("  ia = to_int(a->str);")
                 lines.append("  ib = to_int(b->str);")
                 if op == "add":
-                    lines.append("  if (is_int_str(a->str) && is_int_str(b->str)) push(&st, vstr(from_int(ia + ib)));")
+                    lines.append("  if (a->kind == VK_NUM && b->kind == VK_NUM) push(&st, vnum(from_int(ia + ib)));")
                     lines.append("  else push(&st, vconcat(a, b));")
                 elif op == "subtract":
-                    lines.append("  push(&st, vstr(from_int(ia - ib)));")
+                    lines.append("  push(&st, vnum(from_int(ia - ib)));")
                 elif op == "multiply":
-                    lines.append("  push(&st, vstr(from_int(ia * ib)));")
+                    lines.append("  push(&st, vnum(from_int(ia * ib)));")
                 elif op == "divide":
                     lines.append("  if (ib == 0) { fprintf(stderr, \"division by zero\\n\"); exit(1); }")
-                    lines.append("  push(&st, vstr(from_int(ia / ib)));")
+                    lines.append("  push(&st, vnum(from_int(ia / ib)));")
                 elif op == "remainder":
                     lines.append("  if (ib == 0) { fprintf(stderr, \"division by zero\\n\"); exit(1); }")
-                    lines.append("  push(&st, vstr(from_int(ia % ib)));")
+                    lines.append("  push(&st, vnum(from_int(ia % ib)));")
                 elif op == "less":
-                    lines.append("  push(&st, vstr(ia < ib ? \"true\" : \"false\"));")
+                    lines.append("  push(&st, vbool(ia < ib));")
                 elif op == "less_equal":
-                    lines.append("  push(&st, vstr(ia <= ib ? \"true\" : \"false\"));")
+                    lines.append("  push(&st, vbool(ia <= ib));")
                 elif op == "greater":
-                    lines.append("  push(&st, vstr(ia > ib ? \"true\" : \"false\"));")
+                    lines.append("  push(&st, vbool(ia > ib));")
                 elif op == "greater_equal":
-                    lines.append("  push(&st, vstr(ia >= ib ? \"true\" : \"false\"));")
+                    lines.append("  push(&st, vbool(ia >= ib));")
                 elif op == "equal":
-                    lines.append("  push(&st, vstr(values_equal(a, b) ? \"true\" : \"false\"));")
+                    lines.append("  push(&st, vbool(values_equal(a, b)));")
                 elif op == "not_equal":
-                    lines.append("  push(&st, vstr(values_equal(a, b) ? \"false\" : \"true\"));")
+                    lines.append("  push(&st, vbool(!values_equal(a, b)));")
                 elif op == "in":
                     lines.append("  push(&st, contains_value(b, a));")
                 elif op == "list_concat":
@@ -1561,7 +1629,7 @@ def emit_c(program, out_path):
                     lines.append("  push(&st, vconcat(a, b));")
         elif op == "not":
             lines.append("  a = pop(&st);")
-            lines.append("  push(&st, vstr(to_bool(a) ? \"false\" : \"true\"));")
+            lines.append("  push(&st, vbool(!to_bool(a)));")
         elif op == "dup":
             lines.append("  a = pop(&st);")
             lines.append("  push(&st, a);")
@@ -1594,7 +1662,7 @@ def emit_c(program, out_path):
         elif op == "list_len":
             lines.append("  a = pop(&st);")
             lines.append("  if (a->kind == VK_STR) { push(&st, string_length(a)); }")
-            lines.append("  else if (a->kind == VK_LIST || a->kind == VK_MAP) { push(&st, vstr(from_int(a->count))); }")
+            lines.append("  else if (a->kind == VK_LIST || a->kind == VK_MAP) { push(&st, vnum(from_int(a->count))); }")
             lines.append("  else { fprintf(stderr, \"list_len_non_list\\n\"); exit(1); }")
         elif op == "list_get":
             lines.append("  b = pop(&st);")
@@ -1679,7 +1747,7 @@ def emit_c(program, out_path):
             lines.append("  push(&st, vstr(is_error(a) && a->str ? a->str : \"\"));")
         elif op == "error_is_error":
             lines.append("  a = pop(&st);")
-            lines.append("  push(&st, vstr(is_error(a) ? \"true\" : \"false\"));")
+            lines.append("  push(&st, vbool(is_error(a)));")
         elif op == "error_unwrap":
             lines.append("  a = pop(&st);")
             lines.append("  if (is_error(a)) { fprintf(stderr, \"unwrap on error: %s\\n\", a->str ? a->str : \"\"); exit(1); }")
@@ -1691,10 +1759,10 @@ def emit_c(program, out_path):
             lines.append("  push(&st, vnone());")
         elif op == "option_is_some":
             lines.append("  a = pop(&st);")
-            lines.append("  push(&st, vstr(a->kind == VK_SOME ? \"true\" : \"false\"));")
+            lines.append("  push(&st, vbool(a->kind == VK_SOME));")
         elif op == "option_is_none":
             lines.append("  a = pop(&st);")
-            lines.append("  push(&st, vstr(a->kind == VK_NONE ? \"true\" : \"false\"));")
+            lines.append("  push(&st, vbool(a->kind == VK_NONE));")
         elif op == "option_unwrap":
             lines.append("  a = pop(&st);")
             lines.append("  if (a->kind != VK_SOME) { fprintf(stderr, \"unwrap on none\\n\"); exit(1); }")
@@ -1742,7 +1810,7 @@ def emit_c(program, out_path):
                     lines.append("  {")
                     lines.append("    value *bi_args[1];")
                     lines.append("    bi_args[0] = pop(&st);")
-                    lines.append("    push(&st, range_value(vstr(\"0\"), bi_args[0]));")
+                    lines.append("    push(&st, range_value(vnum(\"0\"), bi_args[0]));")
                     lines.append("  }")
                 elif argc != arity:
                     lines.append(f"  fprintf(stderr, \"arity mismatch calling builtin {name}\\n\");")
