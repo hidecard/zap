@@ -474,6 +474,8 @@ check("in", [{"op": "const", "value": 2}, {"op": "const", "value": 1}, {"op": "c
 check("str_concat", [{"op": "const", "value": "ab"}, {"op": "const", "value": "cd"}, {"op": "str_concat"}, {"op": "print"}, {"op": "halt"}])
 check("list_set_out_of_range", [{"op": "const", "value": 1}, {"op": "make_list", "count": 1}, {"op": "const", "value": 5}, {"op": "const", "value": 9}, {"op": "list_set"}, {"op": "print"}, {"op": "halt"}])
 check("map_get_non_map", [{"op": "const", "value": 1}, {"op": "const", "value": "a"}, {"op": "map_get"}, {"op": "print"}, {"op": "halt"}])
+check("list_contains_text", [{"op": "const", "value": "hello"}, {"op": "dup"}, {"op": "const", "value": "ell"}, {"op": "list_contains"}, {"op": "print"}, {"op": "dup"}, {"op": "const", "value": "z"}, {"op": "list_contains"}, {"op": "print"}, {"op": "const", "value": ""}, {"op": "list_contains"}, {"op": "print"}, {"op": "halt"}])
+check("in_text", [{"op": "const", "value": "ell"}, {"op": "const", "value": "hello"}, {"op": "in"}, {"op": "print"}, {"op": "const", "value": "z"}, {"op": "const", "value": "hello"}, {"op": "in"}, {"op": "print"}, {"op": "halt"}])
 check("contains_non_container", [{"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "list_contains"}, {"op": "print"}, {"op": "halt"}])
 check("b3_dialect_regression", [{"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "add"}, {"op": "print"}, {"op": "const", "value": "a"}, {"op": "const", "value": 1}, {"op": "make_map", "count": 1}, {"op": "const", "value": "a"}, {"op": "index"}, {"op": "print"}, {"op": "halt"}])
 check("option_some_unwrap", [{"op": "const", "value": 42}, {"op": "option_some"}, {"op": "dup"}, {"op": "option_is_some"}, {"op": "print"}, {"op": "option_unwrap"}, {"op": "print"}, {"op": "halt"}])
@@ -753,6 +755,8 @@ in:[true,true,false]:ok
 str_concat:["abcd"]:ok
 list_set_out_of_range:[]:error:index out of range
 map_get_non_map:[]:error:map_get_non_map
+list_contains_text:[true,false,true]:ok
+in_text:[true,false]:ok
 contains_non_container:[]:error:contains_non_container
 b3_dialect_regression:[5,1]:ok
 option_some_unwrap:["true",42]:ok
