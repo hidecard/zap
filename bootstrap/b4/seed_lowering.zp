@@ -2284,6 +2284,15 @@ export fn seed_compile_expr(node, base):
         unary_instrs = seed_lowering_concat(unary_instrs, seed_compile_expr(node["operand"], base + 1))
         unary_instrs = append(unary_instrs, {"op": "subtract"})
         return unary_instrs
+    if kind == "conditional":
+        let cond_part = seed_compile_expr(node["cond"], base)
+        let then_part = seed_compile_expr(node["then"], base + len(cond_part) + 1)
+        let else_part = seed_compile_expr(node["else"], base + len(cond_part) + 1 + len(then_part) + 1)
+        let cond_result = seed_lowering_concat(cond_part, [{"op": "jump_if_false", "target": base + len(cond_part) + 1 + len(then_part) + 1}])
+        cond_result = seed_lowering_concat(cond_result, then_part)
+        cond_result = append(cond_result, {"op": "jump", "target": base + len(cond_part) + 1 + len(then_part) + 1 + len(else_part)})
+        cond_result = seed_lowering_concat(cond_result, else_part)
+        return cond_result
     if kind == "none":
         return [{"op": "const", "value": none}]
     if kind == "num":

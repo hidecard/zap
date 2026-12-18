@@ -269,6 +269,13 @@ export fn seed_parse_primary(tokens, pos):
         let name = tok["value"]
         p = p + 1
         let after = seed_parse_peek(tokens, p)
+        if name == "if":
+            let cond_result = seed_parse_or(tokens, p)
+            p = cond_result["pos"] + 1
+            let then_result = seed_parse_or(tokens, p)
+            p = then_result["pos"] + 1
+            let else_result = seed_parse_or(tokens, p)
+            return {"node": {"cond": cond_result["node"], "else": else_result["node"], "kind": "conditional", "then": then_result["node"]}, "pos": else_result["pos"]}
         if name == "len" and after["kind"] == "OP" and after["value"] == "(":
             p = p + 1
             let arg_result = seed_parse_or(tokens, p)
