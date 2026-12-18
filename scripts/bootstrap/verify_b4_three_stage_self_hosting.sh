@@ -5,6 +5,13 @@ cd "$ROOT_DIR"
 fail() { echo "B4 three-stage self-hosting failed: $*" >&2; exit 1; }
 SEED="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/bin/zap}}"
 [[ -x "$SEED" ]] || fail "prebuilt Zap seed required"
+
+# Windows seed stdout is text-mode CRLF; expected heredocs are LF.
+# Strip only trailing CR per line so content comparison stays exact.
+normalize_crlf() {
+  local f="$1"
+  awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
+}
 REPORT="${B4_THREE_STAGE_REPORT:-target/b4-three-stage-self-hosting.tsv}"
 mkdir -p "$(dirname "$REPORT")"
 runner=$(mktemp "$ROOT_DIR/.zap-b4-three-stage.XXXXXX.zp")
@@ -31,6 +38,8 @@ EOF
 minimal_env=(env -i PATH="$PATH" HOME="$HOME" RUSTC= RUSTUP_HOME= CARGO= CARGO_HOME=)
 "${minimal_env[@]}" "$SEED" "$(basename "$runner")" > "$out_a"
 "${minimal_env[@]}" "$SEED" "$(basename "$runner")" > "$out_b"
+normalize_crlf "$out_a"
+normalize_crlf "$out_b"
 cmp "$out_a" "$out_b" || fail "three-stage artifact changed across fresh processes"
 # Bash 3.2 (the system Bash on macOS runners) does not provide mapfile.
 lines=()

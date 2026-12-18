@@ -132,7 +132,7 @@ if [[ "$run_gates" == "true" ]]; then
     export ZAP_BOOTSTRAP_BIN="$seed_path"
     echo "Using Zap seed: $seed_path"
     # Check if seed is a general-purpose Zap VM or limited seed
-    if "$seed_path" --help 2>/dev/null | grep -q "usage: zap"; then
+    if "$seed_path" --help 2>/dev/null | tr -d '\r' | grep -q "usage: zap"; then
       echo "Seed appears to be a general-purpose Zap VM, running executable gates..."
       echo "Executable gate: byte_determinism..."
     bash scripts/bootstrap/verify_b4_byte_determinism.sh

@@ -23,6 +23,14 @@ fail() {
   exit 1
 }
 
+
+# Windows seed stdout is text-mode CRLF; expected heredocs are LF.
+# Strip only trailing CR per line so content comparison stays exact.
+normalize_crlf() {
+  local f="$1"
+  awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
+}
+
 runner=$(mktemp "$ROOT_DIR/.zap-2nd-stage.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
@@ -76,12 +84,14 @@ EOF
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
 "$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+normalize_crlf "$out"
 cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "second-stage rebuild verification failed"; }
 
 # Second run: fresh process, same source
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
 "$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+normalize_crlf "$out"
 cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "second-stage rebuild not reproducible across runs"; }
 
 # Typed IR second-stage: source -> typed IR -> bytecode -> execution
@@ -112,6 +122,7 @@ EOF
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
 "$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+normalize_crlf "$out"
 cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "typed IR second-stage rebuild failed"; }
 
 # Report

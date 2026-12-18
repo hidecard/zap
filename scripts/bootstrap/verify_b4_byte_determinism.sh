@@ -14,6 +14,14 @@ fail() {
   exit 1
 }
 
+
+# Windows seed stdout is text-mode CRLF; expected heredocs are LF.
+# Strip only trailing CR per line so content comparison stays exact.
+normalize_crlf() {
+  local f="$1"
+  awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
+}
+
 run_zap() {
   local seed="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap.exe}}"
   if [[ -x "$seed" ]]; then
@@ -53,6 +61,8 @@ say json(artifact)
 EOF
   run_zap "$runner_rel" > "$out_a" || { echo "byte-determinism $label first run failed, seed output:" >&2; cat "$out_a" >&2; fail "$label seed run failed"; }
   run_zap "$runner_rel" > "$out_b" || { echo "byte-determinism $label second run failed, seed output:" >&2; cat "$out_b" >&2; fail "$label seed run failed"; }
+  normalize_crlf "$out_a"
+  normalize_crlf "$out_b"
   cmp "$out_a" "$out_b" || { diff "$out_a" "$out_b" >&2 || true; fail "$label changed across fresh processes"; }
 }
 

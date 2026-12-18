@@ -20,6 +20,14 @@ fail() {
   exit 1
 }
 
+
+# Windows seed stdout is text-mode CRLF; expected heredocs are LF.
+# Strip only trailing CR per line so content comparison stays exact.
+normalize_crlf() {
+  local f="$1"
+  awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
+}
+
 runner=$(mktemp "$ROOT_DIR/.zap-clean-env.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
@@ -62,12 +70,14 @@ run_zap() {
 
 # Run with Rust vars unset
 run_zap "$runner_rel" > "$out"
+normalize_crlf "$out"
 cmp "$out" "$expected" || fail "clean environment run failed with Rust vars unset"
 
 # Test 2: Run with Rust vars set (normal env) - should produce identical output
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
 "$ZAP_BIN" "$runner_rel" > "$out"
+normalize_crlf "$out"
 cmp "$out" "$expected" || fail "normal environment run produced different output"
 
 # Test 3: Multiple sequential runs - verify no state leakage
@@ -97,6 +107,7 @@ EOF
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
 "$ZAP_BIN" "$runner_rel" > "$out"
+normalize_crlf "$out"
 cmp "$out" "$expected" || fail "sequential runs showed state leakage"
 
 # Test 4: Platform evidence record validation
@@ -116,6 +127,7 @@ EOF
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
 "$ZAP_BIN" "$runner_rel" > "$out"
+normalize_crlf "$out"
 cmp "$out" "$expected" || fail "platform evidence record validation failed"
 
 # Test 5: Clean environment with different source surfaces
@@ -142,6 +154,7 @@ EOF
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
 "$ZAP_BIN" "$runner_rel" > "$out"
+normalize_crlf "$out"
 cmp "$out" "$expected" || fail "clean environment run failed for diverse source surfaces"
 
 # Report
