@@ -5,7 +5,7 @@
 # AST node. It consumes exactly the token list `seed_tokenize_expr`
 # (`bootstrap/b4/seed_frontend.zp`) returns, as a list of
 # {"kind": ..., "value": ...} maps, and returns AST nodes with exactly the
-# shapes `_ExprParser` builds: {"kind": "num"/"str"/"bool"/"var", ...},
+# shapes `_ExprParser` builds: {"kind": "num"/"str"/"bool"/"none"/"var", ...},
 # {"kind": "binop", "op": ..., "left": ..., "right": ...},
 # {"kind": "not"/"unary", ...}, {"kind": "call", "name": ..., "args": [...]},
 # {"kind": "len", "arg": ...}, {"kind": "<builtin>", "args": [...]} for
@@ -42,8 +42,9 @@
 # - The unary +/- number branch returns {"kind": "num"} directly without
 #   postfix indexing, exactly like the Python reference ("-5[0]" parses
 #   as -5 with "[0]" left unconsumed).
-# - "true"/"false" are recognised as booleans only when not followed by
-#   "(", exactly like the Python reference ("true(1)" parses as a call).
+# - "true"/"false"/"none" are recognised as literals only when not
+#   followed by "(", exactly like the Python reference ("true(1)" and
+#   "none(1)" parse as calls).
 #
 # This module imports only the slice-1 tokenizer
 # (`bootstrap/b4/seed_frontend.zp`); it imports no other module and
@@ -317,6 +318,8 @@ export fn seed_parse_primary(tokens, pos):
             return {"node": {"kind": "bool", "value": true}, "pos": p}
         if name == "false":
             return {"node": {"kind": "bool", "value": false}, "pos": p}
+        if name == "none":
+            return {"node": {"kind": "none"}, "pos": p}
         return seed_parse_postfix(tokens, p, {"kind": "var", "name": name})
     if tok["kind"] == "LBRACKET":
         p = p + 1
