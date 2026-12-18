@@ -9,6 +9,11 @@
 # count-less seed-dialect make_map form, and stay free of Rust toolchain
 # references. The pre-existing b3-dialect ops (class_def, method_call,
 # field_load, try_begin, ...) must remain dispatched.
+# Evidence increment: guest string/list/json/file builtins
+# (starts_with/ends_with/substring/char_at/trim/split/replace/sort/
+# range/from_json/type/read_text/write_text) dispatch in the VM and
+# exist in the C seed runtime, so the compiler-driver chain runs on
+# the Zap-produced seed. Semantics follow the Rust reference.
 # Dynamic part: run hand-built bytecode programs through vm_run under a
 # verified Zap binary and compare output/error byte-for-byte with values
 # hand-computed from the reference semantics in
@@ -438,7 +443,7 @@ fi
 
 TEST_FILE=$(mktemp ".zap-vm-opcodes.XXXXXX.zp")
 OUTPUT=$(mktemp)
-trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp .zap-runner-lib.zp .zap-runner-main2.zp .zap-runner-cycle-a.zp .zap-runner-cycle-b.zp .zap-runner-lib2.zp .zap-runner-main3.zp .zap-runner-no-such.zp .zap-runner-argv-main.zp .zap-seed-missing.zp' EXIT
+trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp .zap-runner-lib.zp .zap-runner-main2.zp .zap-runner-cycle-a.zp .zap-runner-cycle-b.zp .zap-runner-lib2.zp .zap-runner-main3.zp .zap-runner-no-such.zp .zap-runner-argv-main.zp .zap-seed-missing.zp .zap-vm-coverage-builtin.txt' EXIT
 
 cat > "$TEST_FILE" <<'EOF'
 import "bootstrap/b3/vm.zp"
@@ -704,6 +709,14 @@ let f5_break_source = "fn outer():\n    let total = 0\n    for x in [1, 2, 3]:\n
 check_runner("f5_closure_break_not_outer_loop", runner_run_source(f5_break_source))
 let f5_recursion_source = "fn make_fact():\n    fn inner(n):\n        if n <= 1:\n            return 1\n        return n * inner(n - 1)\n    return inner\nlet fact = make_fact()\nsay fact(3)"
 check_runner("f5_closure_recursion_unsupported", runner_run_source(f5_recursion_source))
+let builtin_string_source = "say starts_with(\"zap.zp\", \"zap\")\nsay ends_with(\"zap.zp\", \".zp\")\nsay substring(\"hello\", 1, 4)\nsay char_at(\"hello\", 1)\nsay trim(\"  hi  \")\nsay split(\"a,b,c\", \",\")\nsay replace(\"a/b\", \"/\", \"-\")"
+check_runner("builtin_string_ops", runner_run_source(builtin_string_source))
+let builtin_list_source = "say sort([\"b\", \"a\", \"c\"])\nsay sort([3, 1, 2])\nsay range(0, 3)\nsay range(2)"
+check_runner("builtin_sort_range", runner_run_source(builtin_list_source))
+let builtin_json_source = "say from_json(\"[1, 2]\")[1]\nsay from_json(\"42\") + 1\nsay type([1])\nsay type(\"x\")\nsay type(3)"
+check_runner("builtin_from_json_type", runner_run_source(builtin_json_source))
+let builtin_text_file_source = "write_text(\".zap-vm-coverage-builtin.txt\", \"hi\")\nsay read_text(\".zap-vm-coverage-builtin.txt\")"
+check_runner("builtin_read_write_text", runner_run_source(builtin_text_file_source))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -886,6 +899,10 @@ f5_closure_no_return:[7]:ok:0
 f5_closure_transitive_capture:[42]:ok:0
 f5_closure_break_not_outer_loop:[6]:ok:0
 f5_closure_recursion_unsupported:[]:error:unknown_call:inner:1
+builtin_string_ops:[true,true,"ell","e","hi",["a","b","c"],"a-b"]:ok:0
+builtin_sort_range:[["a","b","c"],[1,2,3],[0,1,2],[0,1]]:ok:0
+builtin_from_json_type:[2,43,"list","text","number"]:ok:0
+builtin_read_write_text:["hi"]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
@@ -895,5 +912,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures + f4 diagnostic stage probes + frontend f5 import/export/closure on 16 fixtures"
+echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures + f4 diagnostic stage probes + frontend f5 import/export/closure on 16 fixtures + evidence string/list/json/file builtins on 4 fixtures"
 echo "Zap VM opcode coverage verification passed"
