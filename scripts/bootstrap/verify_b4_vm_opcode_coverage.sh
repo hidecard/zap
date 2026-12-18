@@ -725,6 +725,8 @@ let builtin_text_file_source = "write_text(\".zap-vm-coverage-builtin.txt\", \"h
 check_runner("builtin_read_write_text", runner_run_source(builtin_text_file_source))
 let loop_break_continue_source = "let i = 0\nlet total = 0\nwhile true:\n    i = i + 1\n    if i == 2:\n        continue\n    if i >= 4:\n        break\n    total = total + i\nsay total\nfor x in [1, 2, 3, 4]:\n    if x == 2:\n        continue\n    if x == 4:\n        break\n    total = total + x\nsay total"
 check_runner("loop_break_continue", runner_run_source(loop_break_continue_source))
+let string_escape_source = "say \"x\\\"y\"\nsay len(\"a\\tb\")\nfn id(v):\n    return v\nsay id(not false)\nsay id(true and false)\nsay json(\"7\")\nsay json(7)"
+check_runner("string_escape_json", runner_run_source(string_escape_source))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -916,6 +918,7 @@ builtin_sort_range:[["a","b","c"],[1,2,3],[0,1,2],[0,1]]:ok:0
 builtin_from_json_type:[2,43,"list","text","number"]:ok:0
 builtin_read_write_text:["hi"]:ok:0
 loop_break_continue:[4,8]:ok:0
+string_escape_json:["x\"y",3,true,false,"\"7\"","7"]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF

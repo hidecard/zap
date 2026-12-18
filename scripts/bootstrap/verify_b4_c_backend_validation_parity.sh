@@ -89,7 +89,11 @@ rejected
 66
 zap_owned_validation_slice
 EOF
-run_zap "$(basename "$runner")" > "$out"
+if ! run_zap "$(basename "$runner")" > "$out"; then
+  echo '--- seed stdout (validation runner) ---' >&2
+  cat "$out" >&2
+  fail 'Zap seed exited nonzero running the validation parity runner'
+fi
 cmp "$out" "$expected" || { echo '--- actual ---'; cat "$out"; echo '--- expected ---'; cat "$expected"; fail 'Zap/Python canonical-bytecode validation parity mismatch'; }
 
 # The canonical opcode contract is shared, not merely equal in size: compare the
@@ -99,7 +103,11 @@ import "bootstrap/b4/c_backend.zp"
 for op in c_backend_validation_opcode_manifest():
     say op
 EOF
-run_zap "$(basename "$manifest_runner")" | tr -d '\r' > "$zap_manifest"
+if ! run_zap "$(basename "$manifest_runner")" | tr -d '\r' > "$zap_manifest"; then
+  echo '--- seed stdout (manifest runner) ---' >&2
+  cat "$zap_manifest" >&2
+  fail 'Zap seed exited nonzero running the opcode manifest runner'
+fi
 python3 - "$python_manifest" <<'PY'
 import sys
 from pathlib import Path
@@ -131,7 +139,11 @@ for op in c_backend_validation_opcode_manifest():
     if len(c_backend_emit_instruction(instruction)) == 0:
         say "missing_emitter:" + op
 EOF
-run_zap "$(basename "$manifest_runner")" > "$out"
+if ! run_zap "$(basename "$manifest_runner")" > "$out"; then
+  echo '--- seed stdout (emitter runner) ---' >&2
+  cat "$out" >&2
+  fail 'Zap seed exited nonzero running the emitter coverage runner'
+fi
 if [[ -s "$out" ]]; then
   echo '--- unlowerable canonical opcodes ---' >&2
   cat "$out" >&2
