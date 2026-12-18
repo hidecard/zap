@@ -17,7 +17,7 @@ Supported subset:
   - arithmetic `+ - * /`, comparisons `< > ==`, parenthesised expressions
   - function calls `name(arg, arg)`
   - list literals `[1, 2, 3]`, list indexing `xs[0]`, `len(xs)`
-  - `for x in xs:` loops
+  - `for x in xs:` loops, `break` / `continue`
   - Basic map literals `{}` (placeholder)
   - Basic class syntax (placeholder)
 
@@ -342,6 +342,10 @@ def _parse_stmt(lines, idx, indent):
         body, end = _parse_block(lines, idx + 1, body_indent)
         return {"kind": "for", "var": var, "iterable": iterable, "body": body}, end
 
+    if text == "break":
+        return {"kind": "break"}, idx + 1
+    if text == "continue":
+        return {"kind": "continue"}, idx + 1
     if text.startswith("let "):
         rhs = text[4:]
         name = rhs[:rhs.index("=")].strip()
@@ -480,7 +484,7 @@ def _compile_expr(node, base=0):
     return []
 
 
-def _lower(program, stmt, base=None):
+def _lower(program, stmt, base=None, loop=None):
     """Append `stmt`'s instructions to `program`; returns the appended list."""
     if base is None:
         base = len(program)
@@ -497,6 +501,11 @@ def _lower(program, stmt, base=None):
     elif kind == "return":
         instrs = (_compile_expr(stmt["expr"], base) if stmt["expr"] is not None
                   else []) + [{"op": "return_value" if stmt["expr"] is not None else "return_none"}]
+    elif kind in ("break", "continue"):
+        if loop is None:
+            raise ValueError(kind + " outside loop")
+        instrs = [{"op": "jump", "target": 0}]
+        loop[kind].append(base)  # patched by enclosing loop
     elif kind == "expr":
         instrs = _compile_expr(stmt["expr"], base) + [{"op": "pop"}]
     elif kind == "if":
@@ -504,12 +513,12 @@ def _lower(program, stmt, base=None):
         jf_local = len(instrs)
         instrs.append({"op": "jump_if_false", "target": 0})
         for s in stmt["then"]:
-            instrs += _lower(program, s, base + len(instrs))
+            instrs += _lower(program, s, base + len(instrs), loop)
         if stmt["else"]:
             jmp_local = len(instrs)
             instrs.append({"op": "jump", "target": 0})
             for s in stmt["else"]:
-                instrs += _lower(program, s, base + len(instrs))
+                instrs += _lower(program, s, base + len(instrs), loop)
             instrs[jf_local]["target"] = base + jmp_local + 1
             instrs[jmp_local]["target"] = base + len(instrs)
         else:
@@ -517,10 +526,15 @@ def _lower(program, stmt, base=None):
     elif kind == "while":
         cond = _compile_expr(stmt["cond"], base)
         instrs = cond + [{"op": "jump_if_false", "target": 0}]
+        inner = {"break": [], "continue": []}
         for s in stmt["body"]:
-            instrs += _lower(program, s, base + len(instrs))
+            instrs += _lower(program, s, base + len(instrs), inner)
         instrs.append({"op": "jump", "target": base})  # back to header
         instrs[len(cond)]["target"] = base + len(instrs)  # exit after loop
+        for at in inner["break"]:
+            instrs[at - base]["target"] = base + len(instrs)
+        for at in inner["continue"]:
+            instrs[at - base]["target"] = base
     elif kind == "for":
         loop_var = stmt["var"]
         iterable = stmt["iterable"]
@@ -534,11 +548,17 @@ def _lower(program, stmt, base=None):
         cond_start = len(instrs)
         instrs += [{"op": "load", "name": idx_name}, {"op": "load", "name": len_name}, {"op": "less"}, {"op": "jump_if_false", "target": 0}]
         instrs += [{"op": "load", "name": iter_name}, {"op": "load", "name": idx_name}, {"op": "list_get"}, {"op": "store", "name": loop_var}]
+        inner = {"break": [], "continue": []}
         for s in body:
-            instrs += _lower(program, s, base + len(instrs))
+            instrs += _lower(program, s, base + len(instrs), inner)
+        incr_start = base + len(instrs)
         instrs += [{"op": "load", "name": idx_name}, {"op": "const", "value": 1}, {"op": "add"}, {"op": "store", "name": idx_name}]
         instrs.append({"op": "jump", "target": base + cond_start})
         instrs[cond_start + 3]["target"] = base + len(instrs)
+        for at in inner["break"]:
+            instrs[at - base]["target"] = base + len(instrs)
+        for at in inner["continue"]:
+            instrs[at - base]["target"] = incr_start
     else:
         instrs = []
     return instrs
