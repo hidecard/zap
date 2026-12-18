@@ -21,6 +21,7 @@ The emitted runtime uses proper data structures:
 - numeric add/subtract/multiply/divide/remainder and comparisons
 - call frames with parameter binding and return-site dispatch
 """
+import hashlib
 import json
 import os
 import platform
@@ -1473,6 +1474,108 @@ def _normalize_windows_pe(path):
         handle.write(image)
 
 
+def _patch_macho_uuids(image):
+    """Rewrite every LC_UUID in a Mach-O image to a deterministic value.
+
+    ld64 derives LC_UUID from a content hash that also covers the output
+    path, so identical C linked into two directories yields different
+    UUIDs (CI 50182221812, B4-FULL-014/016/017). Dropping the load
+    command (-Wl,-no_uuid) is not an option: dyld refuses to load an
+    arm64 executable without LC_UUID (CI 50190406103). Instead derive
+    the UUID from the image itself: zero the UUID field, hash the slice,
+    and store the first 16 digest bytes (version/variant bits set) as
+    the UUID. Same content -> same UUID, regardless of output path.
+    Supports thin 32/64-bit and fat Mach-O. Returns UUID count patched.
+    """
+    slices = []
+    if len(image) >= 8 and image[:4] == b"\xca\xfe\xba\xbe":
+        count = int.from_bytes(image[4:8], "big")
+        for index in range(count):
+            arch = 8 + index * 20
+            if arch + 20 > len(image):
+                raise RuntimeError("truncated fat Mach-O header")
+            offset = int.from_bytes(image[arch + 8:arch + 12], "big")
+            size = int.from_bytes(image[arch + 12:arch + 16], "big")
+            slices.append((offset, size))
+    else:
+        slices.append((0, len(image)))
+
+    patched = 0
+    for base, size in slices:
+        end = base + size
+        if end > len(image) or size < 28:
+            raise RuntimeError("truncated Mach-O slice")
+        magic = image[base:base + 4]
+        if magic == b"\xcf\xfa\xed\xfe":  # MH_MAGIC_64, little-endian
+            header_size, endian = 32, "little"
+        elif magic == b"\xce\xfa\xed\xfe":  # MH_MAGIC, little-endian
+            header_size, endian = 28, "little"
+        elif magic == b"\xfe\xed\xfa\xcf":  # MH_CIGAM_64
+            header_size, endian = 32, "big"
+        elif magic == b"\xfe\xed\xfa\xce":  # MH_CIGAM
+            header_size, endian = 28, "big"
+        else:
+            raise RuntimeError("compiler output is not a Mach-O executable")
+        ncmds = int.from_bytes(image[base + 16:base + 20], endian)
+        cursor = base + header_size
+        uuid_offsets = []
+        for _ in range(ncmds):
+            if cursor + 8 > end:
+                raise RuntimeError("truncated Mach-O load commands")
+            cmd = int.from_bytes(image[cursor:cursor + 4], endian)
+            cmdsize = int.from_bytes(image[cursor + 4:cursor + 8], endian)
+            if cmdsize < 8 or cursor + cmdsize > end:
+                raise RuntimeError("invalid Mach-O load command size")
+            if cmd == 0x1B:  # LC_UUID
+                if cmdsize < 24:
+                    raise RuntimeError("invalid LC_UUID load command size")
+                uuid_offsets.append(cursor + 8)
+            cursor += cmdsize
+        for uuid_offset in uuid_offsets:
+            image[uuid_offset:uuid_offset + 16] = b"\0" * 16
+        if uuid_offsets:
+            digest = bytearray(hashlib.sha256(image[base:end]).digest()[:16])
+            digest[6] = (digest[6] & 0x0F) | 0x50  # version 5
+            digest[8] = (digest[8] & 0x3F) | 0x80  # RFC 4122 variant
+            for uuid_offset in uuid_offsets:
+                image[uuid_offset:uuid_offset + 16] = digest
+            patched += len(uuid_offsets)
+    return patched
+
+
+def _normalize_macos_macho(path):
+    """Make a Darwin executable byte-deterministic across build paths.
+
+    Remove the linker's ad-hoc signature first (its page hashes cover
+    the path-dependent LC_UUID), patch LC_UUID to a content-derived
+    value, then ad-hoc re-sign with a fixed identifier and no timestamp
+    so the new signature hashes are deterministic too. arm64 requires a
+    signature, so signing is not optional.
+    """
+    codesign = shutil.which("codesign")
+    if codesign is None:
+        raise RuntimeError("codesign not found; cannot normalize Mach-O output")
+    result = subprocess.run(
+        [codesign, "--remove-signature", path],
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"codesign --remove-signature failed: {result.stderr}")
+    with open(path, "rb") as handle:
+        image = bytearray(handle.read())
+    if _patch_macho_uuids(image) == 0:
+        raise RuntimeError(f"Mach-O output has no LC_UUID: {path}")
+    with open(path, "wb") as handle:
+        handle.write(image)
+    result = subprocess.run(
+        [codesign, "--force", "--sign", "-",
+         "--identifier", "zap.bootstrap.seed",
+         "--timestamp=none", path],
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"codesign re-sign failed: {result.stderr}")
+
+
 def compile_c(c_path, out_path, compiler=None, extra_args=None):
     """Compile the emitted C file into a native executable."""
     cc = compiler or find_c_compiler()
@@ -1526,20 +1629,9 @@ def compile_c(c_path, out_path, compiler=None, extra_args=None):
         bat_path = None
         object_path = None
         args = [cc, f"-O{_opt}", "-o", out_path, c_path]
-        if platform.system() == "Darwin":
-            # Mach-O determinism (CI 50182221812: acceptance builds in two
-            # directories differed only at LC_UUID, offset 0x418, same
-            # size): ld64 derives LC_UUID from a content hash that also
-            # covers the output path, so identical C linked to different
-            # paths yields different UUIDs -- and the ad-hoc signature
-            # hashes covering it differ too. -no_uuid drops the load
-            # command entirely, mirroring the Linux build-id strip and
-            # Windows /Brepro normalization below/above. Keep the
-            # linker's ad-hoc code signature (arm64 refuses unsigned
-            # executables); it is hash-based with no timestamp, so it is
-            # byte-identical once the UUID is gone. Cost: no dSYM/crash
-            # symbolication matching, acceptable for the seed binary.
-            args.append("-Wl,-no_uuid")
+        # Darwin: keep LC_UUID (dyld refuses arm64 executables without
+        # it -- CI 50190406103 after -Wl,-no_uuid); _normalize_macos_macho
+        # below rewrites it deterministically after linking.
     if extra_args:
         args.extend(extra_args)
     _env = None
@@ -1564,6 +1656,8 @@ def compile_c(c_path, out_path, compiler=None, extra_args=None):
         if not os.path.isfile(pe_path) and os.path.isfile(os.fspath(out_path) + ".exe"):
             pe_path = os.fspath(out_path) + ".exe"
         _normalize_windows_pe(pe_path)
+    if platform.system() == "Darwin":
+        _normalize_macos_macho(out_path)
     strip_path = shutil.which("strip")
     if strip_path and platform.system() == "Linux":
         for section in (".note.gnu.build-id", ".note.gnu.property", ".note.ABI-tag"):
