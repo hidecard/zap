@@ -361,8 +361,8 @@ export fn vm_contains_value(container, needle):
 export fn vm_json_text(value):
     if vm_is_map(value):
         let encoded = []
-        for entry in value["entries"]:
-            encoded = append(encoded, json(entry["key"]) + ":" + vm_json_text(entry["value"]))
+        for key in sort(vm_map_keys(value)):
+            encoded = append(encoded, json(key) + ":" + vm_json_text(vm_map_get(value, key)))
         return "{" + join(encoded, ",") + "}"
     if starts_with(json(value), "["):
         let encoded = []
@@ -377,8 +377,8 @@ export fn vm_map_json_text(mapping):
 export fn vm_display_text(value):
     if vm_is_map(value):
         let parts = []
-        for entry in value["entries"]:
-            parts = append(parts, entry["key"] + ": " + vm_display_text(entry["value"]))
+        for key in sort(vm_map_keys(value)):
+            parts = append(parts, key + ": " + vm_display_text(vm_map_get(value, key)))
         return "{" + join(parts, ", ") + "}"
     if starts_with(json(value), "["):
         let parts = []
