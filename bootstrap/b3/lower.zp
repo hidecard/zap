@@ -154,6 +154,28 @@ export fn lower_block(body):
             instructions = append(instructions, instruction)
     return {"error": none, "instructions": instructions}
 
+export fn lower_rebase_block_targets(instructions, offset, index, result):
+    if index >= len(instructions):
+        return result
+    let instruction = instructions[index]
+    if instruction["op"] == "jump" or instruction["op"] == "jump_if_false" or instruction["op"] == "jump_if_true" or instruction["op"] == "try_begin":
+        if contains(json(instruction), "\"target\""):
+            instruction = {"op": instruction["op"], "target": instruction["target"] + offset}
+    return lower_rebase_block_targets(instructions, offset, index + 1, append(result, instruction))
+
+export fn lower_block_with_prefix(body, prefix):
+    let instructions = []
+    for local in prefix:
+        instructions = append(instructions, {"op": "const", "value": local["value"]})
+        instructions = append(instructions, {"name": local["name"], "op": "store"})
+    let lowered = lower_block(body)
+    if lowered["error"] != none:
+        return lowered
+    let rebased = lower_rebase_block_targets(lowered["instructions"], len(instructions), 0, [])
+    for instruction in rebased:
+        instructions = append(instructions, instruction)
+    return {"error": none, "instructions": instructions}
+
 export fn patch_jump(instructions, index, target):
     let patched = []
     let cursor = 0
