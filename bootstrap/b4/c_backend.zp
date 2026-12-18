@@ -146,7 +146,8 @@ export fn c_backend_emit_header():
     lines = append(lines, "static long zap_greater(long left, long right) { if (zap_is_string(left) && zap_is_string(right)) return strcmp(zap_string_get(left), zap_string_get(right)) > 0; if (zap_is_string(left) || zap_is_string(right)) { fprintf(stderr, \"comparison requires matching values\\n\"); exit(1); } return left > right; }")
     lines = append(lines, "static long zap_greater_equal(long left, long right) { if (zap_is_string(left) && zap_is_string(right)) return strcmp(zap_string_get(left), zap_string_get(right)) >= 0; if (zap_is_string(left) || zap_is_string(right)) { fprintf(stderr, \"comparison requires matching values\\n\"); exit(1); } return left >= right; }")
     lines = append(lines, "static long zap_index(long handle, long index) { if (zap_is_map(handle)) return zap_map_get(handle, index); return zap_list_get(handle, index); }")
-    lines = append(lines, "static long zap_contains(long handle, long needle) { if (zap_is_map(handle)) return zap_map_has_key(handle, needle); { int list = zap_list_index(handle); int index; for (index = 0; index < zap_list_lengths[list]; ++index) if (zap_value_equal(zap_lists[list][index], needle)) return 1; return 0; } }")
+    lines = append(lines, "static long zap_contains(long handle, long needle) { if (zap_is_string(handle)) return zap_is_string(needle) && strstr(zap_string_get(handle), zap_string_get(needle)) != NULL; if (zap_is_map(handle)) return zap_map_has_key(handle, needle); { int list = zap_list_index(handle); int index; for (index = 0; index < zap_list_lengths[list]; ++index) if (zap_value_equal(zap_lists[list][index], needle)) return 1; return 0; } }")
+    lines = append(lines, "static long zap_value_len(long handle) { if (zap_is_string(handle)) { const unsigned char *p = (const unsigned char *)zap_string_get(handle); long chars = 0; while (*p != 0) { if ((*p & 0xC0) != 0x80) chars++; p++; } return chars; } if (zap_is_map(handle)) return zap_map_lengths[zap_map_index(handle)]; return zap_list_len(handle); }")
     lines = append(lines, "static long zap_options[64]; static int zap_option_some[64]; static int zap_option_count = 0;")
     lines = append(lines, "static int zap_is_option(long handle) { return handle >= 2001 && handle <= 2000 + zap_option_count; }")
     lines = append(lines, "static int zap_option_index(long handle) { if (!zap_is_option(handle)) { fprintf(stderr, \"option handle invalid\\n\"); exit(1); } return (int)(handle - 2001); }")
@@ -249,7 +250,7 @@ export fn c_backend_emit_builtin_call(name, argc):
     if name == "int":
         return ["{ long value = zap_pop(); zap_push(zap_int_value(value)); }"]
     if name == "len_str":
-        return ["{ long value = zap_pop(); if (!zap_is_string(value)) { fprintf(stderr, \"len_str requires a string\\n\"); exit(1); } zap_push(strlen(zap_string_get(value))); }"]
+        return ["{ long value = zap_pop(); if (!zap_is_string(value)) { fprintf(stderr, \"len_str requires a string\\n\"); exit(1); } zap_push(zap_value_len(value)); }"]
     if name == "keys":
         return ["zap_push(zap_map_keys_list(zap_pop()));"]
     if name == "values":
@@ -391,7 +392,7 @@ export fn c_backend_emit_instruction(instruction):
     if op == "make_list":
         return ["{ long handle = zap_list_new(); int index = " + str(instruction["count"]) + " - 1; while (index >= 0) { zap_list_set(handle, index, zap_pop()); index -= 1; } zap_push(handle); }"]
     if op == "list_len":
-        return ["zap_push(zap_list_len(zap_pop()));"]
+        return ["zap_push(zap_value_len(zap_pop()));"]
     if op == "list_get":
         return ["{ long index = zap_pop(); long handle = zap_pop(); zap_push(zap_list_get(handle, index)); }"]
     if op == "list_set":
@@ -399,7 +400,7 @@ export fn c_backend_emit_instruction(instruction):
     if op == "list_append":
         return ["{ long value = zap_pop(); long handle = zap_pop(); zap_list_append(handle, value); zap_push(handle); }"]
     if op == "list_contains":
-        return ["{ long needle = zap_pop(); long handle = zap_pop(); int index; long found = 0; int list = zap_list_index(handle); for (index = 0; index < zap_list_lengths[list]; ++index) if (zap_value_equal(zap_lists[list][index], needle)) found = 1; zap_push(found); }"]
+        return ["{ long needle = zap_pop(); long handle = zap_pop(); zap_push(zap_contains(handle, needle)); }"]
     if op == "list_concat":
         return ["{ long rhs = zap_pop(); long lhs = zap_pop(); if (zap_is_list(lhs) && zap_is_list(rhs)) { long out = zap_list_new(); int index; int left = zap_list_index(lhs); int right = zap_list_index(rhs); for (index = 0; index < zap_list_lengths[left]; ++index) zap_list_append(out, zap_lists[left][index]); for (index = 0; index < zap_list_lengths[right]; ++index) zap_list_append(out, zap_lists[right][index]); zap_push(out); } else if (zap_is_string(lhs) && zap_is_string(rhs)) zap_push(zap_string_concat(lhs, rhs)); else { fprintf(stderr, \"list_concat requires lists or strings\\n\"); exit(1); } }"]
     if op == "in":
