@@ -134,10 +134,14 @@ if [[ "$run_gates" == "true" ]]; then
     # Check if seed is a general-purpose Zap VM or limited seed
     if "$seed_path" --help 2>/dev/null | grep -q "usage: zap"; then
       echo "Seed appears to be a general-purpose Zap VM, running executable gates..."
-      bash scripts/bootstrap/verify_b4_byte_determinism.sh
-      bash scripts/bootstrap/verify_b4_second_stage_rebuild.sh
-      bash scripts/bootstrap/verify_b4_clean_environment.sh
-      bash scripts/bootstrap/verify_b4_three_stage_self_hosting.sh
+      echo "Executable gate: byte_determinism..."
+    bash scripts/bootstrap/verify_b4_byte_determinism.sh
+      echo "Executable gate: second_stage_rebuild..."
+    bash scripts/bootstrap/verify_b4_second_stage_rebuild.sh
+      echo "Executable gate: clean_environment..."
+    bash scripts/bootstrap/verify_b4_clean_environment.sh
+      echo "Executable gate: three_stage_self_hosting..."
+    bash scripts/bootstrap/verify_b4_three_stage_self_hosting.sh
     else
       echo "INFO: Zap-produced seed is a specialized binary (executes embedded c_backend_seed.zp only)."
       echo "      Executable gates (byte-determinism, second-stage, clean-env, three-stage) require"
@@ -146,9 +150,13 @@ if [[ "$run_gates" == "true" ]]; then
     fi
   elif [[ -x "$ROOT_DIR/native/target/release/zap" || -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
     echo "Using native Rust-built binary for executable gates..."
+    echo "Executable gate: byte_determinism..."
     bash scripts/bootstrap/verify_b4_byte_determinism.sh
+    echo "Executable gate: second_stage_rebuild..."
     bash scripts/bootstrap/verify_b4_second_stage_rebuild.sh
+    echo "Executable gate: clean_environment..."
     bash scripts/bootstrap/verify_b4_clean_environment.sh
+    echo "Executable gate: three_stage_self_hosting..."
     bash scripts/bootstrap/verify_b4_three_stage_self_hosting.sh
   else
     echo "INFO: No Zap binary available for executable gates (C-backend acceptance still runs)."

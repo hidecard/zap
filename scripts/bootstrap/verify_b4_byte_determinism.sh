@@ -51,9 +51,9 @@ let source = "let x = 1 + 2\\nsay x\\n"
 let artifact = $expression
 say json(artifact)
 EOF
-  run_zap "$runner_rel" > "$out_a"
-  run_zap "$runner_rel" > "$out_b"
-  cmp "$out_a" "$out_b" || fail "$label changed across fresh processes"
+  run_zap "$runner_rel" > "$out_a" || { echo "byte-determinism $label first run failed, seed output:" >&2; cat "$out_a" >&2; fail "$label seed run failed"; }
+  run_zap "$runner_rel" > "$out_b" || { echo "byte-determinism $label second run failed, seed output:" >&2; cat "$out_b" >&2; fail "$label seed run failed"; }
+  cmp "$out_a" "$out_b" || { diff "$out_a" "$out_b" >&2 || true; fail "$label changed across fresh processes"; }
 }
 
 # Keep only one front-end artifact graph alive in each process.
@@ -64,11 +64,11 @@ run_frontend_case "AST" 'import "bootstrap/b1/parser.zp"' 'parse_general(source,
 # already use bounded fresh processes and produce their own detailed evidence.
 ZAP_MEMORY_BUDGET_BYTES="${ZAP_TYPED_IR_MEMORY_BUDGET_BYTES:-268435456}" \
   ZAP_BOOTSTRAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap}}" \
-  bash scripts/bootstrap/verify_b4_typed_ir_source_rebuild_37.sh >/dev/null \
-  || fail "typed-IR determinism gate failed"
+  bash scripts/bootstrap/verify_b4_typed_ir_source_rebuild_37.sh >"$out_a" 2>&1 \
+  || { cat "$out_a" >&2; fail "typed-IR determinism gate failed"; }
 ZAP_BOOTSTRAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap}}" \
-  bash scripts/bootstrap/verify_b4_second_stage_rebuild.sh >/dev/null \
-  || fail "backend second-stage determinism gate failed"
+  bash scripts/bootstrap/verify_b4_second_stage_rebuild.sh >"$out_a" 2>&1 \
+  || { cat "$out_a" >&2; fail "backend second-stage determinism gate failed"; }
 
 : > "$REPORT"
 printf 'schema_version\t1\ncontract_id\tB4-BYTE-DETERMINISM\nstatus\tpassed\n' >> "$REPORT"

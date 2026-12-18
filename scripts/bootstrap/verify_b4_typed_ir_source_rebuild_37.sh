@@ -48,7 +48,7 @@ if [ -x "$ZAP_BIN" ]; then
   "$ZAP_BIN" "$runner_rel"
 else
   run_zap "$runner_rel"
-fi >"$out"
+fi >"$out" || { echo "typed-IR seed run failed, seed output:" >&2; cat "$out" >&2; exit 1; }
 python3 - "$out" <<'PY'
 import pathlib, sys
 lines = [line.strip() for line in pathlib.Path(sys.argv[1]).read_text().splitlines() if line.strip()]

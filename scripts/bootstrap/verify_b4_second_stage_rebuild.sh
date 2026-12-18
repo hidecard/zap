@@ -75,14 +75,14 @@ EOF
 
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out"
-cmp "$out" "$expected" || fail "second-stage rebuild verification failed"
+"$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "second-stage rebuild verification failed"; }
 
 # Second run: fresh process, same source
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out"
-cmp "$out" "$expected" || fail "second-stage rebuild not reproducible across runs"
+"$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "second-stage rebuild not reproducible across runs"; }
 
 # Typed IR second-stage: source -> typed IR -> bytecode -> execution
 cat > "$runner" <<'EOF'
@@ -111,8 +111,8 @@ EOF
 
 ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
 [ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out"
-cmp "$out" "$expected" || fail "typed IR second-stage rebuild failed"
+"$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "typed IR second-stage rebuild failed"; }
 
 # Report
 : > "$REPORT"
