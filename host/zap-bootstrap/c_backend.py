@@ -1526,10 +1526,30 @@ def compile_c(c_path, out_path, compiler=None, extra_args=None):
         bat_path = None
         object_path = None
         args = [cc, f"-O{_opt}", "-o", out_path, c_path]
+        if platform.system() == "Darwin":
+            # Mach-O determinism (CI 50182221812: acceptance builds in two
+            # directories differed only at LC_UUID, offset 0x418, same
+            # size): ld64 derives LC_UUID from a content hash that also
+            # covers the output path, so identical C linked to different
+            # paths yields different UUIDs -- and the ad-hoc signature
+            # hashes covering it differ too. -no_uuid drops the load
+            # command entirely, mirroring the Linux build-id strip and
+            # Windows /Brepro normalization below/above. Keep the
+            # linker's ad-hoc code signature (arm64 refuses unsigned
+            # executables); it is hash-based with no timestamp, so it is
+            # byte-identical once the UUID is gone. Cost: no dSYM/crash
+            # symbolication matching, acceptable for the seed binary.
+            args.append("-Wl,-no_uuid")
     if extra_args:
         args.extend(extra_args)
+    _env = None
+    if platform.system() == "Darwin":
+        # Keep ld64/libtool from embedding file mtimes in archives or
+        # debug maps (same reproducible-builds practice as ZERO_AR_DATE
+        # in LLVM's deterministic builds guidance).
+        _env = dict(os.environ, ZERO_AR_DATE="1")
     try:
-        result = subprocess.run(args, capture_output=True, text=True)
+        result = subprocess.run(args, capture_output=True, text=True, env=_env)
     finally:
         for temporary_path in (bat_path, object_path):
             if temporary_path:
