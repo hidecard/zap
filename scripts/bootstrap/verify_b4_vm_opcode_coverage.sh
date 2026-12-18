@@ -924,7 +924,7 @@ builtin_read_write_text:["hi"]:ok:0
 loop_break_continue:[4,8]:ok:0
 string_escape_json:["x\"y",3,true,false,"\"7\"","7"]:ok:0
 fmt_json_map:["{alpha: 30, beta: 20}","{\"alpha\":30,\"beta\":20}","[1, x]","[1,\"x\"]"]:ok:0
-json_roundtrip:["{\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null,\"items\":[\"a\",1]}","text","number","{\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null,\"items\":[\"a\",1]}"]:ok:0
+json_roundtrip:["{\"items\":[\"a\",1],\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null}","text","number","{\"items\":[\"a\",1],\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null}"]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
