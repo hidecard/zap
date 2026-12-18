@@ -729,6 +729,8 @@ let string_escape_source = "say \"x\\\"y\"\nsay len(\"a\\tb\")\nfn id(v):\n    r
 check_runner("string_escape_json", runner_run_source(string_escape_source))
 let fmt_json_source = "let m = {\"alpha\": 30, \"beta\": 20}\nsay str(m)\nsay json(m)\nsay str([1, \"x\"])\nsay json([1, \"x\"])"
 check_runner("fmt_json_map", runner_run_source(fmt_json_source))
+let json_roundtrip_source = "let v = from_json(\"{\\\"kind\\\":\\\"zap.ast\\\",\\\"n\\\":42,\\\"ok\\\":true,\\\"x\\\":null,\\\"items\\\":[\\\"a\\\",1]}\")\nsay json(v)\nsay type(v[\"kind\"])\nsay type(v[\"n\"])\nsay json(from_json(json(v)))"
+check_runner("json_roundtrip", runner_run_source(json_roundtrip_source))
 check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
@@ -922,6 +924,7 @@ builtin_read_write_text:["hi"]:ok:0
 loop_break_continue:[4,8]:ok:0
 string_escape_json:["x\"y",3,true,false,"\"7\"","7"]:ok:0
 fmt_json_map:["{alpha: 30, beta: 20}","{\"alpha\":30,\"beta\":20}","[1, x]","[1,\"x\"]"]:ok:0
+json_roundtrip:["{\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null,\"items\":[\"a\",1]}","text","number","{\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null,\"items\":[\"a\",1]}"]:ok:0
 seed_bare_file:["42"]:0
 zap_owned_seed_entry_s1
 EOF
