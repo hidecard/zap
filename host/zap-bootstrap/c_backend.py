@@ -83,7 +83,7 @@ _BUILTIN_SPECS = {
     "read_file": (1, "read_file_text(bi_args[0]->str ? bi_args[0]->str : \"\")"),
     "write_file": (2, "write_file_text(bi_args[0]->str ? bi_args[0]->str : \"\", bi_args[1]->str ? bi_args[1]->str : \"\")"),
     "exists": (1, "file_exists(bi_args[0]->str ? bi_args[0]->str : \"\")"),
-    "is_error": (1, "vbool(is_error(bi_args[0]) ? \"true\" : \"false\")"),
+    "is_error": (1, "vbool(is_error(bi_args[0]))"),
     "error": (1, "verr(bi_args[0]->str ? bi_args[0]->str : \"\")"),
     "error_message": (1, "vstr(is_error(bi_args[0]) && bi_args[0]->str ? bi_args[0]->str : \"\")"),
     "unwrap": (1, "unwrap_value(bi_args[0])"),
