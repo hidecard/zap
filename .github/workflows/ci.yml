@@ -275,6 +275,15 @@ jobs:
       - name: Verify B4 malformed pipeline safety
         run: bash scripts/bootstrap/verify_b4_pipeline_malformed_safety_46.sh
 
+      - name: Generate B4 evidence report
+        # The certified-contract gate below requires
+        # target/b4-evidence-report.tsv in this job's workspace. Generate it
+        # with the evidence verifier (contract/acceptance/evidence-document
+        # validation); the executable --run-gates evidence run stays in the
+        # c-backend job, and the platform-evidence matrix re-runs the gates
+        # with the Zap-produced seed. All jobs must pass for the run to pass.
+        run: bash scripts/bootstrap/verify_b4_evidence.sh
+
       - name: Verify B4 Rust-free full-language contract boundary
         env:
           B4_CONTRACT_REPORT: target/b4-rust-free-contract.tsv
@@ -818,6 +827,29 @@ jobs:
       - name: Verify Zap-owned C-backend validation parity
         shell: bash
         run: bash scripts/bootstrap/verify_b4_c_backend_validation_parity.sh
+
+      - name: Download B4 evidence report from C Backend
+        # The certified-contract gate below requires
+        # target/b4-evidence-report.tsv; use the genuine --run-gates report
+        # produced by the c-backend job for this platform (needs: c-backend).
+        uses: actions/download-artifact@v4
+        with:
+          name: zap-b4-c-backend-${{ matrix.target }}-${{ github.sha }}
+          path: target/c-backend-evidence
+
+      - name: Place B4 evidence report for contract gate
+        shell: bash
+        run: |
+          if [[ -f target/c-backend-evidence/b4-evidence-report.tsv ]]; then
+            cp target/c-backend-evidence/b4-evidence-report.tsv target/b4-evidence-report.tsv
+          elif [[ -f target/c-backend-evidence/target/b4-evidence-report.tsv ]]; then
+            cp target/c-backend-evidence/target/b4-evidence-report.tsv target/b4-evidence-report.tsv
+          else
+            echo "ERROR: b4-evidence-report.tsv not found in C Backend artifact"
+            find target/c-backend-evidence -type f | head -50
+            exit 1
+          fi
+          cat target/b4-evidence-report.tsv
 
       - name: Verify B4 Rust-free contract boundary
         shell: bash
