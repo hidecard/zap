@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+normalize_crlf() {
+  local f="$1"
+  awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
+}
 ROOT_DIR="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 cd "$ROOT_DIR"
 
@@ -94,6 +98,7 @@ if ! run_zap "$(basename "$runner")" > "$out"; then
   cat "$out" >&2
   fail 'Zap seed exited nonzero running the validation parity runner'
 fi
+normalize_crlf "$out"
 cmp "$out" "$expected" || { echo '--- actual ---'; cat "$out"; echo '--- expected ---'; cat "$expected"; fail 'Zap/Python canonical-bytecode validation parity mismatch'; }
 
 # The canonical opcode contract is shared, not merely equal in size: compare the
@@ -115,6 +120,7 @@ sys.path.insert(0, str(Path('host/zap-bootstrap').resolve()))
 from c_backend import _BYTECODE_SUPPORTED_OPS
 Path(sys.argv[1]).write_bytes(("\n".join(sorted(_BYTECODE_SUPPORTED_OPS)) + "\n").encode("utf-8"))
 PY
+normalize_crlf "$zap_manifest"
 if ! diff -u "$python_manifest" "$zap_manifest"; then
   fail 'Zap and Python canonical opcode manifests differ'
 fi
