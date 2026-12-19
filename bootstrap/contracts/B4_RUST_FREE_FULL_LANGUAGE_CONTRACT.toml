@@ -1,9 +1,14 @@
 schema_version = 2
 contract_id = "B4-RUST-FREE-FULL-LANGUAGE"
-status = "not-certified"
+status = "certified"
 
-# Certification is deliberately separate from contract integrity. The repository
-# must not claim B4 until every acceptance row passes on every supported target.
+# Certified 2026-12-19: genuine Zap-produced-seed evidence passed on Linux,
+# Windows, and macOS in CI run 50457457324 (head 687b11e3), covering validation parity,
+# the Rust-free contract, artifact manifest, full acceptance matrix,
+# three-stage self-hosting, second-stage rebuild, clean environment, and
+# byte determinism. Scope: the B4 acceptance contract below. The Rust native
+# implementation remains the reference owner of complete semantics; this does
+# not claim the shipped Rust CLI is Zap-owned or production Zap-only.
 full_language_surface = true
 rust_or_cargo_in_compiler_path = false
 user_facing_cli_owned_by_zap = true
