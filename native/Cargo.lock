@@ -908,7 +908,7 @@ dependencies = [
 
 [[package]]
 name = "zap-native"
-version = "2.11.18"
+version = "2.11.19"
 dependencies = [
  "base64",
  "libfuzzer-sys",
