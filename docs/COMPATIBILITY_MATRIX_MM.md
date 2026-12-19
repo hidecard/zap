@@ -6,11 +6,11 @@
 
 | အစိတ်အပိုင်း | ဗားရှင် | မှတ်ချက် |
 |--------------|---------|----------|
-| Compiler | 2.11.18 | Native Rust implementation |
-| Language | 2.11.18 | AST schema v1 |
-| Standard Library | 2.11.18 | 9 ဒိုမိန်းအတွက် 68 entries |
-| Package Format | 2.11.18 | `zap.toml` manifest |
-| LSP | 2.11.18 | `zap lsp` |
+| Compiler | 2.11.19 | Native Rust implementation |
+| Language | 2.11.19 | AST schema v1 |
+| Standard Library | 2.11.19 | 9 ဒိုမိန်းအတွက် 68 entries |
+| Package Format | 2.11.19 | `zap.toml` manifest |
+| LSP | 2.11.19 | `zap lsp` |
 | Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zap-produced-seed evidence Linux/Windows/macOS အောင်ပြီး, CI run 50457457324; Rust က reference owner ဆက်ရှိ |
 
 ## ပလတ်ဖောင်း ထောက်ခံမှု

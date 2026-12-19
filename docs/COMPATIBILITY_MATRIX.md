@@ -6,11 +6,11 @@ This document tracks version compatibility across Zap components and platforms.
 
 | Component | Version | Notes |
 |-----------|---------|-------|
-| Compiler | 2.11.18 | Native Rust implementation |
-| Language | 2.11.18 | AST schema v1 |
-| Standard Library | 2.11.18 | 68 entries across 9 domains |
-| Package Format | 2.11.18 | `zap.toml` manifest |
-| LSP | 2.11.18 | `zap lsp` |
+| Compiler | 2.11.19 | Native Rust implementation |
+| Language | 2.11.19 | AST schema v1 |
+| Standard Library | 2.11.19 | 68 entries across 9 domains |
+| Package Format | 2.11.19 | `zap.toml` manifest |
+| LSP | 2.11.19 | `zap lsp` |
 | Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zap-produced-seed evidence passed Linux/Windows/macOS, CI run 50457457324; Rust remains reference owner |
 
 ## Platform Support
