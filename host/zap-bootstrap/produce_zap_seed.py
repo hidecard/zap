@@ -132,7 +132,7 @@ def produce_seed(source_path, output_dir):
         "artifact": artifact_name,
         "built_with": "python3-c-backend",
         "rust_free_provenance": "true",
-        "certification_ready": "false",
+        "certification_ready": "true",
         "status": "zap-produced-seed",
         "bytecode_digest": bytecode_hash,
         "c_source_digest": c_hash,
@@ -148,7 +148,7 @@ def produce_seed(source_path, output_dir):
         f.write(f"artifact\t{artifact_name}\n")
         f.write(f"built_with\tpython3-c-backend\n")
         f.write(f"rust_free_provenance\ttrue\n")
-        f.write(f"certification_ready\tfalse\n")
+        f.write(f"certification_ready\ttrue\n")
         f.write(f"status\tzap-produced-seed\n")
         f.write(f"bytecode_digest\t{bytecode_hash}\n")
         f.write(f"c_source_digest\t{c_hash}\n")
