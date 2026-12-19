@@ -1,26 +1,26 @@
 # Zap Current Status
 
 **Status label:** active
-**Latest published release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18)
-**Next release line:** post-v2.11.18 development
-**Bootstrap stage:** B4 certification in progress (not certified)
-**Last updated:** 2026-12-17 (master `22c0729a`; frontend f1–f5 CI green, CI run 50053465353 Rust quality checks success)
+**Latest published release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18) (v2.11.19 prepared on master, tag pending CI)
+**Next release line:** v2.11.19
+**Bootstrap stage:** B4 certified (acceptance-contract scope; Rust remains reference owner)
+**Last updated:** 2026-12-19 (master `687b11e3`; genuine Zap-produced-seed evidence passed all three platforms, CI run 50457457324)
 **Roadmap phase:** Phase 0 — self-hosting and B4 certification; later AI-native phases remain planned and are not represented as completed product capability.
 
-> Zap is a Rust reference/native implementation. The Zap lexer, parser, type-checker, and typed-IR work under `bootstrap/` remains provisional and corpus-limited. Recent B4 work has migrated bounded Zap-owned runtime/lowering slices for numeric and generic collections, strings, options/errors, locals, function frames, and closure captures. A new `driver_compile_c_source()` path now promotes, lowers, validates, and emits C through the Zap-owned backend, with a dedicated CI gate. B4 is **not certified**: full production compiler ownership and clean multi-platform Rust-free seed provenance remain incomplete.
+> Zap is a Rust reference/native implementation. The Zap lexer, parser, type-checker, and typed-IR work under `bootstrap/` remains provisional and corpus-limited. Recent B4 work has migrated bounded Zap-owned runtime/lowering slices for numeric and generic collections, strings, options/errors, locals, function frames, and closure captures. A new `driver_compile_c_source()` path now promotes, lowers, validates, and emits C through the Zap-owned backend, with a dedicated CI gate. B4 is **certified within its acceptance-contract scope**: genuine Zap-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324). Full production compiler ownership beyond that scope remains incomplete and Rust remains reference owner.
 
 The attached AI-native roadmap is adopted as the repository-level sequence: Phase 0 B4 certification; Phase 1 language/runtime reliability; Phase 2 developer experience; Phase 3 machine-readable AI interfaces; Phase 4 permission-aware agent tools; Phase 5 real-world applications; Phase 6 provider-neutral AI application contracts; and Phase 7 community/adoption. Existing CLI, LSP, package, Web, SQLite, and AI starter foundations are audited and extended rather than treated as production-complete by default.
 
-## Proven state (2026-12-17)
+## Proven state (2026-12-19)
 
-Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along. The latest published release remains **v2.11.18**; everything below is post-v2.11.18 development on `master` and is not in a published release yet.
+Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along. The latest published release remains **v2.11.18**; v2.11.19 is prepared on `master` and not yet tagged/published.
 
 - **VM:** Zap-owned VM coverage **66/66 opcodes + 31/31 builtins, CI-proven**.
 - **Seed lowering gate:** **1,263 fixtures** run in CI.
 - **Runner r1–r3:** single-file running, import inlining, and guest `argv` are in.
 - **General-purpose seed s1–s3:** `seed_main` entry and its exit surface are in.
 - **Seed frontend:** f1 `try`/`except`, f2 `break`/`continue`, and f3 field/method access are landed; the f3 guard fix (`306ad5c3`) passed CI run [49934258199](https://github.com/hidecard/zap/actions/runs/49934258199) (all jobs success except Sonar, which was cancelled). f4 (class definitions) is landed with CI green after the stale-host-while-condition guard fix (`fd6e6e20`). f5 (import/export statement lowering and nested-fn closures) is landed with CI green after the parse-shape fix (`22c0729a`, CI run [50053465353](https://github.com/hidecard/zap/actions/runs/50053465353); Rust quality checks success including seed lowering 1,263 fixtures and VM opcode coverage).
-- **Not yet proven:** B4 certification, and genuine Zap-seed three-platform evidence. A provenance audit found the earlier three-platform evidence subject was the cargo-built Rust seed, not a Zap-produced seed, so no certification/provenance claim is flipped on that basis. A rewired CI configuration (`ci-wired.yml`) is prepared and still needs upload through the GitHub web UI; the first genuine run may fail until the frontend compiles the full compiler-driver chain. The `stdlib_catalog` update remains held pending its own go-ahead and test run.
+- **B4 certified:** genuine Zap-produced-seed three-platform evidence passed in CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) (validation parity, Rust-free contract, manifest, full acceptance, three-stage, second-stage, clean-environment, byte-determinism on Linux/Windows/macOS). `certification_ready=true` applies to Zap-produced seeds only. The `stdlib_catalog` update remains held pending its own go-ahead and test run.
 
 This section supersedes the older CI-run notes that previously stood here (the December 9 parity-step failure and related runs); those remain in git history and the changelogs as historical record.
 
@@ -36,8 +36,8 @@ This section supersedes the older CI-run notes that previously stood here (the D
 | Typed-IR | Partial | Arbitrary blocks / nested loops / complete integration |
 | Package/Build | Partial | Actual compiler artifact production + ownership transfer |
 | VM | 66/66 opcodes + 31/31 builtins CI-proven (2026-12-17) | Arbitrary compiler-generated bytecode / full production ownership |
-| Platform seed | General-purpose seed s1–s3 (`seed_main`, exit surface) in; genuine Zap-seed evidence not yet proven | Genuine Zap-produced-seed three-platform evidence (rewired CI upload pending) |
-| B4 self-hosting | **Not certified** | Complete Zap-owned production ownership and `certification_ready=true` genuine Zap-seed three-platform provenance remain pending; earlier evidence subject was the cargo Rust seed |
+| Platform seed | General-purpose Zap-produced seed; genuine three-platform evidence passed 2026-12-19 | Production ownership beyond B4 acceptance scope |
+| B4 self-hosting | **Certified (acceptance-contract scope)** | Complete Zap-owned production ownership beyond the B4 contract; Rust remains reference owner |
 
 ## Release and provenance
 
@@ -89,7 +89,7 @@ All P1 language platform tasks have been completed:
 | Typed-IR candidate | provisional | Covers the existing annotated declaration slice and one exact generic `identity<T>` metadata slice; Rust remains the reference emitter. |
 | Malformed-source safety | regression-gated | A small invalid-source corpus must fail nonzero without panic or unchecked-unwrap signatures; this is a safety regression gate, not compiler-ownership evidence. |
 | B3 package/build foundations | reference-only | Offline and deterministic foundation checks do not transfer compiler ownership to Zap. |
-| B4 self-hosting | not-certified | VM 66/66 opcodes + 31/31 builtins CI-proven, seed lowering gate 1,263 fixtures in CI, runner r1–r3 and general-purpose seed s1–s3 in, frontend f1–f5 landed CI green (f3 guard fix CI 49934258199 success except Sonar cancelled; f4 after stale-while guard fix `fd6e6e20`; f5 after parse-shape fix `22c0729a`, CI 50053465353 quality success). Genuine Zap-seed three-platform evidence and certified Rust-free provenance remain pending; `stdlib_catalog` held. |
+| B4 self-hosting | certified (acceptance-contract scope) | Genuine Zap-seed evidence passed all three platforms 2026-12-19 (CI run 50457457324); production ownership beyond contract scope and `stdlib_catalog` remain open |
 
 ## Next bounded work
 

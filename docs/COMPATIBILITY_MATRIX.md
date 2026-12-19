@@ -11,7 +11,7 @@ This document tracks version compatibility across Zap components and platforms.
 | Standard Library | 2.11.18 | 68 entries across 9 domains |
 | Package Format | 2.11.18 | `zap.toml` manifest |
 | LSP | 2.11.18 | `zap lsp` |
-| Bootstrap Stage | B4 candidate | Rust-free full-language not-certified (verification infrastructure complete; Zap-produced seed binary pending) |
+| Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zap-produced-seed evidence passed Linux/Windows/macOS, CI run 50457457324; Rust remains reference owner |
 
 ## Platform Support
 
@@ -62,7 +62,7 @@ This document tracks version compatibility across Zap components and platforms.
 | Bytecode lowering | ✅ Complete | B3 |
 | VM execution | ✅ Complete | B3 |
 | Package build | ✅ Complete | B3 |
-| Self-hosting | 🔄 Not-certified | B4 |
+| Self-hosting | ✅ Certified (B4 acceptance scope) | B4 |
 
 ## Breaking Changes Policy
 

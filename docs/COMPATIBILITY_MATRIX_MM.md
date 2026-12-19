@@ -11,7 +11,7 @@
 | Standard Library | 2.11.18 | 9 ဒိုမိန်းအတွက် 68 entries |
 | Package Format | 2.11.18 | `zap.toml` manifest |
 | LSP | 2.11.18 | `zap lsp` |
-| Bootstrap Stage | B4 candidate | Rust-free full-language not-certified (verification infrastructure ပြီးပြီး; Zap-produced seed binary ကျန်သေး) |
+| Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zap-produced-seed evidence Linux/Windows/macOS အောင်ပြီး, CI run 50457457324; Rust က reference owner ဆက်ရှိ |
 
 ## ပလတ်ဖောင်း ထောက်ခံမှု
 
@@ -62,7 +62,7 @@
 | Bytecode lowering | ✅ ပြီးပြီ | B3 |
 | VM execution | ✅ ပြီးပြီ | B3 |
 | Package build | ✅ ပြီးပြီ | B3 |
-| Self-hosting | 🔄 Not-certified | B4 |
+| Self-hosting | ✅ Certified (B4 acceptance scope) | B4 |
 
 ## ချိုးဖောက်မှု ပြောင်းလဲမှု မူဝနဲ့
 
