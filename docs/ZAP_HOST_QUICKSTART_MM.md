@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.11.18
+**လက်ရှိ release line:** v2.11.19
 # zap-host စတင်အသုံးပြုခြင်းနှင့် Integration လမ်းညွှန်
 
 **အတည်ပြုထားသော baseline:** Zap v2.11.18

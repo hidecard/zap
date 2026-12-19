@@ -1,4 +1,4 @@
-**Current release line:** v2.11.18
+**Current release line:** v2.11.19
 # MemoryBudget and ObjectStore Contract
 
 **Verified baseline:** Zap v2.11.18

@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.11.18
+**လက်ရှိ release line:** v2.11.19
 # zap-host Axum/Tower Adapter
 
 **အတည်ပြုထားသော baseline:** Zap v2.11.18

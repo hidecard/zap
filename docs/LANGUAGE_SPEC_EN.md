@@ -1,4 +1,4 @@
-**Current release line:** v2.11.18
+**Current release line:** v2.11.19
 # Zap Language Specification
 
 **Purpose:** Canonical normative owner for Zap syntax, typing, runtime behavior, diagnostics, compatibility, and version decisions.

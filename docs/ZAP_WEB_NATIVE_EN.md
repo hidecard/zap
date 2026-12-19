@@ -1,4 +1,4 @@
-**Current release line:** v2.11.18
+**Current release line:** v2.11.19
 # Zap-first Web Framework Guide
 
 **Verified baseline:** Zap v2.11.18 on merged `master`. The original Framework work is preserved as the Web contract foundation.

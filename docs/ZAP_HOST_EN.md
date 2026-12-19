@@ -1,4 +1,4 @@
-**Current release line:** v2.11.18
+**Current release line:** v2.11.19
 # zap-host Axum/Tower Adapter
 
 **Verified baseline:** Zap v2.11.18

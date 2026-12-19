@@ -1,4 +1,4 @@
-**Current release line:** v2.11.18
+**Current release line:** v2.11.19
 # Standard-Library Stability Policy
 
 **Verified baseline:** Zap v2.11.18

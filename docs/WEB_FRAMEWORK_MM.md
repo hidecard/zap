@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.11.18
+**လက်ရှိ release line:** v2.11.19
 # Zap Web Framework Foundation
 
 **အတည်ပြုထားသော baseline:** Zap v2.11.18

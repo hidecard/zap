@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.11.18
+**လက်ရှိ release line:** v2.11.19
 # P0 AST Foundation အခြေအနေ
 
 **စစ်ဆေးထားသော baseline:** Zap v2.11.18

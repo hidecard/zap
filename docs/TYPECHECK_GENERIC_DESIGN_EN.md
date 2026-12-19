@@ -1,4 +1,4 @@
-**Current release line:** v2.11.18
+**Current release line:** v2.11.19
 # Zap Generic Type Syntax Decision Record
 
 **Verified baseline:** Zap v2.11.16

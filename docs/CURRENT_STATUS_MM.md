@@ -1,8 +1,8 @@
 # Zap လက်ရှိအခြေအနေ
 
 **အခြေအနေ label:** active
-**နောက်ဆုံး publish လုပ်ထားသော release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18)
-**နောက် release line:** v2.11.18 နောက်ပိုင်း development
+**နောက်ဆုံး publish လုပ်ထားသော release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18) (v2.11.19 ကို master ပေါ်တွင် ပြင်ဆင်ထားပြီး tag ကို CI စောင့်နေဆဲ)
+**နောက် release line:** v2.11.19
 **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust က reference owner ဆက်ရှိ)
 **နောက်ဆုံး update:** 2026-12-17 (master `22c0729a`၊ frontend f1–f5 CI green၊ CI 50053465353 Rust quality checks success)
 

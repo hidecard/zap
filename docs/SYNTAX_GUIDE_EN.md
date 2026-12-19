@@ -1,4 +1,4 @@
-**Current release line:** v2.11.18
+**Current release line:** v2.11.19
 # Zap Syntax Reference — English
 
 **Verified baseline:** Zap v2.11.18
