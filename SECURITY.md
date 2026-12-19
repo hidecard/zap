@@ -39,4 +39,4 @@ If you discover a security vulnerability in Zap, please report it responsibly:
 ## Supported Release Lines
 
 - Latest `v2.11.x`
-- See [releases/tag/v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18) for details.
+- See [releases/tag/v2.11.19](https://github.com/hidecard/zap/releases/tag/v2.11.19) for details.
