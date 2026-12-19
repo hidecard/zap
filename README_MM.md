@@ -1,4 +1,4 @@
-﻿# Zap — AI-Native Programming Language
+# Zap — AI-Native Programming Language
 
 ![Zap AI-Native Programming Language banner](assets/branding/zap-banner.png)
 
@@ -18,13 +18,13 @@ Zap သည် native executable အဖြစ် ဖြန့်ချိထာ�
 
 | အချက် | အခြေအနေ |
 |---|---|
-| လက်ရှိ release line | `v2.11.18` |
+| လက်ရှိ release line | `v2.11.19` |
 | Source file | `.zp`၊ အများအားဖြင့် `main.zp` |
 | Project manifest | `zap.toml` |
 | Lockfile | `zap.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64၊ Windows x86_64၊ macOS ARM64 |
-| Bootstrap stage | **B4 candidate / not certified** — bounded Zap-owned backend/VM/frontend slice များ CI-gated ဖြစ်ပြီး (အောက်ပါ သက်သေပြပြီးအခြေအနေကြည့်ပါ)၊ genuine Zap-seed three-platform evidence၊ full-language production ownership နှင့် certified Rust-free seed provenance များ ကျန်နေသေးသည် |
+| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zap-produced-seed evidence သည် Linux, Windows, macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) ၌ အောင်မြင်ပြီး; complete semantics အတွက် Rust က reference owner အဖြစ် ဆက်ရှိသည် |
 | Reference implementation | Complete semantics အတွက် Rust native CLI/runtime က reference owner အဖြစ် ဆက်ရှိသည် |
 | License | MIT |
 | Repository | [github.com/hidecard/zap](https://github.com/hidecard/zap) |
@@ -35,12 +35,12 @@ Zap သည် native executable အဖြစ် ဖြန့်ချိထာ�
 
 Zap ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification ကို အရင်ဆုံးပြီးစီးစေပြီး၊ ထို့နောက် language/runtime reliability၊ developer experience၊ machine-readable AI interface၊ permission-aware agent tools၊ real-world application၊ provider-neutral AI contract နှင့် community/adoption အဆင့်များသို့ ဆက်သွားမည်ဖြစ်သည်။ လက်ရှိ B4 သည် မပြီးစီးသေးသောကြောင့် scaffold သို့မဟုတ် bounded backend slice ကို production-ready ဟု မယူဆရပါ။ အသေးစိတ်ကို [Roadmap](docs/ROADMAP_EN.md)၊ [TODO](TODO.md) နှင့် [လက်ရှိအခြေအနေ](docs/CURRENT_STATUS_MM.md) တွင် ကြည့်နိုင်ပါသည်။
 
-သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.18 release page](https://github.com/hidecard/zap/releases/tag/v2.11.18) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။
+သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.18 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။
 
 ### Linux
 
 ```bash
-tar -xzf zap-2.11.18-linux-x86_64.tar.gz
+tar -xzf zap-2.11.19-linux-x86_64.tar.gz
 cd zap
 bash install.sh
 zap --version
@@ -49,7 +49,7 @@ zap --version
 ### macOS ARM64
 
 ```bash
-tar -xzf zap-2.11.18-macos-arm64.tar.gz
+tar -xzf zap-2.11.19-macos-arm64.tar.gz
 cd zap
 chmod +x install.sh
 ./install.sh
@@ -58,7 +58,7 @@ zap --version
 
 ### Windows
 
-မျှော်မှန်းထားသော archive သည် `zap-2.11.18-windows-x86_64.zip` ဖြစ်ပါသည်။
+မျှော်မှန်းထားသော archive သည် `zap-2.11.19-windows-x86_64.zip` ဖြစ်ပါသည်။
 
 ```bat
 cd C:\Zap
@@ -169,7 +169,7 @@ React၊ Vue၊ Svelte သို့မဟုတ် အခြား frontend proj
 
 ### Bootstrap နှင့် self-hosting အခြေအနေ
 
-Zap သည် **B4 candidate** အဆင့်တွင်ပင် ရှိနေပြီး **certified မဖြစ်သေးပါ**။ Complete semantics အတွက် Rust native implementation က reference owner အဖြစ် ဆက်ရှိသည်။ အောက်ပါ Zap-owned bootstrap အလုပ်များသည် bounded၊ fixture-gated evidence သာဖြစ်ပြီး general self-hosted compiler သို့မဟုတ် production self-hosting မဟုတ်သေးပါ။ လက်ရှိအဓိကထားသည်မှာ language ကိုယ်တိုင်ဖြစ်ပြီး Web framework ကို language/bootstrap အလုပ် ပိုမိုတိုးတက်လာသည်အထိ ခဏဖယ်ထားပါသည်။
+Zap ၏ B4 acceptance contract သည် **certified** ဖြစ်ပါသည် — genuine Zap-produced-seed evidence သည် platform သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) (head `687b11e3`) ၌ အောင်မြင်ခဲ့ပြီး validation parity, Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, byte determinism တို့ ပါဝင်သည်။ Complete semantics အတွက် Rust native implementation က reference owner အဖြစ် ဆက်ရှိပြီး certification သည် shipped Rust CLI Zap-owned ဖြစ်သည်ဟု မဆိုလိုပါ။
 
 **သက်သေပြပြီးအခြေအနေ (2026-12-17၊ master `22c0729a`) —**
 
@@ -177,9 +177,9 @@ Zap သည် **B4 candidate** အဆင့်တွင်ပင် ရှိန
 - Runner slice r1–r3 များ ဝင်ပြီးဖြစ်သည် — single-file run၊ import inlining နှင့် guest `argv` တို့ ဖြစ်သည်။
 - General-purpose seed slice s1–s3 များ ဝင်ပြီးဖြစ်သည် — `seed_main` entry နှင့် ၎င်း၏ exit surface တို့ ဖြစ်သည်။
 - Seed frontend slice များ — f1 `try`/`except`၊ f2 `break`/`continue` နှင့် f3 field/method access တို့ land ပြီးဖြစ်သည်။ f3 guard fix (`306ad5c3`) သည် CI run [49934258199](https://github.com/hidecard/zap/actions/runs/49934258199) ကို အောင်မြင်ခဲ့သည် (Sonar cancelled ဖြစ်သည်မှလွဲ၍ job အားလုံး success)။ f4 (class definition) သည် stale-host-while-condition guard fix (`fd6e6e20`) နောက် CI green ဖြင့် land ပြီးဖြစ်ကာ f5 (import/export statement lowering နှင့် nested-fn closure) သည် parse-shape fix (`22c0729a`) နောက် CI green ဖြင့် land ပြီးဖြစ်သည် (CI run [50053465353](https://github.com/hidecard/zap/actions/runs/50053465353)၊ seed lowering fixture 1,263 နှင့် VM opcode coverage အပါအဝင် Rust quality checks success)။
-- **မသက်သေပြရသေးသည်များ —** B4 certification နှင့် genuine Zap-seed three-platform evidence တို့ ဖြစ်သည်။ အစောပိုင်း three-platform evidence run သည် Zap-produced seed မဟုတ်ဘဲ cargo-built Rust seed ကို စမ်းသပ်ခဲ့ခြင်းဖြစ်သောကြောင့် ထိုအပေါ် အခြေခံ၍ provenance claim ကို မပြောင်းပါ။ Rewired CI configuration (`ci-wired.yml`) ကို ပြင်ဆင်ထားပြီး genuine run မဖြစ်မီ GitHub web UI မှ upload လုပ်ရန် ကျန်နေသေးသည်။ `stdlib_catalog` update ကိုလည်း ဆက်လက် hold ထားပါသည်။
+- **B4 certified:** genuine Zap-produced seed (cargo Rust seed မဟုတ်) သည် Linux x86_64, Windows x86_64, macOS ARM64 တို့တွင် evidence chain အပြည့် အောင်မြင်ပြီး; `certification_ready=true` နှင့် `rust_free_provenance=true` သည် Zap-produced seed များအတွက်သာ ဖြစ်ပြီး cargo-built seed များမှာ `false` ဆက်ဖြစ်သည်။ `stdlib_catalog` update သည် သီးခြား go-ahead စောင့်ဆဲ ဖြစ်သည်။
 
-ထို့ကြောင့် အထက်ပါ gate များ CI green ဖြစ်ခြင်းသည် B4 certified ဖြစ်ခြင်း သို့မဟုတ် Zap production self-hosted ဖြစ်ခြင်းကို မဆိုလိုပါ။ Boundary နှင့် next steps များကို `docs/SEED_PRODUCTION_PLAN.md`၊ `docs/B4_CONTRACT_REVISION_V2_EN.md` နှင့် `bootstrap/evidence/b4/certification_evidence.md` တွင် မှတ်တမ်းတင်ထားပါသည်။
+B4 certification သည် acceptance contract နှင့် evidence chain အတွက်သာ ဖြစ်ပြီး shipped Rust CLI Zap-owned ဖြစ်ခြင်း သို့မဟုတ် production Zap-only ဖြစ်ခြင်းကို မဆိုလိုပါ။
 
 Complete ORM၊ provider-neutral production migration platform၊ user-defined trait syntax၊ production async I/O reactor၊ cross-file semantic rename၊ template compiler နှင့် hidden app registry တို့ကို complete ဟု မဆိုထားသေးပါ။
 
@@ -197,7 +197,7 @@ Local validation မစတင်မီ `make doctor` ကို run လုပ်�
 
 ## Release provenance
 
-လက်ရှိ source baseline သည် v2.11.18 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zap/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
+လက်ရှိ source baseline သည် v2.11.19 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zap/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
 
 ## License
 

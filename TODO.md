@@ -4,9 +4,13 @@
 **Repository:** [hidecard/zap](https://github.com/hidecard/zap)
 **Latest published release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18)
 **Current branch:** `master`
-**Bootstrap stage:** B4 candidate (full-language and Rust-free seed certification remain open)
+**Bootstrap stage:** B4 certified (acceptance-contract scope; production ownership beyond contract remains open)
 
-### Status update (2026-12-17, master `22c0729a`)
+### Status update (2026-12-19, master `687b11e3`)
+
+- **B4 certified:** genuine Zap-produced-seed evidence passed Linux/Windows/macOS in CI run 50457457324; contract status and Zap-produced-seed `certification_ready` flipped to certified/true. Rust remains reference owner; shipped Rust CLI is not claimed Zap-owned. v2.11.19 prepared (version bump), tag after CI green. `stdlib_catalog` still held.
+
+### Previous status update (2026-12-17, master `22c0729a`)
 
 Language first; the Web framework is set aside until the language/bootstrap work is further along. Latest published release remains **v2.11.18**; the items below are post-v2.11.18 `master` development, not yet in a published release.
 

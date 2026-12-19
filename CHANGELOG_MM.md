@@ -18,6 +18,11 @@
 - `scripts/bootstrap/assert_clean_repo_root.sh` ကို before/after diff နည်းလမ်းဖြင့် ပြန်ရေးထားသည်။ Run စတွင် `.zap-*` files များကို snapshot ဖမ်းပြီး primary+secondary subsets + forced-failure path ကို run ကာ AFTER snapshot တွင် ပေါ်လာသော်လည်း BEFORE snapshot တွင် မပါသော files များကိုသာ flag လုပ်သည်။ `zap lsp` သည် ကိုယ်ပိုင် scratch files များကို workspace root ุင် ဖန်တီးနေသော developer environment များတွင် gate ကို correct ဖြစ်စေသည်။ Mid-run planted-file negative test ဖြင့် gate သည် real leaks ကို detect လုပ်ပြီး nonzero ဖြင့် ထွက်ကြောင်း အတည်ပြုထားသည်။
 - P0 release-hygiene gate အသစ် နှစ်ခု (`scripts/bootstrap/assert_clean_repo_root.sh` နှင့် `scripts/bootstrap/run_zap_refactor_smoke.sh`) ကို `.github/workflows/ci.yml` ထဲသို ချိတ်ဆက်ထားသည်။ push နှင့် PR တိုင်းတွင် `scripts/test_validate_release_version.sh` နှင့်အတူ run လုပ်သည်။
 
+## [2.11.19] - 2026-12-19
+
+### B4 certification
+- Genuine Zap-produced-seed evidence သည် Linux x86_64, Windows x86_64, macOS ARM64 တို့တွင် CI run 50457457324 ၌ အောင်မြင်ပြီး B4 acceptance contract certified ဖြစ်ပါသည်။ Rust က reference owner ဆက်ရှိပါသည်။
+
 ## [2.11.18] - 2026-09-03
 
 ## [2.11.17] — 2026-08-27

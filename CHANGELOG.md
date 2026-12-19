@@ -29,6 +29,11 @@ Zap ၏ version အလိုက် ပြောင်းလဲမှုမျာ
 ### Documentation
 - TODO.md P0 follow-up "temporary file cleanup via trap + CI assertion" flipped from `[ ]` to `[x]`; the matching English/Myanmar current-status pages were updated to mention the new cleanliness gate.
 
+## [2.11.19] - 2026-12-19
+
+### B4 certification
+- Genuine Zap-produced-seed evidence passed on Linux x86_64, Windows x86_64, and macOS ARM64 in CI run 50457457324 (validation parity, Rust-free contract, manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, byte determinism). B4 acceptance contract certified; Rust remains reference owner of complete semantics.
+
 ## [2.11.18] - 2026-09-03
 
 ### Documentation

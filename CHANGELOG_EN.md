@@ -27,6 +27,11 @@
 - Rewrote `scripts/bootstrap/assert_clean_repo_root.sh` to use the same before/after diff: snapshots `.zap-*` files at run start, executes the primary+secondary subsets and the forced-failure path, and only flags files appearing in the AFTER snapshot but not in the BEFORE snapshot. The gate now stays correct in environments where `zap lsp` creates its own scratch files. A mid-run planted-file negative test confirmed the gate still detects real leaks and exits nonzero.
 - Wired the two new P0 release-hygiene gates (`scripts/bootstrap/assert_clean_repo_root.sh` and `scripts/bootstrap/run_zap_refactor_smoke.sh`) into `.github/workflows/ci.yml` so they run on every push and PR alongside `scripts/test_validate_release_version.sh`.
 
+## [2.11.19] - 2026-12-19
+
+### B4 certification
+- Genuine Zap-produced-seed evidence passed on Linux x86_64, Windows x86_64, and macOS ARM64 in CI run 50457457324. B4 acceptance contract certified; `certification_ready=true` for Zap-produced seeds only; Rust remains reference owner.
+
 ## [2.11.18] - 2026-09-03
 
 ## [2.11.17] — 2026-08-27

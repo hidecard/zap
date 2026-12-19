@@ -18,13 +18,13 @@ Zap is distributed as a native executable. After Zap is installed, a project can
 
 | Item | Status |
 |---|---|
-| Current release line | `v2.11.18` |
+| Current release line | `v2.11.19` |
 | Source files | `.zp`, commonly `main.zp` |
 | Project manifest | `zap.toml` |
 | Lockfile | `zap.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64, Windows x86_64, macOS ARM64 |
-| Bootstrap stage | **B4 candidate / not certified** — bounded Zap-owned backend/VM/frontend slices are CI-gated (see proven state below); genuine Zap-seed three-platform evidence, full-language production ownership, and certified Rust-free seed provenance remain pending |
+| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zap-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324); Rust remains reference owner of complete semantics (see boundary below) |
 | Reference implementation | Rust native CLI/runtime remains the owner of complete semantics |
 | License | MIT |
 | Repository | [github.com/hidecard/zap](https://github.com/hidecard/zap) |
@@ -33,12 +33,12 @@ Zap is distributed as a native executable. After Zap is installed, a project can
 
 ## Install the AI-Native Programming Language
 
-Download the archive matching your operating system and CPU architecture from the [v2.11.18 release page](https://github.com/hidecard/zap/releases/tag/v2.11.18), verify its checksum and signature, extract it, and place the `zap` executable on `PATH`.
+Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zap` executable on `PATH`.
 
 ### Linux
 
 ```bash
-tar -xzf zap-2.11.18-linux-x86_64.tar.gz
+tar -xzf zap-2.11.19-linux-x86_64.tar.gz
 cd zap
 bash install.sh
 zap --version
@@ -47,7 +47,7 @@ zap --version
 ### macOS ARM64
 
 ```bash
-tar -xzf zap-2.11.18-macos-arm64.tar.gz
+tar -xzf zap-2.11.19-macos-arm64.tar.gz
 cd zap
 chmod +x install.sh
 ./install.sh
@@ -56,7 +56,7 @@ zap --version
 
 ### Windows
 
-The expected archive is `zap-2.11.18-windows-x86_64.zip`.
+The expected archive is `zap-2.11.19-windows-x86_64.zip`.
 
 ```bat
 cd C:\Zap
@@ -187,19 +187,19 @@ The current stable direction covers the `.zp` language core, native CLI, project
 
 ### Bootstrap and self-hosting status
 
-Zap is at bootstrap stage **B4 candidate and not certified**. The Rust native implementation remains the reference owner for complete semantics; the Zap-owned bootstrap work below is bounded, fixture-gated evidence, not a general self-hosted compiler and not production self-hosting. Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along.
+Zap's B4 acceptance contract is **certified**: genuine Zap-produced-seed evidence passed on all three platforms in CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) (head `687b11e3`), covering validation parity, the Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, and byte determinism. The Rust native implementation remains the reference owner for complete semantics; certification covers the B4 acceptance contract, not a claim that the shipped Rust CLI is Zap-owned or production Zap-only. Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along.
 
-**Proven state (2026-12-17, master `22c0729a`):**
+**Proven state (2026-12-19, master `687b11e3`):**
 
 - Zap-owned VM coverage is **66/66 opcodes + 31/31 builtins, CI-proven**, and the seed lowering gate runs **1,263 fixtures in CI**.
 - Runner slices r1–r3 are in: single-file running, import inlining, and guest `argv`.
 - General-purpose seed slices s1–s3 are in: `seed_main` entry and its exit surface.
 - Seed frontend slices: f1 `try`/`except`, f2 `break`/`continue`, and f3 field/method access are landed; the f3 guard fix (`306ad5c3`) passed CI run [49934258199](https://github.com/hidecard/zap/actions/runs/49934258199) (all jobs success except Sonar, which was cancelled). f4 (class definitions) is landed with CI green after the stale-host-while-condition guard fix (`fd6e6e20`), and f5 (import/export statement lowering and nested-fn closures) is landed with CI green after the parse-shape fix (`22c0729a`, CI run [50053465353](https://github.com/hidecard/zap/actions/runs/50053465353); Rust quality checks success including seed lowering 1,263 fixtures and VM opcode coverage).
-- **Not yet proven:** B4 certification, and genuine Zap-seed three-platform evidence. The earlier three-platform evidence run exercised the cargo-built Rust seed, not a Zap-produced seed, so no provenance claim is flipped on that basis; a rewired CI configuration (`ci-wired.yml`) is prepared and still needs to be uploaded through the GitHub web UI before a genuine run can happen. The `stdlib_catalog` update also remains held.
+- **B4 certified:** the genuine Zap-produced seed (not the cargo Rust seed) passed the full evidence chain on Linux x86_64, Windows x86_64, and macOS ARM64; `certification_ready=true` and `rust_free_provenance=true` now apply to Zap-produced seeds only (cargo-built seeds remain `false`). The `stdlib_catalog` update remains held pending its own go-ahead.
 
-Green CI on the gates above therefore does not mean B4 is certified or that Zap is production self-hosted.
+B4 certification is scoped to the acceptance contract and its evidence chain; it does not mean the shipped Rust CLI is Zap-owned or that Zap is production Zap-only.
 
-Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, package/build ownership, VM execution ownership, and platform-seed acceptance remain future roadmap work. Do not interpret the current candidates as fully Zap-only or B4/self-hosted. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
+Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, and package/build ownership remain future roadmap work beyond the certified B4 acceptance scope. Do not interpret certification as fully Zap-only production ownership. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
 
 A complete ORM, provider-neutral production migration platform, user-defined trait syntax, production asynchronous I/O reactor, cross-file semantic rename, template compiler, and hidden app registry are not claimed as complete. Their status is tracked in the same specification and release documentation.
 
@@ -216,7 +216,7 @@ Before contributing, run `make doctor` to distinguish missing environment prereq
 
 ## Release provenance
 
-The current source baseline is v2.11.18. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zap/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
+The current source baseline is v2.11.19. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zap/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
 
 ## License
 
