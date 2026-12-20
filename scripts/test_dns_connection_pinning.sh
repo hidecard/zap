@@ -29,7 +29,7 @@ test_registry_dns_pinning() {
   
   output="$work_root/dns_pinning.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project" >"$output" 2>&1
+  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   
@@ -53,7 +53,7 @@ test_http_client_pinning() {
   
   output="$work_root/http_pinning.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project" >"$output" 2>&1
+  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   

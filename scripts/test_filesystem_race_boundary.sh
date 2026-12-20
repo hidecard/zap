@@ -24,11 +24,11 @@ test_filesystem_race() {
   printf '[package]\nname = "filesystem_race"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zap.toml"
   
   # Create a test that exercises file operations that could be subject to race conditions
-  printf 'let file = "test.txt"\nlet content = "test content"\nfile_write(file, content)\nlet read = file_read(file)\nassert(read == content, "file content mismatch")\nfile_delete(file)\n' > "$project/main.zp"
+  printf 'let file = "test.txt"\nlet content = "test content"\nwrite_text(file, content)\nlet read = read_text(file)\nassert(read == content, "file content mismatch")\n' > "$project/main.zp"
   
   output="$work_root/filesystem_race.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project" >"$output" 2>&1
+  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   
@@ -56,7 +56,7 @@ test_process_cleanup() {
   
   output="$work_root/process_cleanup.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project" >"$output" 2>&1
+  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   
@@ -78,7 +78,7 @@ test_no_zombie_processes() {
   
   output="$work_root/no_zombies.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project" >"$output" 2>&1
+  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   
