@@ -33,7 +33,7 @@ Zap is distributed as a native executable. After Zap is installed, a project can
 
 ## Install the AI-Native Programming Language
 
-Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zap` executable on `PATH`.
+Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zap` executable on `PATH`. **Note (2026-12-20):** v2.11.19 is published as Latest and B4 certified, but its native binary assets are not yet populated (release-workflow preflight fix on `master` at `0b07cce`); until they appear, build from source as described under Development below.
 
 ### Linux
 
@@ -199,7 +199,7 @@ Zap's B4 acceptance contract is **certified**: genuine Zap-produced-seed evidenc
 
 B4 certification is scoped to the acceptance contract and its evidence chain; it does not mean the shipped Rust CLI is Zap-owned or that Zap is production Zap-only.
 
-Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, and package/build ownership remain future roadmap work beyond the certified B4 acceptance scope. Do not interpret certification as fully Zap-only production ownership. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
+Zap is now in a **compiler maturity phase**: P0 parser completeness, complete type inference, general typed-IR production, and diagnostic parity; then P1 runtime/package reliability and reproducible builds; P2 machine-readable AI interfaces and stdlib; P3 real-world validation and community. Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, and package/build ownership remain future roadmap work beyond the certified B4 acceptance scope. Do not interpret certification as fully Zap-only production ownership. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
 
 A complete ORM, provider-neutral production migration platform, user-defined trait syntax, production asynchronous I/O reactor, cross-file semantic rename, template compiler, and hidden app registry are not claimed as complete. Their status is tracked in the same specification and release documentation.
 

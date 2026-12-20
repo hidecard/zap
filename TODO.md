@@ -1,12 +1,20 @@
 ﻿# Zap Remaining TODO
 
-**စစ်ဆေး/Update သည့်နေ့:** 2026-12-17
+**စစ်ဆေး/Update သည့်နေ့:** 2026-12-20
 **Repository:** [hidecard/zap](https://github.com/hidecard/zap)
-**Latest published release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18)
+**Latest published release:** [v2.11.19](https://github.com/hidecard/zap/releases/tag/v2.11.19) — B4 certified (native assets pending, see below)
 **Current branch:** `master`
 **Bootstrap stage:** B4 certified (acceptance-contract scope; production ownership beyond contract remains open)
 
-### Status update (2026-12-19, master `687b11e3`)
+### Status update (2026-12-20, master `0b07cce`) — CURRENT
+
+- **v2.11.19 published as Latest, B4 certified** (tagged at `04da918`; full CI incl. three-platform genuine-seed evidence green, run 50516909202). **Native binary assets not yet populated:** release workflow preflight failed (race/DNS tests passed a directory to `zap run`); fix landed at `0b07cce`. Next: CI green on `0b07cce`, re-run/populate release assets, verify checksums/signatures. Do not claim downloadable v2.11.19 binaries until assets exist.
+- **Compiler maturity phase (current plan, in order):** P0 parser completeness → complete type inference/generics → general typed-IR production → diagnostic parity. P1 VM semantic completeness, package/build ownership, reproducible builds. P2 machine-readable AI interfaces (`zap check --json` schema, inspection, permission-aware agent tools), stdlib (`stdlib_catalog` still held — needs owner go-ahead + test plan + compatibility requirements). P3 real-world Zap applications, then community. Web framework stays aside; language first. Shipped CLI remains Rust reference (`self_hosted=false`) until production ownership is proven.
+- **PR audit (2026-12-20):** PR #20 (Typed IR, head `37336bd`, 2026-09-10) and PR #21 (B4-FULL-018, head `7004556`, 2026-09-16) are superseded by certified `master`; diffs are large/deletion-heavy. Do not merge as-is — close as superseded after owner confirmation; re-derive any wanted slice fresh with evidence.
+
+> **Archive note:** everything below this section dated 2026-12-19 or earlier is historical record. Where it conflicts with the CURRENT section above (e.g. "latest v2.11.18", "B4 not certified", "tag pending"), the CURRENT section wins.
+
+### Previous status update (2026-12-19, master `687b11e3`) — archive
 
 - **B4 certified:** genuine Zap-produced-seed evidence passed Linux/Windows/macOS in CI run 50457457324; contract status and Zap-produced-seed `certification_ready` flipped to certified/true. Rust remains reference owner; shipped Rust CLI is not claimed Zap-owned. v2.11.19 prepared (version bump), tag after CI green. `stdlib_catalog` still held.
 
@@ -197,7 +205,7 @@ Zap သည် established languages များနှင့် feature အရ �
 
 | အချက် | လက်ရှိအခြေအနေ | လိုအပ်ချက် |
 |---|---|---|
-| Public release | `v2.11.18` latest | နောက် release ကို clean preflight အောင်မြင်ပြီးမှ ထုတ်ရန် |
+| Public release | `v2.11.19` latest (B4 certified; native assets pending) | နောက် release ကို clean preflight အောင်မြင်ပြီးမှ ထုတ်ရန် |
 | Native implementation | Rust reference/native owner | Zap-owned implementation နှင့် differential parity လိုအပ် |
 | Bootstrap B1/B2 | Provisional, corpus-limited | General parser/type-checker/typed-IR acceptance လိုအပ် |
 | B3 package/build | Reference-only | Registry၊ resolver၊ lockfile၊ reproducible build လိုအပ် |
