@@ -25,7 +25,7 @@ test_registry_dns_pinning() {
   
   # Create a test that exercises registry connection with DNS resolution
   # This should use connection pinning to prevent DNS rebinding attacks
-  printf '# DNS pinning test - registry connections should be properly pinned\nlet registry_url = "https://registry.zap-lang.org"\n# This would normally make a registry request\n# For testing, we just verify the URL parsing is safe\nassert(registry_url.starts_with("https://"), "registry must use HTTPS")\n' > "$project/main.zp"
+  printf '# DNS pinning test - registry connections should be properly pinned\nlet registry_url = "https://registry.zap-lang.org"\n# This would normally make a registry request\n# For testing, we just verify the URL parsing is safe\nassert(starts_with(registry_url, "https://"), "registry must use HTTPS")\n' > "$project/main.zp"
   
   output="$work_root/dns_pinning.output"
   set +e
@@ -49,7 +49,7 @@ test_http_client_pinning() {
   printf '[package]\nname = "http_pinning"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zap.toml"
   
   # Create a test that exercises HTTP client connection pinning
-  printf '# HTTP client pinning test\nlet url = "https://example.com"\nassert(url.starts_with("https://"), "HTTP requests should use HTTPS for safety")\n' > "$project/main.zp"
+  printf '# HTTP client pinning test\nlet url = "https://example.com"\nassert(starts_with(url, "https://"), "HTTP requests should use HTTPS for safety")\n' > "$project/main.zp"
   
   output="$work_root/http_pinning.output"
   set +e

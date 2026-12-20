@@ -49,9 +49,9 @@ test_process_cleanup() {
   
   # Create a test that spawns a process and ensures it's cleaned up
   if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
-    printf 'let result = process_run("cmd", ["/C", "echo", "test"])\nassert(result["exit_code"] == 0, "process failed")\n' > "$project/main.zp"
+    printf 'let result = process_run("cmd", ["/C", "echo", "test"])\nassert(result["status"] == 0, "process failed")\nassert(result["success"] == true, "process not successful")\n' > "$project/main.zp"
   else
-    printf 'let result = process_run("printf", ["test"])\nassert(result["exit_code"] == 0, "process failed")\n' > "$project/main.zp"
+    printf 'let result = process_run("printf", ["test"])\nassert(result["status"] == 0, "process failed")\nassert(result["success"] == true, "process not successful")\n' > "$project/main.zp"
   fi
   
   output="$work_root/process_cleanup.output"
@@ -74,7 +74,11 @@ test_no_zombie_processes() {
   local project="$work_root/no_zombies"
   mkdir -p "$project"
   printf '[package]\nname = "no_zombies"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zap.toml"
-  printf 'let result = process_run("echo", ["test"])\n' > "$project/main.zp"
+  if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
+    printf 'let result = process_run("cmd", ["/C", "echo", "test"])\nassert(result["status"] == 0, "process failed")\n' > "$project/main.zp"
+  else
+    printf 'let result = process_run("echo", ["test"])\nassert(result["status"] == 0, "process failed")\n' > "$project/main.zp"
+  fi
   
   output="$work_root/no_zombies.output"
   set +e
