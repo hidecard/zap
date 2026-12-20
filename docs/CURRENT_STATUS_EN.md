@@ -1,19 +1,19 @@
 # Zap Current Status
 
 **Status label:** active
-**Latest published release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18) (v2.11.19 prepared on master, tag pending CI)
-**Next release line:** v2.11.19
+**Latest published release:** [v2.11.19](https://github.com/hidecard/zap/releases/tag/v2.11.19) — **B4 certified** (native binary assets pending: release workflow preflight fix is on `master` at `0b07cce`, assets not yet populated)
+**Current release line:** v2.11.19
 **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust remains reference owner)
-**Last updated:** 2026-12-19 (master `687b11e3`; genuine Zap-produced-seed evidence passed all three platforms, CI run 50457457324)
+**Last updated:** 2026-12-20 (master `0b07cce`; v2.11.19 published as Latest, B4 certified; genuine Zap-produced-seed evidence passed all three platforms, CI run 50457457324, and full CI incl. evidence passed again on `04da918`, run 50516909202)
 **Roadmap phase:** Phase 0 — self-hosting and B4 certification; later AI-native phases remain planned and are not represented as completed product capability.
 
 > Zap is a Rust reference/native implementation. The Zap lexer, parser, type-checker, and typed-IR work under `bootstrap/` remains provisional and corpus-limited. Recent B4 work has migrated bounded Zap-owned runtime/lowering slices for numeric and generic collections, strings, options/errors, locals, function frames, and closure captures. A new `driver_compile_c_source()` path now promotes, lowers, validates, and emits C through the Zap-owned backend, with a dedicated CI gate. B4 is **certified within its acceptance-contract scope**: genuine Zap-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324). Full production compiler ownership beyond that scope remains incomplete and Rust remains reference owner.
 
 The attached AI-native roadmap is adopted as the repository-level sequence: Phase 0 B4 certification; Phase 1 language/runtime reliability; Phase 2 developer experience; Phase 3 machine-readable AI interfaces; Phase 4 permission-aware agent tools; Phase 5 real-world applications; Phase 6 provider-neutral AI application contracts; and Phase 7 community/adoption. Existing CLI, LSP, package, Web, SQLite, and AI starter foundations are audited and extended rather than treated as production-complete by default.
 
-## Proven state (2026-12-19)
+## Proven state (2026-12-20)
 
-Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along. The latest published release remains **v2.11.18**; v2.11.19 is prepared on `master` and not yet tagged/published.
+Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along. The latest published release is **v2.11.19 (B4 certified)**, tagged at `04da918`. Its native binary assets are **not yet populated**: the release workflow failed in preflight (race/DNS tests passed a directory to `zap run`); the fix landed on `master` at `0b07cce` and assets follow once that CI is green and the workflow is re-run. Until then the release page carries source archives only — do not claim downloadable native binaries for v2.11.19 yet.
 
 - **VM:** Zap-owned VM coverage **66/66 opcodes + 31/31 builtins, CI-proven**.
 - **Seed lowering gate:** **1,263 fixtures** run in CI.
@@ -41,7 +41,7 @@ This section supersedes the older CI-run notes that previously stood here (the D
 
 ## Release and provenance
 
-The latest published release is v2.11.18. The v2.11.12 tag was preserved after its macOS ARM64 release workflow failed, and no public v2.11.12 release was published; its tag and workflow record remain immutable incident evidence. v2.11.13 was published only after source validation, all three native platform jobs, Publish, checksum/manifest/provenance checks, and isolated-keyring signature verification passed. v2.11.14 was then published only after the same source, Linux x86_64, macOS ARM64, Windows x86_64, Publish, checksum/manifest/provenance, and isolated-keyring signature checks passed. v2.11.15 was published after its immutable-tag release workflow initially encountered the known macOS target-native response race, the failed macOS job was safely rerun without moving the tag, and source validation, all three native platform jobs, Publish, checksum/manifest/provenance, and isolated-keyring signature checks then passed. v2.11.18 was published after its exact preflight, source validation, all three native platform jobs, Publish, checksum/manifest/provenance, and isolated-keyring signature checks passed. A later release must use a new tag and must not rewrite prior tags. Each published release includes a versioned manifest, aggregate checksums, detached signatures, and a signed provenance asset.
+The latest published release is v2.11.19 (B4 certified, tagged at `04da918`; native assets pending the preflight fix at `0b07cce`). The v2.11.12 tag was preserved after its macOS ARM64 release workflow failed, and no public v2.11.12 release was published; its tag and workflow record remain immutable incident evidence. v2.11.13 was published only after source validation, all three native platform jobs, Publish, checksum/manifest/provenance checks, and isolated-keyring signature verification passed. v2.11.14 was then published only after the same source, Linux x86_64, macOS ARM64, Windows x86_64, Publish, checksum/manifest/provenance, and isolated-keyring signature checks passed. v2.11.15 was published after its immutable-tag release workflow initially encountered the known macOS target-native response race, the failed macOS job was safely rerun without moving the tag, and source validation, all three native platform jobs, Publish, checksum/manifest/provenance, and isolated-keyring signature checks then passed. v2.11.18 was published after its exact preflight, source validation, all three native platform jobs, Publish, checksum/manifest/provenance, and isolated-keyring signature checks passed. A later release must use a new tag and must not rewrite prior tags. Each published release includes a versioned manifest, aggregate checksums, detached signatures, and a signed provenance asset.
 
 The versioned provenance asset is the canonical machine-readable record for release identity. It records the source URI, tag/ref, source commit, workflow run ID, reproducible manifest and checksums, signing metadata, and artifact subjects with their SHA-256 digests and sizes. The release verifier checks this record together with the downloaded archives and signatures.
 
@@ -102,3 +102,16 @@ Run `make doctor` before local validation. It reports Cargo, Rust, rustup, Pytho
 ## Status policy
 
 This page is the current-status index. Historical release notes and changelogs remain immutable records and should not be read as current implementation claims. Any behavior change must update the relevant English/Burmese contract, fixture, ownership record, validation gate, and release documentation together.
+
+## Compiler maturity phase (from 2026-12-20)
+
+B4 certification closes the bootstrap acceptance contract; it does not make Zap a Rust-free production language. The shipped CLI is still the Rust reference (`self_hosted=false`), and parser, type inference, typed IR, and diagnostics remain partial/corpus-limited. Zap now moves from feature expansion to a **compiler maturity phase**, in this order:
+
+- **P0 — Compiler correctness:** arbitrary-program parser completeness, complete type inference (incl. generic semantics), general typed-IR production, diagnostic parity with the Rust reference.
+- **P1 — Runtime/package reliability:** VM semantic completeness beyond opcode coverage, package/build ownership, reproducible compiler builds, native release assets populated for v2.11.19.
+- **P2 — AI-native interfaces and stdlib:** versioned machine-readable diagnostics (`zap check --json` schema), project inspection, permission-aware agent tools with audit logs; `stdlib_catalog` only after its own go-ahead, test plan, and compatibility requirements.
+- **P3 — Real-world validation and community:** CLI/database/Web applications built in Zap, then adoption work. The Web framework stays set aside until the language work is further along.
+
+## Open pull request audit (2026-12-20)
+
+- **PR #20** (Typed IR candidate semantics, head `37336bd`, 2026-09-10) and **PR #21** (B4-FULL-018, head `7004556`, 2026-09-16) predate B4 certification and the current `master`. Their diffs against their merge bases are large and deletion-heavy relative to today's tree, and the B4/typed-IR state they describe has been superseded on `master`. Recommendation: **do not merge as-is**; close as superseded after owner confirmation, and re-derive any still-wanted slice as a fresh, separately evidenced increment on current `master`.

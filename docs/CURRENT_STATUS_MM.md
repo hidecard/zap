@@ -1,16 +1,16 @@
 # Zap လက်ရှိအခြေအနေ
 
 **အခြေအနေ label:** active
-**နောက်ဆုံး publish လုပ်ထားသော release:** [v2.11.18](https://github.com/hidecard/zap/releases/tag/v2.11.18) (v2.11.19 ကို master ပေါ်တွင် ပြင်ဆင်ထားပြီး tag ကို CI စောင့်နေဆဲ)
-**နောက် release line:** v2.11.19
+**နောက်ဆုံး publish လုပ်ထားသော release:** [v2.11.19](https://github.com/hidecard/zap/releases/tag/v2.11.19) — **B4 certified** (native binary asset များ မရသေး: release workflow preflight fix သည် `master` `0b07cce` တွင်ရှိပြီး asset မဖြည့်ရသေး)
+**လက်ရှိ release line:** v2.11.19
 **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust က reference owner ဆက်ရှိ)
-**နောက်ဆုံး update:** 2026-12-17 (master `22c0729a`၊ frontend f1–f5 CI green၊ CI 50053465353 Rust quality checks success)
+**နောက်ဆုံး update:** 2026-12-20 (master `0b07cce`၊ v2.11.19 ကို Latest အဖြစ် publish လုပ်ပြီး B4 certified၊ genuine Zap-produced-seed evidence platform သုံးခုလုံး အောင်မြင် CI run 50457457324၊ `04da918` တွင်လည်း evidence အပါအဝင် CI အကုန် အောင်မြင် run 50516909202)
 
-> Zap သည် Rust reference/native implementation ဖြစ်သည်။ `bootstrap/` အောက်ရှိ Zap lexer၊ parser၊ type-checker နှင့် typed-IR အလုပ်များသည် provisional၊ corpus-limited ဖြစ်ဆဲဖြစ်သည်။ B4 အလုပ်များတွင် numeric/generic collection၊ string၊ option/error၊ locals၊ function frame နှင့် closure capture runtime/lowering slice များကို Zap-owned အဖြစ် တိုးချဲ့ထားပါသည်။ `driver_compile_c_source()` လမ်းကြောင်းအသစ်သည် typed-IR promote၊ lower၊ validate နှင့် C emit ကို Zap-owned backend ဖြင့် တိုက်ရိုက်လုပ်ဆောင်ပြီး သီးသန့် CI gate ပါဝင်လာပါသည်။ B4 ကို **အသိအမှတ်ပြုမထားသေးပါ**။ Full production compiler ownership နှင့် clean multi-platform Rust-free seed provenance မပြီးသေးပါ။
+> Zap သည် Rust reference/native implementation ဖြစ်သည်။ `bootstrap/` အောက်ရှိ Zap lexer၊ parser၊ type-checker နှင့် typed-IR အလုပ်များသည် provisional၊ corpus-limited ဖြစ်ဆဲဖြစ်သည်။ B4 အလုပ်များတွင် numeric/generic collection၊ string၊ option/error၊ locals၊ function frame နှင့် closure capture runtime/lowering slice များကို Zap-owned အဖြစ် တိုးချဲ့ထားပါသည်။ `driver_compile_c_source()` လမ်းကြောင်းအသစ်သည် typed-IR promote၊ lower၊ validate နှင့် C emit ကို Zap-owned backend ဖြင့် တိုက်ရိုက်လုပ်ဆောင်ပြီး သီးသန့် CI gate ပါဝင်လာပါသည်။ B4 သည် **acceptance-contract scope အတွင်း certified** ဖြစ်သည် — genuine Zap-produced-seed evidence သည် Linux၊ Windows၊ macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) ၌ အောင်မြင်ခဲ့သည်။ Full production compiler ownership သည် ထို scope အပြင် ဆက်လက်မပြီးသေးဘဲ Rust က reference owner ဆက်ရှိသည်။
 
-## သက်သေပြပြီးအခြေအနေ (2026-12-17)
+## သက်သေပြပြီးအခြေအနေ (2026-12-20)
 
-လက်ရှိအဓိကထားသည်မှာ language ကိုယ်တိုင်ဖြစ်ပြီး Web framework ကို language/bootstrap အလုပ် ပိုမိုတိုးတက်လာသည်အထိ ခဏဖယ်ထားပါသည်။ နောက်ဆုံး publish လုပ်ထားသော release သည် **v2.11.18** အဖြစ် ဆက်ရှိပြီး အောက်ပါအရာများသည် `master` ပေါ်ရှိ v2.11.18 နောက်ပိုင်း development ဖြစ်ကာ publish လုပ်ထားသော release ထဲတွင် မပါသေးပါ။
+လက်ရှိအဓိကထားသည်မှာ language ကိုယ်တိုင်ဖြစ်ပြီး Web framework ကို language/bootstrap အလုပ် ပိုမိုတိုးတက်လာသည်အထိ ခဏဖယ်ထားပါသည်။ နောက်ဆုံး publish လုပ်ထားသော release သည် **v2.11.19 (B4 certified)** ဖြစ်ပြီး `04da918` တွင် tag လုပ်ထားသည်။ Native binary asset များ **မဖြည့်ရသေး** — release workflow သည် preflight တွင် မအောင်မြင်ခဲ့ဘဲ (race/DNS test များက directory ကို `zap run` သို့ ပေးမိခြင်း) fix သည် `master` `0b07cce` တွင် land ပြီးဖြစ်သည်။ ထို CI စိမ်းပြီး workflow ပြန် run ပြီးမှ asset ရမည်။ ထိုအချိန်အထိ release page တွင် source archive များသာ ရှိပြီး v2.11.19 native binary download ရသည်ဟု မပြောရသေးပါ။
 
 - **VM —** Zap-owned VM coverage **opcode 66/66 + builtin 31/31**၊ CI တွင် သက်သေပြပြီးဖြစ်သည်။
 - **Seed lowering gate —** CI တွင် **fixture 1,263 ခု** run ပါသည်။
@@ -36,7 +36,7 @@
 
 ## Release နှင့် provenance
 
-နောက်ဆုံး publish လုပ်ထားသော release သည် v2.11.18 ဖြစ်သည်။ v2.11.12 tag ကို macOS ARM64 release workflow မအောင်မြင်ပြီးနောက် ထိန်းသိမ်းထားသော်လည်း public v2.11.12 release မထုတ်ဝေခဲ့ပါ။ ၎င်း၏ tag နှင့် workflow record များသည် immutable incident evidence ဖြစ်သည်။ v2.11.13 ကို source validation၊ native platform job သုံးခု၊ Publish၊ checksum/manifest/provenance check နှင့် isolated-keyring signature verification များ အောင်မြင်ပြီးမှသာ publish လုပ်ခဲ့သည်။ v2.11.14 ကိုလည်း source၊ Linux x86_64၊ macOS ARM64၊ Windows x86_64၊ Publish၊ checksum/manifest/provenance နှင့် isolated-keyring signature check များ အောင်မြင်ပြီးမှသာ publish လုပ်ခဲ့သည်။ v2.11.15 ၏ immutable-tag release workflow တွင် macOS target-native response race တစ်ကြိမ် ဖြစ်ပွားခဲ့သော်လည်း tag ကို မရွှေ့ဘဲ failed macOS job ကို safely rerun လုပ်ပြီး source validation၊ native platform job သုံးခု၊ Publish၊ checksum/manifest/provenance နှင့် isolated-keyring signature check များ အောင်မြင်ပြီးနောက် publish လုပ်ခဲ့သည်။ v2.11.18 ကို exact preflight၊ source validation၊ native platform job သုံးခု၊ Publish၊ checksum/manifest/provenance နှင့် isolated-keyring signature check များ အောင်မြင်ပြီးနောက် publish လုပ်ခဲ့သည်။ နောက် release သည် tag အသစ်ကိုသာ အသုံးပြုရမည်၊ ယခင် tag များကို rewrite မလုပ်ရ။ Publish လုပ်ထားသော release တစ်ခုစီတွင် versioned manifest၊ aggregate checksum၊ detached signature နှင့် signed provenance asset ပါဝင်သည်။
+နောက်ဆုံး publish လုပ်ထားသော release သည် v2.11.19 (B4 certified၊ `04da918` တွင် tag၊ native asset များ `0b07cce` preflight fix ကို စောင့်ဆဲ) ဖြစ်သည်။ v2.11.12 tag ကို macOS ARM64 release workflow မအောင်မြင်ပြီးနောက် ထိန်းသိမ်းထားသော်လည်း public v2.11.12 release မထုတ်ဝေခဲ့ပါ။ ၎င်း၏ tag နှင့် workflow record များသည် immutable incident evidence ဖြစ်သည်။ v2.11.13 ကို source validation၊ native platform job သုံးခု၊ Publish၊ checksum/manifest/provenance check နှင့် isolated-keyring signature verification များ အောင်မြင်ပြီးမှသာ publish လုပ်ခဲ့သည်။ v2.11.14 ကိုလည်း source၊ Linux x86_64၊ macOS ARM64၊ Windows x86_64၊ Publish၊ checksum/manifest/provenance နှင့် isolated-keyring signature check များ အောင်မြင်ပြီးမှသာ publish လုပ်ခဲ့သည်။ v2.11.15 ၏ immutable-tag release workflow တွင် macOS target-native response race တစ်ကြိမ် ဖြစ်ပွားခဲ့သော်လည်း tag ကို မရွှေ့ဘဲ failed macOS job ကို safely rerun လုပ်ပြီး source validation၊ native platform job သုံးခု၊ Publish၊ checksum/manifest/provenance နှင့် isolated-keyring signature check များ အောင်မြင်ပြီးနောက် publish လုပ်ခဲ့သည်။ v2.11.18 ကို exact preflight၊ source validation၊ native platform job သုံးခု၊ Publish၊ checksum/manifest/provenance နှင့် isolated-keyring signature check များ အောင်မြင်ပြီးနောက် publish လုပ်ခဲ့သည်။ နောက် release သည် tag အသစ်ကိုသာ အသုံးပြုရမည်၊ ယခင် tag များကို rewrite မလုပ်ရ။ Publish လုပ်ထားသော release တစ်ခုစီတွင် versioned manifest၊ aggregate checksum၊ detached signature နှင့် signed provenance asset ပါဝင်သည်။
 
 Versioned provenance asset သည် release identity အတွက် canonical machine-readable record ဖြစ်သည်။ ၎င်းတွင် source URI၊ tag/ref၊ source commit၊ workflow run ID၊ reproducible manifest နှင့် checksum၊ signing metadata နှင့် SHA-256 digest/size ပါသော artifact subjects များကို မှတ်တမ်းတင်သည်။ Release verifier သည် downloaded archive နှင့် signature များနှင့်အတူ ဤ record ကို စစ်ဆေးသည်။
 
@@ -97,3 +97,16 @@ Local validation မစတင်မီ `make doctor` ကို run ပါ။ ၎
 ## Status policy
 
 ဤစာမျက်နှာသည် current-status index ဖြစ်သည်။ Historical release notes နှင့် changelog များသည် immutable record များဖြစ်ပြီး လက်ရှိ implementation claim အဖြစ် မဖတ်ရ။ Behavior change တစ်ခုစီတွင် သက်ဆိုင်ရာ English/Burmese contract၊ fixture၊ ownership record၊ validation gate နှင့် release documentation များကို တစ်ပြိုင်တည်း update လုပ်ရမည်။
+
+## Compiler maturity phase (2026-12-20 မှစ၍)
+
+B4 certification သည် bootstrap acceptance contract ကို ပိတ်ပေးသော်လည်း Zap ကို Rust မလိုသော production language ဖြစ်စေသည်မဟုတ်ပါ။ Shipped CLI သည် Rust reference ပင် ဖြစ်ဆဲ (`self_hosted=false`) ဖြစ်ပြီး parser၊ type inference၊ typed IR နှင့် diagnostics တို့သည် partial/corpus-limited ဖြစ်ဆဲဖြစ်သည်။ Zap သည် feature expansion မှ **compiler maturity phase** သို့ အောက်ပါအစီအစဉ်အတိုင်း ရွှေ့သည်:
+
+- **P0 — Compiler correctness:** arbitrary-program parser completeness၊ complete type inference (generic semantics အပါအဝင်)၊ general typed-IR production၊ Rust reference နှင့် diagnostic parity။
+- **P1 — Runtime/package reliability:** opcode coverage အပြင် VM semantic completeness၊ package/build ownership၊ reproducible compiler build၊ v2.11.19 native release asset များ ဖြည့်ခြင်း။
+- **P2 — AI-native interface နှင့် stdlib:** versioned machine-readable diagnostics (`zap check --json` schema)၊ project inspection၊ audit log ပါသော permission-aware agent tool များ၊ `stdlib_catalog` သည် ၎င်း၏ go-ahead၊ test plan နှင့် compatibility requirement များ ပြီးမှသာ။
+- **P3 — Real-world validation နှင့် community:** Zap ဖြင့် တည်ဆောက်သော CLI/database/Web application များ၊ ထို့နောက် adoption အလုပ်။ Language အလုပ် ပိုတိုးတက်လာသည်အထိ Web framework ကို ခဏဖယ်ထားသည်။
+
+## Open pull request audit (2026-12-20)
+
+- **PR #20** (Typed IR candidate semantics၊ head `37336bd`၊ 2026-09-10) နှင့် **PR #21** (B4-FULL-018၊ head `7004556`၊ 2026-09-16) တို့သည် B4 certification နှင့် လက်ရှိ `master` ထက် စောပါသည်။ ၎င်းတို့၏ merge base နှင့် diff များသည် ယနေ့ tree နှင့် ယှဉ်လျှင် ကြီးမားပြီး deletion များကာ ၎င်းတို့ဖော်ပြသော B4/typed-IR အခြေအနေကို `master` ပေါ်တွင် supersede လုပ်ပြီးဖြစ်သည်။ အကြံပြုချက်: **ဒီအတိုင်း merge မလုပ်ပါနှင့်**၊ owner အတည်ပြုပြီးနောက် superseded အဖြစ် ပိတ်ပြီး လိုအပ်ဆဲ slice ရှိပါက လက်ရှိ `master` ပေါ်တွင် သီးခြား evidence ပါသော increment အသစ်အဖြစ် ပြန်ထုတ်ပါ။
