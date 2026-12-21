@@ -1975,8 +1975,11 @@ fn single_narrowed_type(
     };
     // `is_err` deliberately does not narrow: the error branch keeps
     // the result wrapper type so `if is_err(checked): return checked`
-    // propagates the `ResultErr` itself. This matches the runtime,
-    // which only binds the payload for `is_some` / `is_ok`.
+    // propagates the `ResultErr` itself. `is_some` / `is_ok` narrow
+    // statically to the payload; at runtime the wrapper is kept and
+    // typed boundaries (typed let/parameter/return) unwrap it, so
+    // `if is_ok(checked): return checked` likewise propagates the
+    // `ResultOk` itself.
     let (guard, argument) = ["is_some", "is_ok"].iter().find_map(|guard| {
         let prefix = format!("{guard}(");
         let argument = condition.strip_prefix(&prefix)?.strip_suffix(')')?;
@@ -2470,9 +2473,19 @@ mod zap_error_tests {
     }
 
     #[test]
-    fn result_ok_branch_binds_payload_at_runtime() {
-        let source = "fn unwrap_ok():\n    let checked = ok(7)\n    if is_ok(checked):\n        return checked\n    return 0\nassert(unwrap_ok() == 7, \"is_ok branch must see the ok payload\")\n";
-        run_checked(source, Path::new(".")).expect("ok branch sees the payload value");
+    fn result_ok_branch_keeps_wrapper_for_propagation() {
+        // Symmetric with `is_err`: `if is_ok(checked): return checked`
+        // must return the ResultOk itself, not the ok payload.
+        let source = "fn propagate_ok():\n    let checked = ok(7)\n    if is_ok(checked):\n        return checked\n    return err(\"missing\")\nlet result = propagate_ok()\nassert(is_ok(result), \"is_ok branch must return the ResultOk wrapper\")\nassert(unwrap(result) == 7, \"ResultOk payload must be preserved\")\n";
+        run_checked(source, Path::new(".")).expect("ok branch keeps the result wrapper");
+    }
+
+    #[test]
+    fn result_ok_typed_boundaries_unwrap_payload() {
+        // Narrowing still gives payload access where a payload type is
+        // explicitly expected: typed parameter and typed let.
+        let source = "fn need_number(value: number) -> number:\n    return value\nlet checked: result<number, text> = ok(7)\nif is_ok(checked):\n    let payload: number = checked\n    assert(payload == 7, \"typed let must see the ok payload\")\n    assert(need_number(checked) == 7, \"typed parameter must see the ok payload\")\n";
+        run_checked(source, Path::new(".")).expect("typed boundaries unwrap the ok payload");
     }
 
     #[test]

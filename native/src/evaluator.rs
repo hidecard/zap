@@ -4102,7 +4102,7 @@ fn call_function_with_arguments(
     }
     let mut generic_bindings = HashMap::new();
     for param in &f.params {
-        let v = if let Some(value) = named.remove(&param.name) {
+        let mut v = if let Some(value) = named.remove(&param.name) {
             value
         } else if let Some(default) = &param.default {
             ast_default_with_context(default, &local, funcs, context)?
@@ -4135,7 +4135,7 @@ fn call_function_with_arguments(
                     },
                 )?
             };
-            check_annotation(&param.name, &annotation, &v)?;
+            v = coerce_annotation_value(&param.name, &annotation, v)?;
         }
         local.insert(param.name.clone(), v.clone());
         if let Some(frame) = &ast_frame {
@@ -4172,7 +4172,7 @@ fn call_function_with_arguments(
             true,
         )
     };
-    let value = match value {
+    let mut value = match value {
         Flow::Return(v) => v,
         Flow::Continue => Value::None,
         Flow::Break | Flow::LoopContinue => {
@@ -4194,7 +4194,7 @@ fn call_function_with_arguments(
                 )
             })?
         };
-        check_annotation("return", &annotation, &value)?;
+        value = coerce_annotation_value("return", &annotation, value)?;
     }
     if f.is_async {
         // Async language calls intentionally execute the body eagerly; only the
@@ -4307,9 +4307,10 @@ fn call_method_with_arguments(
         } else {
             return Err(format!("missing required argument: {}", param.name));
         };
-        if let Some(annotation) = &param.annotation {
-            check_annotation(&param.name, annotation, &v)?;
-        }
+        let v = match &param.annotation {
+            Some(annotation) => coerce_annotation_value(&param.name, annotation, v)?,
+            None => v,
+        };
         local.insert(param.name.clone(), v.clone());
         if let Some(frame) = &ast_frame {
             frame.try_insert_local(param.name.clone(), v)?;
@@ -4351,9 +4352,10 @@ fn call_method_with_arguments(
             .collect::<Vec<_>>();
         f.closure.try_sync_captured(&captured_keys, &local)?;
     }
-    if let Some(annotation) = &f.return_annotation {
-        check_annotation("return", annotation, &value)?;
-    }
+    let value = match &f.return_annotation {
+        Some(annotation) => coerce_annotation_value("return", annotation, value)?,
+        None => value,
+    };
     if f.is_async {
         // Keep method calls aligned with function calls: execute eagerly and
         // schedule only the completed value for await/join.
@@ -4476,6 +4478,12 @@ fn matches_annotation(annotation: &str, value: &Value) -> Result<bool, String> {
             }
             ("result", Value::ResultOk(item) | Value::ResultErr(item)) if args.len() == 1 => {
                 matches_annotation(args[0], item)
+            }
+            ("result", Value::ResultOk(item)) if args.len() == 2 => {
+                matches_annotation(args[0], item)
+            }
+            ("result", Value::ResultErr(item)) if args.len() == 2 => {
+                matches_annotation(args[1], item)
             }
             ("option", Value::OptionSome(item)) if args.len() == 1 => {
                 matches_annotation(args[0], item)
@@ -4637,6 +4645,28 @@ pub(crate) fn check_annotation(name: &str, annotation: &str, value: &Value) -> R
         )),
         Err(error) => Err(format!("invalid type annotation for {name}: {error}")),
     }
+}
+
+/// Typed-boundary counterpart of flow narrowing. The checker types a
+/// guarded `is_ok(x)` / `is_some(x)` variable as its payload, but the
+/// runtime value deliberately stays the `ResultOk` / `OptionSome`
+/// wrapper so propagation (`if is_ok(checked): return checked`)
+/// returns the result itself, mirroring the `is_err` branch. Where a
+/// payload type is explicitly expected -- a typed `let`, a typed
+/// parameter, or a typed return -- the wrapper unwraps to its payload.
+/// A value that already matches the annotation is never unwrapped, so
+/// `result<T, E>` / `option<T>` boundaries keep the wrapper.
+fn coerce_annotation_value(name: &str, annotation: &str, value: Value) -> Result<Value, String> {
+    if matches_annotation(annotation.trim(), &value) == Ok(true) {
+        return Ok(value);
+    }
+    if let Value::ResultOk(payload) | Value::OptionSome(payload) = &value {
+        if matches_annotation(annotation.trim(), payload) == Ok(true) {
+            return Ok((**payload).clone());
+        }
+    }
+    check_annotation(name, annotation, &value)?;
+    Ok(value)
 }
 
 fn construct_object_with_context(
@@ -4978,86 +5008,6 @@ fn sync_vars_from_frame(
     Ok(())
 }
 
-/// Runtime counterpart of the checker's flow narrowing: inside
-/// `if is_some(x):` / `is_ok(x)` (and `and` conjunctions) the checker
-/// types `x` as the payload, so the branch must also see the payload
-/// value, not the option/result wrapper. The `else` of
-/// `is_option_none(x)` narrows the same way. `is_err(x)` deliberately
-/// does not narrow: the error branch keeps the `ResultErr` wrapper so
-/// the propagation idiom `if is_err(checked): return checked` returns
-/// the error result itself, not its payload. Bindings are restored
-/// after the branch unless the branch reassigned the name.
-fn narrowed_branch_bindings(
-    condition: &Spanned<Expr>,
-    vars: &HashMap<String, Value>,
-    else_branch: bool,
-) -> Vec<(String, Value)> {
-    match &condition.node {
-        Expr::Binary {
-            left,
-            op: BinaryOp::And,
-            right,
-        } if !else_branch => {
-            let mut bindings = narrowed_branch_bindings(left, vars, false);
-            bindings.extend(narrowed_branch_bindings(right, vars, false));
-            bindings
-        }
-        Expr::Call { callee, args } => {
-            let Expr::Name(guard) = &callee.node else {
-                return Vec::new();
-            };
-            let [CallArg::Positional(argument)] = args.as_slice() else {
-                return Vec::new();
-            };
-            let Expr::Name(name) = &argument.node else {
-                return Vec::new();
-            };
-            let payload = match (guard.as_str(), else_branch, vars.get(name)) {
-                ("is_some", false, Some(Value::OptionSome(payload)))
-                | ("is_option_none", true, Some(Value::OptionSome(payload)))
-                | ("is_ok", false, Some(Value::ResultOk(payload))) => (**payload).clone(),
-                _ => return Vec::new(),
-            };
-            vec![(name.clone(), payload)]
-        }
-        _ => Vec::new(),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn execute_narrowed_branch(
-    branch: &Program,
-    bindings: Vec<(String, Value)>,
-    vars: &mut HashMap<String, Value>,
-    funcs: &mut HashMap<String, Rc<Function>>,
-    context: &mut ExecutionContext,
-    base: &Path,
-    frame: &Rc<EnvFrame>,
-) -> Result<Flow, String> {
-    if bindings.is_empty() {
-        return execute_ast_program_with_frame(branch, vars, funcs, context, base, frame);
-    }
-    let mut previous = Vec::new();
-    for (name, payload) in &bindings {
-        previous.push((name.clone(), frame.try_get_local(name)?, payload.clone()));
-        frame.try_insert_local(name.clone(), payload.clone())?;
-    }
-    let outcome = execute_ast_program_with_frame(branch, vars, funcs, context, base, frame);
-    for (name, prior, payload) in previous {
-        // Keep an explicit reassignment made inside the branch; only
-        // undo the narrowing view itself.
-        if frame.try_get_local(&name)? == Some(payload) {
-            match prior {
-                Some(value) => frame.try_insert_local(name, value)?,
-                None => {
-                    frame.try_remove_local(&name)?;
-                }
-            }
-        }
-    }
-    outcome
-}
-
 fn execute_ast_program_with_frame(
     program: &Program,
     vars: &mut HashMap<String, Value>,
@@ -5124,9 +5074,10 @@ fn execute_ast_program_with_frame(
                         EvalOutcome::Value(value) => value,
                         EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
                     };
-                if let Some(annotation) = annotation {
-                    check_annotation(name, annotation, &evaluated)?;
-                }
+                let evaluated = match annotation {
+                    Some(annotation) => coerce_annotation_value(name, annotation, evaluated)?,
+                    None => evaluated,
+                };
                 frame.try_insert_local(name.clone(), evaluated)?;
                 if *exported {
                     frame.try_insert_local(format!("__zap_export_var__:{name}"), Value::None)?;
@@ -5183,20 +5134,13 @@ fn execute_ast_program_with_frame(
                 then_branch,
                 else_branch,
             } => {
+                // Guarded branches keep the option/result wrapper at
+                // runtime; typed boundaries unwrap the payload (see
+                // coerce_annotation_value).
                 if ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
-                    let bindings = narrowed_branch_bindings(condition, vars, false);
-                    execute_narrowed_branch(
-                        then_branch,
-                        bindings,
-                        vars,
-                        funcs,
-                        context,
-                        base,
-                        frame,
-                    )?
+                    execute_ast_program_with_frame(then_branch, vars, funcs, context, base, frame)?
                 } else if let Some(branch) = else_branch {
-                    let bindings = narrowed_branch_bindings(condition, vars, true);
-                    execute_narrowed_branch(branch, bindings, vars, funcs, context, base, frame)?
+                    execute_ast_program_with_frame(branch, vars, funcs, context, base, frame)?
                 } else {
                     Flow::Continue
                 }
@@ -5207,10 +5151,7 @@ fn execute_ast_program_with_frame(
                     if !ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
                         break Flow::Continue;
                     }
-                    let bindings = narrowed_branch_bindings(condition, vars, false);
-                    match execute_narrowed_branch(
-                        body, bindings, vars, funcs, context, base, frame,
-                    )? {
+                    match execute_ast_program_with_frame(body, vars, funcs, context, base, frame)? {
                         Flow::Continue | Flow::LoopContinue => {}
                         Flow::Break => break Flow::Continue,
                         flow @ Flow::Return(_) => break flow,
@@ -5848,9 +5789,11 @@ pub(crate) fn execute_lines_with_context(
                 EvalOutcome::Value(value) => value,
                 EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
             };
-            if let Some(ty) = annotation {
-                check_annotation(name, ty, &value).map_err(|e| format!("line {}: {e}", i + 1))?;
-            }
+            let value = match annotation {
+                Some(ty) => coerce_annotation_value(name, ty, value)
+                    .map_err(|e| format!("line {}: {e}", i + 1))?,
+                None => value,
+            };
             let name = name.to_string();
             vars.insert(name.clone(), value);
             if is_export {
