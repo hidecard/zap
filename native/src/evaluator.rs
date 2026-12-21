@@ -5047,7 +5047,9 @@ fn execute_narrowed_branch(
         if frame.try_get_local(&name)? == Some(payload) {
             match prior {
                 Some(value) => frame.try_insert_local(name, value)?,
-                None => frame.try_remove_local(&name)?,
+                None => {
+                    frame.try_remove_local(&name)?;
+                }
             }
         }
     }
