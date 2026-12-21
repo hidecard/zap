@@ -15,8 +15,8 @@ use crate::registry::{
 use crate::value::{Param, StaticSignature};
 
 use super::{
-    manifest_value, read_limited_text, run, validate_function_calls, validate_function_returns,
-    validate_function_signatures,
+    manifest_value, parse_diagnostic, read_limited_text, run, validate_function_calls,
+    validate_function_returns, validate_function_signatures,
 };
 
 /// Security validation for path operations to prevent directory traversal attacks
@@ -179,6 +179,11 @@ fn validate_project_with_lock_mode(dir: &Path, require_lockfile: bool) -> Result
     validate_function_returns(&source, &main_path)?;
     let imported_signatures = collect_imported_signatures(dir, &text, &main_path, &source)?;
     validate_function_calls(&source, &main_path, &imported_signatures)?;
+    // `zap check` must reject a main source the parser rejects (e.g. a
+    // missing block colon); the line-based validators above never parse
+    // it, so syntax errors used to pass as a valid project. Parse last
+    // so signature/call TypeErrors keep their existing kind and line.
+    parse_program(&source).map_err(|error| parse_diagnostic(&main_path, &error))?;
     Ok(format!("{name} {version} (main: {main})"))
 }
 
@@ -218,12 +223,8 @@ fn collect_module_signatures(
     if !visited.insert(source_path.to_path_buf()) {
         return Ok(());
     }
-    let program = parse_program(source).map_err(|error| {
-        format!(
-            "{}: imported module syntax error: {error}",
-            source_path.display()
-        )
-    })?;
+    let program =
+        parse_program(source).map_err(|error| parse_diagnostic(source_path, &error))?;
     for statement in program.statements {
         match statement.node {
             Stmt::Function {
@@ -324,12 +325,8 @@ fn validate_module_graph(
     stack.push(key.clone());
 
     let result = (|| {
-        let program = parse_program(source).map_err(|error| {
-            format!(
-                "{}: explicit module/import syntax error: {error}",
-                source_path.display()
-            )
-        })?;
+        let program =
+            parse_program(source).map_err(|error| parse_diagnostic(source_path, &error))?;
         let mut module_name = None;
         for statement in &program.statements {
             match &statement.node {
@@ -2138,6 +2135,27 @@ mod lockfile_security_tests {
         let error =
             validate_project_locked(&root).expect_err("locked validation must require zap.lock");
         assert!(error.contains("zap.lock: missing lockfile"));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn project_validation_rejects_syntax_errors_in_main_source() {
+        let root = std::env::temp_dir().join(format!("zap-check-syntax-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("temporary project directory");
+        fs::write(
+            root.join("zap.toml"),
+            "[package]\nname = \"check-syntax\"\nversion = \"0.1.0\"\nmain = \"main.zp\"\n",
+        )
+        .expect("manifest");
+        // Missing block colon must not pass as a valid project.
+        fs::write(root.join("main.zp"), "if true\n    say \"x\"\n").expect("main source");
+        let error =
+            validate_project(&root).expect_err("missing block colon must fail validation");
+        assert!(error.starts_with("SyntaxError at "), "{error}");
+        // The same program with the colon validates.
+        fs::write(root.join("main.zp"), "if true:\n    say \"x\"\n").expect("main source");
+        assert!(validate_project(&root).is_ok());
         let _ = fs::remove_dir_all(root);
     }
 

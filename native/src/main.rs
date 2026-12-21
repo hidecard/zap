@@ -2282,9 +2282,47 @@ fn validate_function_calls(
     }
     Ok(())
 }
+
+/// Wrap a `parse_program` error in the `Kind at file:line:column:`
+/// diagnostic format the CLI JSON and LSP producers classify from.
+/// Block-level parser messages carry a real position as
+/// `... at line N`; statement/expression errors only carry a
+/// statement-local `at 1:C` span, so those point at line 1 rather
+/// than inventing a line the parser did not report.
+/// An unknown type annotation is a TypeError on every other surface
+/// (signature/call validation), so keep that kind here too instead of
+/// reporting it as syntax just because the parser found it first.
+pub(crate) fn parse_diagnostic(file: &Path, error: &str) -> String {
+    let kind = if error.contains("unknown type annotation") {
+        "TypeError"
+    } else {
+        "SyntaxError"
+    };
+    let mut line = 1usize;
+    if let Some((_, rest)) = error.rsplit_once(" at line ") {
+        if let Ok(parsed) = rest.trim().parse::<usize>() {
+            line = parsed;
+        }
+    }
+    format!("{kind} at {}:{line}:1: {error}", file.display())
+}
+
 pub(crate) fn source_diagnostics(source: &str, file: &Path) -> Vec<String> {
     let mut diagnostics = lint_source(source);
-    if let Err(error) = validate_function_calls(source, file, &HashMap::new()) {
+    // Same producers, same order as `zap check` (validate_project):
+    // signature annotations, return types, call/let type checks, then
+    // parse so syntax errors (e.g. a missing block colon) are reported
+    // instead of passing silently. Only the first error is pushed,
+    // matching the CLI's single-diagnostic contract.
+    let error = validate_function_signatures(source, file)
+        .and_then(|()| validate_function_returns(source, file))
+        .and_then(|()| validate_function_calls(source, file, &HashMap::new()))
+        .and_then(|()| {
+            ast::parse_program(source)
+                .map(|_| ())
+                .map_err(|error| parse_diagnostic(file, &error))
+        });
+    if let Err(error) = error {
         diagnostics.push(error);
     }
     diagnostics
@@ -2393,6 +2431,63 @@ mod zap_error_tests {
         let error = ZapError::from_message("module import failed");
         assert_eq!(error.kind(), "ProjectError");
         assert!(error.to_string().contains("module import failed"));
+    }
+
+    #[test]
+    fn source_diagnostics_match_cli_signature_and_syntax_errors() {
+        // Unknown signature annotation: TypeError, like `zap check`.
+        let diagnostics = source_diagnostics(
+            "fn bad(value: unknown_type) -> number:\n    return 1\n",
+            Path::new("main.zp"),
+        );
+        assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+        let error = ZapError::from_message(diagnostics[0].clone());
+        assert_eq!(error.kind(), "TypeError");
+        assert_eq!(error.code(), "ZAP-TYPE-001");
+        assert_eq!(error.parts().2, 1);
+
+        // Return type mismatch: TypeError, like `zap check`.
+        let diagnostics = source_diagnostics(
+            "fn load() -> number:\n    return \"x\"\n",
+            Path::new("main.zp"),
+        );
+        assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+        assert_eq!(
+            ZapError::from_message(diagnostics[0].clone()).kind(),
+            "TypeError"
+        );
+
+        // Missing block colon: SyntaxError from the full parse.
+        let diagnostics = source_diagnostics("if true\n    say \"x\"\n", Path::new("main.zp"));
+        assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+        let error = ZapError::from_message(diagnostics[0].clone());
+        assert_eq!(error.kind(), "SyntaxError");
+        assert_eq!(error.code(), "ZAP-SYNTAX-001");
+
+        // Missing colon on the other block headers is caught too.
+        for source in [
+            "while true\n    break\n",
+            "for item in [1]\n    say item\n",
+            "fn load()\n    return 1\n",
+            "class Box\n    pass\n",
+        ] {
+            let diagnostics = source_diagnostics(source, Path::new("main.zp"));
+            assert!(
+                diagnostics
+                    .iter()
+                    .any(|item| ZapError::from_message(item.clone()).kind() == "SyntaxError"),
+                "accepted {source:?}: {diagnostics:?}"
+            );
+        }
+
+        // Valid source stays clean; style lint stays a lone warning.
+        let diagnostics =
+            source_diagnostics("let value: number = 1 + 2\nsay value\n", Path::new("main.zp"));
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
+        let diagnostics =
+            source_diagnostics("let value: number = 1   \nsay value\n", Path::new("main.zp"));
+        assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+        assert!(diagnostics[0].contains("trailing whitespace"));
     }
 
     #[test]
