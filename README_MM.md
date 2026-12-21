@@ -35,7 +35,7 @@ Zap သည် native executable အဖြစ် ဖြန့်ချိထာ�
 
 Zap ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification ကို အရင်ဆုံးပြီးစီးစေပြီး၊ ထို့နောက် language/runtime reliability၊ developer experience၊ machine-readable AI interface၊ permission-aware agent tools၊ real-world application၊ provider-neutral AI contract နှင့် community/adoption အဆင့်များသို့ ဆက်သွားမည်ဖြစ်သည်။ လက်ရှိ B4 သည် မပြီးစီးသေးသောကြောင့် scaffold သို့မဟုတ် bounded backend slice ကို production-ready ဟု မယူဆရပါ။ အသေးစိတ်ကို [Roadmap](docs/ROADMAP_EN.md)၊ [TODO](TODO.md) နှင့် [လက်ရှိအခြေအနေ](docs/CURRENT_STATUS_MM.md) တွင် ကြည့်နိုင်ပါသည်။
 
-သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ **သတိပြုရန် (2026-12-20):** v2.11.19 ကို Latest အဖြစ် publish လုပ်ပြီး B4 certified ဖြစ်သော်လည်း native binary asset များ မဖြည့်ရသေးပါ (release-workflow preflight fix သည် `master` `0b07cce` တွင်ရှိ)။ Asset များ မပေါ်မချင်း အောက်ပါ Development အပိုင်းအတိုင်း source မှ build လုပ်ပါ။
+သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.11.19 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
 
 ### Linux
 

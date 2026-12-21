@@ -33,7 +33,7 @@ Zap is distributed as a native executable. After Zap is installed, a project can
 
 ## Install the AI-Native Programming Language
 
-Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zap` executable on `PATH`. **Note (2026-12-20):** v2.11.19 is published as Latest and B4 certified, but its native binary assets are not yet populated (release-workflow preflight fix on `master` at `0b07cce`); until they appear, build from source as described under Development below.
+Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zap` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.11.19; Intel Mac users build from source (Development below).
 
 ### Linux
 
