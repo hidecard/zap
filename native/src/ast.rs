@@ -1065,18 +1065,6 @@ fn source_lines(source: &str) -> Result<Vec<SourceLine>, String> {
     Ok(lines)
 }
 
-/// Rest of a try handler clause after its keyword, if `text` is one.
-/// `catch error:` is canonical; `except error:` is an alias (docs and
-/// the conformance corpus use both spellings for the same TryCatch
-/// node). A named function, not a closure: the returned `&str` borrows
-/// from `text`, and closure signature inference cannot tie the output
-/// lifetime to the argument lifetime.
-fn try_clause_rest(text: &str) -> Option<&str> {
-    text.strip_prefix("catch")
-        .or_else(|| text.strip_prefix("except"))
-        .filter(|rest| rest.starts_with(char::is_whitespace) || rest.starts_with(':'))
-}
-
 fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Result<Program, String> {
     let mut program = Program::default();
     while *cursor < lines.len() {
@@ -1106,16 +1094,24 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
             }
             let body_indent = lines[*cursor].indent;
             let body = parse_block(lines, cursor, body_indent)?;
+            // `catch error:` is the canonical clause; `except error:`
+            // is accepted as an alias (docs and the conformance corpus
+            // use both spellings for the same TryCatch node).
+            let clause = |text: &str| {
+                text.strip_prefix("catch")
+                    .or_else(|| text.strip_prefix("except"))
+                    .filter(|rest| rest.starts_with(char::is_whitespace) || rest.starts_with(':'))
+            };
             if *cursor >= lines.len()
                 || lines[*cursor].indent != indent
-                || try_clause_rest(&lines[*cursor].text).is_none()
+                || clause(&lines[*cursor].text).is_none()
             {
                 return Err(format!(
                     "try requires a same-level catch clause at line {line_number}"
                 ));
             }
             let catch_line = &lines[*cursor];
-            let binding = try_clause_rest(&catch_line.text)
+            let binding = clause(&catch_line.text)
                 .and_then(|rest| rest.strip_suffix(':'))
                 .map(str::trim)
                 .filter(|name| {
@@ -1644,9 +1640,7 @@ mod tests {
         assert!(parse_program("break\n").is_err());
         assert!(parse_program("continue\n").is_err());
         // A nested function does not inherit the enclosing loop.
-        assert!(
-            parse_program("while true:\n    fn f():\n        break\n").is_err()
-        );
+        assert!(parse_program("while true:\n    fn f():\n        break\n").is_err());
         parse_program("fn f():\n    while true:\n        break\n    return 1\n")
             .expect("return/break inside function/loop should parse");
     }
