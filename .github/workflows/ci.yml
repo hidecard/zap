@@ -394,6 +394,36 @@ jobs:
           test -x "$ZAP_BIN"
           bash scripts/bootstrap/verify_b4_vm_opcode_coverage.sh
 
+      - name: Verify parser conformance (compiler maturity P0)
+        # Valid programs run with expected stdout; invalid programs fail with a located diagnostic. test -x guard: SKIP path cannot pass silently.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_parser_conformance.sh
+
+      - name: Verify type inference conformance (compiler maturity P0)
+        # zap check --json must accept valid shapes and statically reject invalid ones (TypeError). A failure is a real inference gap; do not weaken.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_type_inference_conformance.sh
+
+      - name: Verify typed IR generalization (compiler maturity P0)
+        # General programs through emit_inferred_program_typed_ir + typed_ir_general_contract, deterministic repeat emission.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_typed_ir_generalization.sh
+
+      - name: Verify diagnostics parity (compiler maturity P0)
+        # Human/JSON/LSP/bootstrap surfaces agree on code+kind+severity+line; style-warning divergence pinned.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_diagnostics_parity.sh
+
+      - name: Verify VM semantic differential pin tier (compiler maturity P1)
+        # Pin+error tiers on the Rust reference. Diff tier needs ZAP_SEED_BIN (seed jobs); its SKIP here is NOT differential proof.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_vm_semantic_differential.sh
+
       - name: Upload B4 full acceptance matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
