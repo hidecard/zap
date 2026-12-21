@@ -145,7 +145,14 @@ cat > "$TMP/helper_mod.zp" <<'EOF'
 export fn double(x):
     return x * 2
 EOF
-valid import_export "8" <<EOF
+valid import_export "8" <<'EOF'
+import "helper_mod.zp"
+say double(4)
+EOF
+
+# absolute module paths stay rejected (security boundary, not a fixture
+# convenience): the same helper by absolute path must fail
+invalid absolute_import <<EOF
 import "$TMP/helper_mod.zp"
 say double(4)
 EOF
