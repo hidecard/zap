@@ -604,9 +604,13 @@ set -e
 [[ "$explicit_call_runtime_status" -ne 0 ]] || { printf 'explicit generic call deferred fixture unexpectedly ran successfully\n' >&2; exit 1; }
 grep -F "undefined variable: number" /tmp/zap-a3-explicit-call-runtime-error >/dev/null || { printf 'explicit generic call runtime diagnostic changed unexpectedly\n' >&2; cat /tmp/zap-a3-explicit-call-runtime-error >&2; exit 1; }
 printf 'A3 deferred syntax probe passed: explicit generic call runtime rejection preserved\n'
-generic_class_deferred=$(run_check generic_class_deferred)
-printf '%s\n' "$generic_class_deferred" | python3 scripts/bootstrap/jq_check.py '.ok == true and .code? == null' >/dev/null
-printf 'A3 deferred class probe passed: generic class header statically accepted by current project path\n'
+set +e
+generic_class_deferred=$(run_check generic_class_deferred 2>/tmp/zap-a3-generic-class-error)
+generic_class_status=$?
+set -e
+[[ "$generic_class_status" -ne 0 ]] || { printf 'generic class deferred fixture unexpectedly passed\n' >&2; exit 1; }
+python3 scripts/bootstrap/jq_check.py '.ok == false and .code == "ZAP-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 1 and (.message | contains("unexpected token after expression"))' <<<"$generic_class_deferred" >/dev/null
+printf 'A3 deferred class probe passed: generic class header rejected by zap check like the runtime\n'
 set +e
 run_zap run "$root/generic_class_deferred/main.zp" >/tmp/zap-a3-generic-class-runtime-output 2>/tmp/zap-a3-generic-class-runtime-error
 generic_class_runtime_status=$?
