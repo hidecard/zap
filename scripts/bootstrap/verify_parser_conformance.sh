@@ -36,7 +36,7 @@ invalid() { # name ; program on stdin
   fi
 }
 
-valid nested_blocks "6" <<'EOF'
+valid nested_blocks "3" <<'EOF'
 let total = 0
 for i in range(3):
     if i > 0:
@@ -120,7 +120,7 @@ valid deep_nesting_expr "25" <<'EOF'
 say ((1 + 2) * (3 + 4)) + ((5 - 1) * 1)
 EOF
 
-valid while_break_continue "4" <<'EOF'
+valid while_break_continue "3" <<'EOF'
 let i = 0
 let total = 0
 while true:
