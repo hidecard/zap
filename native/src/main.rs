@@ -2481,11 +2481,15 @@ mod zap_error_tests {
         }
 
         // Valid source stays clean; style lint stays a lone warning.
-        let diagnostics =
-            source_diagnostics("let value: number = 1 + 2\nsay value\n", Path::new("main.zp"));
+        let diagnostics = source_diagnostics(
+            "let value: number = 1 + 2\nsay value\n",
+            Path::new("main.zp"),
+        );
         assert!(diagnostics.is_empty(), "{diagnostics:?}");
-        let diagnostics =
-            source_diagnostics("let value: number = 1   \nsay value\n", Path::new("main.zp"));
+        let diagnostics = source_diagnostics(
+            "let value: number = 1   \nsay value\n",
+            Path::new("main.zp"),
+        );
         assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
         assert!(diagnostics[0].contains("trailing whitespace"));
     }
