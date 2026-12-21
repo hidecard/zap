@@ -5246,15 +5246,12 @@ fn load_module_with_context(
         return Err("import expects a module path".into());
     }
     let requested_path = Path::new(raw_path);
-    // Absolute module paths are allowed only inside the workspace
-    // (checked on the canonical path below, so `..`/symlink escapes
-    // are still rejected); relative paths keep the parent-traversal
-    // ban. This lets a program import a sibling module by absolute
-    // path without opening arbitrary filesystem reads.
-    if !requested_path.is_absolute()
-        && requested_path
-            .components()
-            .any(|component| matches!(component, std::path::Component::ParentDir))
+    if requested_path.is_absolute() {
+        return Err("absolute module paths are not allowed".into());
+    }
+    if requested_path
+        .components()
+        .any(|component| matches!(component, std::path::Component::ParentDir))
     {
         return Err("module paths may not traverse parent directories".into());
     }
@@ -5273,18 +5270,6 @@ fn load_module_with_context(
         .map_err(|e| format!("cannot resolve module {}: {e}", path.display()))?;
     if !canonical.is_file() {
         return Err(format!("module is not a file: {}", canonical.display()));
-    }
-    if requested_path.is_absolute() {
-        let workspace = match context.state().workspace_root() {
-            Some(root) => root.to_path_buf(),
-            None => fs::canonicalize(base)
-                .map_err(|e| format!("cannot resolve workspace {}: {e}", base.display()))?,
-        };
-        if !canonical.starts_with(&workspace) {
-            return Err(format!(
-                "absolute module path escapes the workspace: {raw_path}"
-            ));
-        }
     }
     let cached = context.state().module_cache().get(&canonical).cloned();
     if let Some((module_vars, module_funcs)) = cached {
