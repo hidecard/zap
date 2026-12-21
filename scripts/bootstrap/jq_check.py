@@ -129,6 +129,18 @@ def check(data, expr):
             and len(nodes) > 2
             and nodes[2].get('inferred_type') == 'text'
         )
+    if expr == '.ok == false and .code == "ZAP-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 1 and (.message | contains("unexpected token after expression"))':
+        return (
+            data.get('ok') is False
+            and data.get('code') == 'ZAP-SYNTAX-001'
+            and data.get('kind') == 'SyntaxError'
+            and data.get('severity') == 'error'
+            and data.get('line') == 1
+            and data.get('column') == 1
+            and 'unexpected token after expression' in (data.get('message') or '')
+        )
+    if contains_match:
+        return contains_match.group(1) in (data.get('message') or '')
     raise ValueError(f"Unsupported jq expression: {expr}")
 
 
