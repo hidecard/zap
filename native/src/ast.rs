@@ -530,6 +530,51 @@ pub(crate) fn parse_expression(source: &str) -> Result<Spanned<Expr>, String> {
     AstParser::new(tokens).parse_complete()
 }
 
+/// Byte index of the assignment `=` in a statement, if any. Only a
+/// standalone `=` at bracket depth zero counts: `=` inside a
+/// double-quoted string or a `#` comment, the comparison operators
+/// `==`/`!=`/`<=`/`>=`, and named-argument `name = value` inside a
+/// call's parentheses are expression syntax, not an assignment.
+/// Without this, a call such as `check("loop", "let total = 0")` or a
+/// bare comparison statement was rejected as an invalid assignment
+/// target.
+fn find_assignment_equal(source: &str) -> Option<usize> {
+    let bytes = source.as_bytes();
+    let mut depth: i32 = 0;
+    let mut in_string = false;
+    let mut index = 0;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if in_string {
+            match byte {
+                b'\\' => index += 1,
+                b'"' => in_string = false,
+                _ => {}
+            }
+            index += 1;
+            continue;
+        }
+        match byte {
+            b'"' => in_string = true,
+            b'#' => break,
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            b'=' if depth == 0 => {
+                let previous = index.checked_sub(1).map(|at| bytes[at]);
+                let next = bytes.get(index + 1).copied();
+                let is_comparison =
+                    matches!(previous, Some(b'=' | b'!' | b'<' | b'>')) || next == Some(b'=');
+                if !is_comparison {
+                    return Some(index);
+                }
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    None
+}
+
 pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
     let original = source.trim();
     if original.is_empty() || original.starts_with('#') {
@@ -699,38 +744,34 @@ pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
         ));
     }
 
-    if let Some(equal) = trimmed.find('=') {
-        let is_comparison = trimmed.as_bytes().get(equal + 1) == Some(&b'=')
-            || (equal > 0 && trimmed.as_bytes()[equal - 1] == b'=');
-        if !is_comparison {
-            let name = trimmed[..equal].trim();
-            let valid_target = !name.is_empty()
-                && name.split('.').all(|part| {
-                    !part.is_empty()
-                        && part.chars().enumerate().all(|(index, character)| {
-                            character == '_'
-                                || character.is_ascii_alphanumeric()
-                                    && (index > 0 || character.is_ascii_alphabetic())
-                        })
-                });
-            if !valid_target {
-                return Err(format!("invalid assignment target at 1:{}", leading + 1));
-            }
-            let value = trimmed[equal + 1..].trim();
-            if value.is_empty() {
-                return Err(format!(
-                    "missing assignment value at 1:{}",
-                    leading + equal + 2
-                ));
-            }
-            return Ok(Spanned::new(
-                Stmt::Assignment {
-                    name: name.to_string(),
-                    value: parse_expression(value)?,
-                },
-                span(trimmed.len()),
+    if let Some(equal) = find_assignment_equal(trimmed) {
+        let name = trimmed[..equal].trim();
+        let valid_target = !name.is_empty()
+            && name.split('.').all(|part| {
+                !part.is_empty()
+                    && part.chars().enumerate().all(|(index, character)| {
+                        character == '_'
+                            || character.is_ascii_alphanumeric()
+                                && (index > 0 || character.is_ascii_alphabetic())
+                    })
+            });
+        if !valid_target {
+            return Err(format!("invalid assignment target at 1:{}", leading + 1));
+        }
+        let value = trimmed[equal + 1..].trim();
+        if value.is_empty() {
+            return Err(format!(
+                "missing assignment value at 1:{}",
+                leading + equal + 2
             ));
         }
+        return Ok(Spanned::new(
+            Stmt::Assignment {
+                name: name.to_string(),
+                value: parse_expression(value)?,
+            },
+            span(trimmed.len()),
+        ));
     }
 
     Ok(Spanned::new(
@@ -1434,6 +1475,60 @@ mod tests {
         assert!(matches!(
             parse_statement("returning").unwrap().node,
             Stmt::Expression(_)
+        ));
+    }
+
+    #[test]
+    fn equals_inside_strings_comparisons_and_named_args_are_not_assignments() {
+        // Source text passed as a string argument (typed-IR gate runner).
+        assert!(matches!(
+            parse_statement("check(\"loop\", \"let total = 0\")")
+                .unwrap()
+                .node,
+            Stmt::Expression(_)
+        ));
+        assert!(matches!(
+            parse_statement("check(\"fact\", \"if n <= 1:\")")
+                .unwrap()
+                .node,
+            Stmt::Expression(_)
+        ));
+        // Escaped quote does not end the string before the `=`.
+        assert!(matches!(
+            parse_statement("check(\"say \\\"a = b\\\"\")")
+                .unwrap()
+                .node,
+            Stmt::Expression(_)
+        ));
+        // Bare comparison statements.
+        for source in ["value == 1", "value != 1", "value <= 1", "value >= 1"] {
+            assert!(
+                matches!(parse_statement(source).unwrap().node, Stmt::Expression(_)),
+                "{source} should parse as an expression statement"
+            );
+        }
+        // Named argument inside a call.
+        assert!(matches!(
+            parse_statement("greet(name = \"Zap\")").unwrap().node,
+            Stmt::Expression(_)
+        ));
+        // Trailing comment.
+        assert!(matches!(
+            parse_statement("check(\"x\") # total = 0").unwrap().node,
+            Stmt::Expression(_)
+        ));
+        // Real assignments still win, including comparison/string values.
+        assert!(matches!(
+            parse_statement("value = \"a = b\"").unwrap().node,
+            Stmt::Assignment { name, .. } if name == "value"
+        ));
+        assert!(matches!(
+            parse_statement("obj.value = total <= 1").unwrap().node,
+            Stmt::Assignment { name, .. } if name == "obj.value"
+        ));
+        assert!(matches!(
+            parse_statement("flag = total == 1").unwrap().node,
+            Stmt::Assignment { name, .. } if name == "flag"
         ));
     }
 
