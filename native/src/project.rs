@@ -223,8 +223,7 @@ fn collect_module_signatures(
     if !visited.insert(source_path.to_path_buf()) {
         return Ok(());
     }
-    let program =
-        parse_program(source).map_err(|error| parse_diagnostic(source_path, &error))?;
+    let program = parse_program(source).map_err(|error| parse_diagnostic(source_path, &error))?;
     for statement in program.statements {
         match statement.node {
             Stmt::Function {
@@ -2150,8 +2149,7 @@ mod lockfile_security_tests {
         .expect("manifest");
         // Missing block colon must not pass as a valid project.
         fs::write(root.join("main.zp"), "if true\n    say \"x\"\n").expect("main source");
-        let error =
-            validate_project(&root).expect_err("missing block colon must fail validation");
+        let error = validate_project(&root).expect_err("missing block colon must fail validation");
         assert!(error.starts_with("SyntaxError at "), "{error}");
         // The same program with the colon validates.
         fs::write(root.join("main.zp"), "if true:\n    say \"x\"\n").expect("main source");
