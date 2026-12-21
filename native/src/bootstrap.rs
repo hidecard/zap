@@ -269,6 +269,11 @@ fn stmt_json(statement: &Spanned<Stmt>) -> JsonValue {
             fields.insert("name", json!(name));
             fields.insert("value", expr_json(value));
         }
+        Stmt::IndexAssignment { target, value } => {
+            fields.insert("kind", json!("index_assignment"));
+            fields.insert("target", expr_json(target));
+            fields.insert("value", expr_json(value));
+        }
         Stmt::Declaration {
             name,
             annotation,

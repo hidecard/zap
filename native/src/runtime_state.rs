@@ -466,6 +466,13 @@ pub(crate) struct RuntimeState {
     language_scheduler: LanguageScheduler,
     atomic_write_counter: AtomicU64,
     web_request_ids: AtomicU64,
+    /// A `raise` unwinding through expression evaluation (function and
+    /// method calls return `Result<Value, String>`, so the raised value
+    /// cannot travel as `Flow::Raise`). Set where a call converts
+    /// `Flow::Raise` to the `raised error: ...` string error, taken by
+    /// the nearest enclosing `try`/`except` so the binding receives the
+    /// original value, not its rendered text.
+    pending_raise: Option<Value>,
 }
 
 impl Default for RuntimeState {
@@ -489,6 +496,7 @@ impl RuntimeState {
             language_scheduler: LanguageScheduler::default(),
             atomic_write_counter: AtomicU64::new(0),
             web_request_ids: AtomicU64::new(1),
+            pending_raise: None,
         }
     }
 
@@ -506,6 +514,15 @@ impl RuntimeState {
         self.language_scheduler = LanguageScheduler::default();
         self.atomic_write_counter = AtomicU64::new(0);
         self.web_request_ids = AtomicU64::new(1);
+        self.pending_raise = None;
+    }
+
+    pub(crate) fn set_pending_raise(&mut self, value: Value) {
+        self.pending_raise = Some(value);
+    }
+
+    pub(crate) fn take_pending_raise(&mut self) -> Option<Value> {
+        self.pending_raise.take()
     }
 
     pub(crate) fn workspace_root(&self) -> Option<&Path> {

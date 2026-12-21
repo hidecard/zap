@@ -4178,7 +4178,14 @@ fn call_function_with_arguments(
         Flow::Break | Flow::LoopContinue => {
             return Err("break/continue cannot be used outside a loop".into())
         }
-        Flow::Raise(value) => return Err(format!("raised error: {}", value.show())),
+        Flow::Raise(value) => {
+            // Record the raised value so an enclosing try/except binds
+            // the original value; the string error is what an uncaught
+            // raise reports.
+            let message = format!("raised error: {}", value.show());
+            context.state_mut().set_pending_raise(value);
+            return Err(message);
+        }
     };
     if use_snapshot_sync {
         f.closure.try_sync_captured(&captured_keys, &local)?;
@@ -4343,7 +4350,11 @@ fn call_method_with_arguments(
         Flow::Break | Flow::LoopContinue => {
             return Err("break/continue cannot be used outside a loop".into())
         }
-        Flow::Raise(value) => return Err(format!("raised error: {}", value.show())),
+        Flow::Raise(value) => {
+            let message = format!("raised error: {}", value.show());
+            context.state_mut().set_pending_raise(value);
+            return Err(message);
+        }
     };
     if use_snapshot_sync {
         let captured_keys = captured_keys
@@ -5008,6 +5019,92 @@ fn sync_vars_from_frame(
     Ok(())
 }
 
+/// Set one slot/key on a list or map value, mirroring index-read
+/// errors: lists take a non-negative number within range, maps take a
+/// text key (inserted when absent).
+fn set_index_value(container: Value, index: Value, value: Value) -> Result<Value, String> {
+    match (container, index) {
+        (Value::List(mut values), Value::Number(index)) if index >= 0 => {
+            let slot = values
+                .get_mut(index as usize)
+                .ok_or_else(|| "index out of range".to_string())?;
+            *slot = value;
+            Ok(Value::List(values))
+        }
+        (Value::Map(mut values), Value::Text(key)) => {
+            values.insert(key, value);
+            Ok(Value::Map(values))
+        }
+        _ => Err("invalid index operation".into()),
+    }
+}
+
+/// Assign `value` to an assignable place: a name, a member of a
+/// name-rooted chain (`obj.items`), or an index target. Containers
+/// are values, so each level is updated and written back to its
+/// parent place; object fields are shared and updated in place.
+fn assign_to_place(
+    place: &Spanned<Expr>,
+    value: Value,
+    vars: &mut HashMap<String, Value>,
+    funcs: &mut HashMap<String, Rc<Function>>,
+    context: &mut ExecutionContext,
+    frame: &Rc<EnvFrame>,
+) -> Result<(), String> {
+    match &place.node {
+        Expr::Name(name) => frame.try_assign(name, value),
+        Expr::Member { target, member } => {
+            if let Expr::Name(object_name) = &target.node {
+                let class_name = match vars.get(object_name) {
+                    Some(Value::Object { class_name, .. }) => Some(class_name.clone()),
+                    Some(Value::Map(_)) => None,
+                    Some(_) => return Err("property assignment expects an object".into()),
+                    None => return Err(format!("undefined variable: {object_name}")),
+                };
+                if let Some(class_name) = class_name {
+                    check_field_visibility(&class_name, member, vars, funcs)?;
+                }
+                let object = vars
+                    .get_mut(object_name)
+                    .ok_or(format!("undefined variable: {object_name}"))?;
+                match object {
+                    Value::Object { fields, .. } => {
+                        fields.try_borrow_mut()?.insert(member.clone(), value);
+                        Ok(())
+                    }
+                    Value::Map(values) => {
+                        values.insert(member.clone(), value);
+                        frame.try_assign(object_name, Value::Map(values.clone()))
+                    }
+                    _ => Err("property assignment expects an object".into()),
+                }
+            } else {
+                let parent = ast_expression_with_context(target, vars, funcs, context)?;
+                let updated = match parent {
+                    Value::Object { class_name, fields } => {
+                        check_field_visibility(&class_name, member, vars, funcs)?;
+                        fields.try_borrow_mut()?.insert(member.clone(), value);
+                        Value::Object { class_name, fields }
+                    }
+                    Value::Map(mut values) => {
+                        values.insert(member.clone(), value);
+                        Value::Map(values)
+                    }
+                    _ => return Err("property assignment expects an object".into()),
+                };
+                assign_to_place(target, updated, vars, funcs, context, frame)
+            }
+        }
+        Expr::Index { target, index } => {
+            let index_value = ast_expression_with_context(index, vars, funcs, context)?;
+            let container = ast_expression_with_context(target, vars, funcs, context)?;
+            let updated = set_index_value(container, index_value, value)?;
+            assign_to_place(target, updated, vars, funcs, context, frame)
+        }
+        _ => Err("invalid assignment target".into()),
+    }
+}
+
 fn execute_ast_program_with_frame(
     program: &Program,
     vars: &mut HashMap<String, Value>,
@@ -5063,6 +5160,15 @@ fn execute_ast_program_with_frame(
                 }
                 Flow::Continue
             }
+            Stmt::IndexAssignment { target, value } => {
+                let evaluated =
+                    match ast_expression_with_propagation_context(value, vars, funcs, context)? {
+                        EvalOutcome::Value(value) => value,
+                        EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
+                    };
+                assign_to_place(target, evaluated, vars, funcs, context, frame)?;
+                Flow::Continue
+            }
             Stmt::Declaration {
                 name,
                 annotation,
@@ -5100,23 +5206,41 @@ fn execute_ast_program_with_frame(
                 body,
                 binding,
                 catch_body,
-            } => match execute_ast_program_with_frame(body, vars, funcs, context, base, frame)? {
-                Flow::Raise(error) => {
-                    let previous = frame.try_get_local(binding)?;
-                    frame.try_insert_local(binding.clone(), error)?;
-                    let caught = execute_ast_program_with_frame(
-                        catch_body, vars, funcs, context, base, frame,
-                    );
-                    match previous {
-                        Some(value) => frame.try_insert_local(binding.clone(), value)?,
-                        None => {
-                            frame.try_remove_local(binding)?;
+            } => {
+                // A raise in this body travels as Flow::Raise; a raise
+                // inside a called function unwinds through expression
+                // evaluation as the `raised error: ...` string error
+                // with the original value in pending_raise. Both are
+                // caught here; other errors (undefined name, type
+                // errors, ...) still propagate.
+                let outcome =
+                    execute_ast_program_with_frame(body, vars, funcs, context, base, frame);
+                let raised = match outcome {
+                    Ok(Flow::Raise(error)) => Err(error),
+                    Ok(flow) => Ok(flow),
+                    Err(message) => match context.state_mut().take_pending_raise() {
+                        Some(error) if message.starts_with("raised error: ") => Err(error),
+                        _ => return Err(message),
+                    },
+                };
+                match raised {
+                    Err(error) => {
+                        let previous = frame.try_get_local(binding)?;
+                        frame.try_insert_local(binding.clone(), error)?;
+                        let caught = execute_ast_program_with_frame(
+                            catch_body, vars, funcs, context, base, frame,
+                        );
+                        match previous {
+                            Some(value) => frame.try_insert_local(binding.clone(), value)?,
+                            None => {
+                                frame.try_remove_local(binding)?;
+                            }
                         }
+                        caught?
                     }
-                    caught?
+                    Ok(flow) => flow,
                 }
-                flow => flow,
-            },
+            }
             Stmt::Return(value) => match value.as_ref() {
                 Some(value) => {
                     match ast_expression_with_propagation_context(value, vars, funcs, context)? {
@@ -5876,6 +6000,37 @@ mod tests {
             result,
             Ok(super::Flow::Raise(Value::Text(value))) if value == "boom"
         ));
+    }
+
+    #[test]
+    fn index_assignment_mutates_lists_maps_and_nested_containers() {
+        let program = parse_program(
+            "let xs = [1, 2, 3]\nxs[0] = 9\nlet m = {\"score\": 1}\nm[\"score\"] = 42\nlet grid = [[1, 2], [3, 4]]\ngrid[1][0] = 30\nlet first = xs[0]\nlet score = m[\"score\"]\nlet cell = grid[1][0]\n",
+        )
+        .expect("valid index assignment program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("index assignment should execute");
+        assert_eq!(vars.get("first"), Some(&Value::Number(9)));
+        assert_eq!(vars.get("score"), Some(&Value::Number(42)));
+        assert_eq!(vars.get("cell"), Some(&Value::Number(30)));
+    }
+
+    #[test]
+    fn try_catches_raise_propagating_through_function_calls() {
+        let program = parse_program(
+            "fn inner():\n    raise \"boom\"\nfn outer():\n    return inner()\nlet caught = \"\"\ntry:\n    outer()\nexcept e:\n    caught = \"caught:\" + e\n",
+        )
+        .expect("valid exception program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("caught raise should not abort execution");
+        assert_eq!(
+            vars.get("caught"),
+            Some(&Value::Text("caught:boom".to_string()))
+        );
     }
 
     #[test]

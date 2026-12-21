@@ -101,6 +101,10 @@ pub(crate) enum Stmt {
         name: String,
         value: Spanned<Expr>,
     },
+    IndexAssignment {
+        target: Spanned<Expr>,
+        value: Spanned<Expr>,
+    },
     Declaration {
         name: String,
         annotation: Option<String>,
@@ -575,6 +579,20 @@ fn find_assignment_equal(source: &str) -> Option<usize> {
     None
 }
 
+/// An index-assignment target is an index expression whose container
+/// chain roots at a name: `xs[0]`, `m["score"]`, `grid[1][0]`,
+/// `obj.items[0]`. Call results and literals are not assignable.
+fn is_index_assignment_target(expression: &Spanned<Expr>) -> bool {
+    fn rooted_at_name(expression: &Spanned<Expr>) -> bool {
+        match &expression.node {
+            Expr::Name(_) => true,
+            Expr::Member { target, .. } | Expr::Index { target, .. } => rooted_at_name(target),
+            _ => false,
+        }
+    }
+    matches!(expression.node, Expr::Index { .. }) && rooted_at_name(expression)
+}
+
 pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
     let original = source.trim();
     if original.is_empty() || original.starts_with('#') {
@@ -755,9 +773,6 @@ pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
                                 && (index > 0 || character.is_ascii_alphabetic())
                     })
             });
-        if !valid_target {
-            return Err(format!("invalid assignment target at 1:{}", leading + 1));
-        }
         let value = trimmed[equal + 1..].trim();
         if value.is_empty() {
             return Err(format!(
@@ -765,9 +780,28 @@ pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
                 leading + equal + 2
             ));
         }
+        if valid_target {
+            return Ok(Spanned::new(
+                Stmt::Assignment {
+                    name: name.to_string(),
+                    value: parse_expression(value)?,
+                },
+                span(trimmed.len()),
+            ));
+        }
+        // Index assignment (`xs[0] = 9`, `m["score"] = 42`,
+        // `grid[1][0] = 9`): the target must parse as an index
+        // expression rooted at a name/member/index chain. Anything
+        // else (a call result, a literal, an arithmetic expression)
+        // stays an invalid assignment target.
+        let target = parse_expression(name)
+            .map_err(|_| format!("invalid assignment target at 1:{}", leading + 1))?;
+        if !is_index_assignment_target(&target) {
+            return Err(format!("invalid assignment target at 1:{}", leading + 1));
+        }
         return Ok(Spanned::new(
-            Stmt::Assignment {
-                name: name.to_string(),
+            Stmt::IndexAssignment {
+                target,
                 value: parse_expression(value)?,
             },
             span(trimmed.len()),
@@ -1476,6 +1510,30 @@ mod tests {
             parse_statement("returning").unwrap().node,
             Stmt::Expression(_)
         ));
+    }
+
+    #[test]
+    fn parses_index_assignments_and_rejects_unassignable_targets() {
+        for source in [
+            "xs[0] = 9",
+            "m[\"score\"] = 42",
+            "grid[1][0] = 9",
+            "obj.items[0] = 9",
+        ] {
+            assert!(
+                matches!(
+                    parse_statement(source).unwrap().node,
+                    Stmt::IndexAssignment { .. }
+                ),
+                "{source} should parse as an index assignment"
+            );
+        }
+        for source in ["make()[0] = 9", "[1, 2][0] = 9", "xs[0] + 1 = 9"] {
+            assert!(
+                parse_statement(source).is_err(),
+                "{source} should be rejected as an assignment target"
+            );
+        }
     }
 
     #[test]
