@@ -1579,7 +1579,7 @@ fn static_expr_type(
             result_type
                 .strip_prefix(prefix)
                 .and_then(|rest| rest.strip_suffix('>'))
-                .and_then(|inner| split_type_args(inner))
+                .and_then(split_type_args)
                 .and_then(|args| args.first().map(|arg| arg.to_string()))
         });
     }
