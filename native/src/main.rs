@@ -1948,6 +1948,21 @@ fn split_boolean_terms(condition: &str, operator: &str) -> Vec<String> {
     terms
 }
 
+/// First argument of a generic type argument list, respecting nested
+/// `<>` (e.g. `result<list<number>, text>` -> `list<number>`).
+fn first_type_argument(inner: &str) -> Option<&str> {
+    let mut depth = 0usize;
+    for (index, character) in inner.char_indices() {
+        match character {
+            '<' => depth += 1,
+            '>' => depth = depth.checked_sub(1)?,
+            ',' if depth == 0 => return Some(&inner[..index]),
+            _ => {}
+        }
+    }
+    Some(inner)
+}
+
 fn single_narrowed_type(
     condition: &str,
     vars: &HashMap<String, String>,
@@ -1958,7 +1973,11 @@ fn single_narrowed_type(
     } else {
         condition
     };
-    let (guard, argument) = ["is_some", "is_ok", "is_err"].iter().find_map(|guard| {
+    // `is_err` deliberately does not narrow: the error branch keeps
+    // the result wrapper type so `if is_err(checked): return checked`
+    // propagates the `ResultErr` itself. This matches the runtime,
+    // which only binds the payload for `is_some` / `is_ok`.
+    let (guard, argument) = ["is_some", "is_ok"].iter().find_map(|guard| {
         let prefix = format!("{guard}(");
         let argument = condition.strip_prefix(&prefix)?.strip_suffix(')')?;
         Some((*guard, argument.trim()))
@@ -1972,8 +1991,15 @@ fn single_narrowed_type(
     } else {
         "result<"
     };
-    let payload = kind.strip_prefix(prefix)?.strip_suffix('>')?;
-    Some((argument.to_string(), payload.to_string()))
+    let inner = kind.strip_prefix(prefix)?.strip_suffix('>')?;
+    // `result<T, E>` narrows to the ok payload `T` only; taking the
+    // whole `T, E` text would type the branch variable as neither.
+    let payload = if guard == "is_ok" {
+        first_type_argument(inner)?
+    } else {
+        inner
+    };
+    Some((argument.to_string(), payload.trim().to_string()))
 }
 
 fn else_narrowed_branch_type(
@@ -2433,6 +2459,27 @@ mod zap_error_tests {
     fn option_narrowing_binds_payload_at_runtime() {
         let source = "fn need_number(value: number) -> number:\n    return value\nlet maybe: option<number> = some(7)\nif is_some(maybe):\n    say need_number(maybe)\n";
         run_checked(source, Path::new(".")).expect("narrowed branch sees the payload value");
+    }
+
+    #[test]
+    fn result_err_branch_keeps_wrapper_for_propagation() {
+        // The Web scaffold idiom: `if is_err(checked): return checked`
+        // must return the ResultErr itself, not the error payload.
+        let source = "fn propagate():\n    let checked = err(\"invalid\")\n    if is_err(checked):\n        return checked\n    return ok(1)\nlet result = propagate()\nassert(is_err(result), \"is_err branch must return the ResultErr wrapper\")\n";
+        run_checked(source, Path::new(".")).expect("error branch keeps the result wrapper");
+    }
+
+    #[test]
+    fn result_ok_branch_binds_payload_at_runtime() {
+        let source = "fn unwrap_ok():\n    let checked = ok(7)\n    if is_ok(checked):\n        return checked\n    return 0\nassert(unwrap_ok() == 7, \"is_ok branch must see the ok payload\")\n";
+        run_checked(source, Path::new(".")).expect("ok branch sees the payload value");
+    }
+
+    #[test]
+    fn result_ok_narrowing_types_ok_payload_only() {
+        let source = "let checked: result<number, text> = ok(7)\nif is_ok(checked):\n    let payload: number = checked\n    say payload\n";
+        validate_function_calls(source, Path::new("main.zp"), &HashMap::new())
+            .expect("is_ok narrows result<number, text> to number");
     }
 
     #[test]

@@ -4979,10 +4979,13 @@ fn sync_vars_from_frame(
 }
 
 /// Runtime counterpart of the checker's flow narrowing: inside
-/// `if is_some(x):` / `is_ok(x)` / `is_err(x)` (and `and` conjunctions)
-/// the checker types `x` as the payload, so the branch must also see
-/// the payload value, not the option/result wrapper. The `else` of
-/// `is_option_none(x)` narrows the same way. Bindings are restored
+/// `if is_some(x):` / `is_ok(x)` (and `and` conjunctions) the checker
+/// types `x` as the payload, so the branch must also see the payload
+/// value, not the option/result wrapper. The `else` of
+/// `is_option_none(x)` narrows the same way. `is_err(x)` deliberately
+/// does not narrow: the error branch keeps the `ResultErr` wrapper so
+/// the propagation idiom `if is_err(checked): return checked` returns
+/// the error result itself, not its payload. Bindings are restored
 /// after the branch unless the branch reassigned the name.
 fn narrowed_branch_bindings(
     condition: &Spanned<Expr>,
@@ -5012,8 +5015,7 @@ fn narrowed_branch_bindings(
             let payload = match (guard.as_str(), else_branch, vars.get(name)) {
                 ("is_some", false, Some(Value::OptionSome(payload)))
                 | ("is_option_none", true, Some(Value::OptionSome(payload)))
-                | ("is_ok", false, Some(Value::ResultOk(payload)))
-                | ("is_err", false, Some(Value::ResultErr(payload))) => (**payload).clone(),
+                | ("is_ok", false, Some(Value::ResultOk(payload))) => (**payload).clone(),
                 _ => return Vec::new(),
             };
             vec![(name.clone(), payload)]
