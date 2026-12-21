@@ -1462,13 +1462,24 @@ fn validate_function_returns(source: &str, file: &Path) -> Result<(), String> {
             );
         }
     }
-    let mut active: Option<(usize, String, Option<String>, HashMap<String, String>)> = None;
+    // Scope stack so a nested function (closure) inherits the typed
+    // names it captures from enclosing functions instead of typing
+    // captured parameters as `any`.
+    let mut active: Vec<(usize, String, Option<String>, HashMap<String, String>)> = Vec::new();
     for (line_index, line) in source.lines().enumerate() {
         let trimmed = line.trim();
         let indent = line
             .chars()
             .take_while(|character| *character == ' ')
             .count();
+        if !trimmed.is_empty() {
+            while active
+                .last()
+                .is_some_and(|(function_indent, ..)| indent <= *function_indent)
+            {
+                active.pop();
+            }
+        }
         if let Some(rest) = trimmed
             .strip_prefix("fn ")
             .or_else(|| trimmed.strip_prefix("def "))
@@ -1481,24 +1492,37 @@ fn validate_function_returns(source: &str, file: &Path) -> Result<(), String> {
                         line_index + 1
                     )
                 })?;
-            let vars = params
-                .iter()
-                .filter_map(|param| {
-                    param
-                        .annotation
-                        .as_ref()
-                        .map(|annotation| (param.name.clone(), annotation.clone()))
-                })
-                .collect();
-            active = Some((indent, name, return_annotation, vars));
+            let mut vars = active
+                .last()
+                .map(|(.., enclosing)| enclosing.clone())
+                .unwrap_or_default();
+            for param in &params {
+                if let Some(annotation) = &param.annotation {
+                    vars.insert(param.name.clone(), annotation.clone());
+                } else {
+                    vars.remove(&param.name);
+                }
+            }
+            active.push((indent, name, return_annotation, vars));
             continue;
         }
-        let Some((function_indent, function_name, return_annotation, vars)) = active.as_mut()
-        else {
+        let Some((_, function_name, return_annotation, vars)) = active.last_mut() else {
             continue;
         };
-        if !trimmed.is_empty() && indent <= *function_indent {
-            active = None;
+        if let Some(rest) = trimmed.strip_prefix("let ") {
+            if let Some((left, right)) = rest.split_once('=') {
+                let (name, annotation) = left
+                    .trim()
+                    .split_once(':')
+                    .map(|(n, ty)| (n.trim(), Some(ty.trim())))
+                    .unwrap_or((left.trim(), None));
+                let kind = annotation
+                    .map(str::to_string)
+                    .or_else(|| static_expr_type(right, vars, &signatures));
+                if let Some(kind) = kind {
+                    vars.insert(name.to_string(), kind);
+                }
+            }
             continue;
         }
         let Some(return_value) = trimmed.strip_prefix("return") else {
@@ -2194,10 +2218,24 @@ fn validate_function_calls(
                     } else {
                         split_static_args(args_text)
                     };
+                    // A method call (`user.greet()`) supplies the
+                    // receiver implicitly, so a leading `self`
+                    // parameter is not a call argument.
+                    let is_method_call = prefix[..name_start].ends_with('.');
+                    let params = if is_method_call
+                        && signature
+                            .params
+                            .first()
+                            .is_some_and(|param| param.name == "self")
+                    {
+                        &signature.params[1..]
+                    } else {
+                        &signature.params[..]
+                    };
                     validate_static_call(
                         name,
                         &args,
-                        &signature.params,
+                        params,
                         &signature.type_params,
                         &vars,
                         &signatures,
@@ -2375,6 +2413,26 @@ mod zap_error_tests {
             .parse_complete()
             .expect("callable aliases should be invokable");
         assert_eq!(result, Value::Number(5));
+    }
+
+    #[test]
+    fn closure_return_uses_captured_parameter_types() {
+        let source = "fn make_adder(n: number):\n    fn add(x: number) -> number:\n        return x + n\n    return add\n";
+        validate_function_returns(source, Path::new("main.zp"))
+            .expect("captured typed parameter must not type as any");
+    }
+
+    #[test]
+    fn method_call_does_not_count_self_as_argument() {
+        let source = "class User:\n    fn greet(self):\n        return \"hi\"\nlet user = new(\"User\")\nsay user.greet()\n";
+        validate_function_calls(source, Path::new("main.zp"), &HashMap::new())
+            .expect("receiver supplies self implicitly");
+    }
+
+    #[test]
+    fn option_narrowing_binds_payload_at_runtime() {
+        let source = "fn need_number(value: number) -> number:\n    return value\nlet maybe: option<number> = some(7)\nif is_some(maybe):\n    say need_number(maybe)\n";
+        run_checked(source, Path::new(".")).expect("narrowed branch sees the payload value");
     }
 
     #[test]

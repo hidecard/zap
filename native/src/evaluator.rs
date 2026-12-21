@@ -4978,6 +4978,82 @@ fn sync_vars_from_frame(
     Ok(())
 }
 
+/// Runtime counterpart of the checker's flow narrowing: inside
+/// `if is_some(x):` / `is_ok(x)` / `is_err(x)` (and `and` conjunctions)
+/// the checker types `x` as the payload, so the branch must also see
+/// the payload value, not the option/result wrapper. The `else` of
+/// `is_option_none(x)` narrows the same way. Bindings are restored
+/// after the branch unless the branch reassigned the name.
+fn narrowed_branch_bindings(
+    condition: &Spanned<Expr>,
+    vars: &HashMap<String, Value>,
+    else_branch: bool,
+) -> Vec<(String, Value)> {
+    match &condition.node {
+        Expr::Binary {
+            left,
+            op: BinaryOp::And,
+            right,
+        } if !else_branch => {
+            let mut bindings = narrowed_branch_bindings(left, vars, false);
+            bindings.extend(narrowed_branch_bindings(right, vars, false));
+            bindings
+        }
+        Expr::Call { callee, args } => {
+            let Expr::Name(guard) = &callee.node else {
+                return Vec::new();
+            };
+            let [CallArg::Positional(argument)] = args.as_slice() else {
+                return Vec::new();
+            };
+            let Expr::Name(name) = &argument.node else {
+                return Vec::new();
+            };
+            let payload = match (guard.as_str(), else_branch, vars.get(name)) {
+                ("is_some", false, Some(Value::OptionSome(payload)))
+                | ("is_option_none", true, Some(Value::OptionSome(payload)))
+                | ("is_ok", false, Some(Value::ResultOk(payload)))
+                | ("is_err", false, Some(Value::ResultErr(payload))) => (**payload).clone(),
+                _ => return Vec::new(),
+            };
+            vec![(name.clone(), payload)]
+        }
+        _ => Vec::new(),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute_narrowed_branch(
+    branch: &Program,
+    bindings: Vec<(String, Value)>,
+    vars: &mut HashMap<String, Value>,
+    funcs: &mut HashMap<String, Rc<Function>>,
+    context: &mut ExecutionContext,
+    base: &Path,
+    frame: &Rc<EnvFrame>,
+) -> Result<Flow, String> {
+    if bindings.is_empty() {
+        return execute_ast_program_with_frame(branch, vars, funcs, context, base, frame);
+    }
+    let mut previous = Vec::new();
+    for (name, payload) in &bindings {
+        previous.push((name.clone(), frame.try_get_local(name)?, payload.clone()));
+        frame.try_insert_local(name.clone(), payload.clone())?;
+    }
+    let outcome = execute_ast_program_with_frame(branch, vars, funcs, context, base, frame);
+    for (name, prior, payload) in previous {
+        // Keep an explicit reassignment made inside the branch; only
+        // undo the narrowing view itself.
+        if frame.try_get_local(&name)? == Some(payload) {
+            match prior {
+                Some(value) => frame.try_insert_local(name, value)?,
+                None => frame.try_remove_local(&name)?,
+            }
+        }
+    }
+    outcome
+}
+
 fn execute_ast_program_with_frame(
     program: &Program,
     vars: &mut HashMap<String, Value>,
@@ -5104,9 +5180,19 @@ fn execute_ast_program_with_frame(
                 else_branch,
             } => {
                 if ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
-                    execute_ast_program_with_frame(then_branch, vars, funcs, context, base, frame)?
+                    let bindings = narrowed_branch_bindings(condition, vars, false);
+                    execute_narrowed_branch(
+                        then_branch,
+                        bindings,
+                        vars,
+                        funcs,
+                        context,
+                        base,
+                        frame,
+                    )?
                 } else if let Some(branch) = else_branch {
-                    execute_ast_program_with_frame(branch, vars, funcs, context, base, frame)?
+                    let bindings = narrowed_branch_bindings(condition, vars, true);
+                    execute_narrowed_branch(branch, bindings, vars, funcs, context, base, frame)?
                 } else {
                     Flow::Continue
                 }
@@ -5117,7 +5203,10 @@ fn execute_ast_program_with_frame(
                     if !ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
                         break Flow::Continue;
                     }
-                    match execute_ast_program_with_frame(body, vars, funcs, context, base, frame)? {
+                    let bindings = narrowed_branch_bindings(condition, vars, false);
+                    match execute_narrowed_branch(
+                        body, bindings, vars, funcs, context, base, frame,
+                    )? {
                         Flow::Continue | Flow::LoopContinue => {}
                         Flow::Break => break Flow::Continue,
                         flow @ Flow::Return(_) => break flow,
