@@ -280,7 +280,13 @@ pub(crate) fn is_allowed_annotation(annotation: &str) -> bool {
         return false;
     };
     match base {
-        "list" | "option" | "result" => args.len() == 1 && is_allowed_annotation(args[0]),
+        "list" | "option" => args.len() == 1 && is_allowed_annotation(args[0]),
+        // `result<T>` is the legacy single-payload form; `result<T, E>`
+        // names the ok and error payload types separately.
+        "result" => {
+            (args.len() == 1 || args.len() == 2)
+                && args.iter().all(|arg| is_allowed_annotation(arg))
+        }
         "map" => args.len() == 2 && args.iter().all(|arg| is_allowed_annotation(arg)),
         _ => false,
     }
@@ -304,8 +310,14 @@ pub(crate) fn is_allowed_annotation_with_type_params(
         return false;
     };
     match base {
-        "list" | "option" | "result" => {
+        "list" | "option" => {
             args.len() == 1 && is_allowed_annotation_with_type_params(args[0], type_params)
+        }
+        "result" => {
+            (args.len() == 1 || args.len() == 2)
+                && args
+                    .iter()
+                    .all(|arg| is_allowed_annotation_with_type_params(arg, type_params))
         }
         "map" => {
             args.len() == 2
@@ -340,6 +352,24 @@ pub(crate) fn annotation_matches(expected: &str, actual: &str) -> bool {
     ) else {
         return false;
     };
+    if expected_base == "result" && expected_args.len() != actual_args.len() {
+        // Constructor inference records a single payload type
+        // (`ok(7)` / `err("x")` both infer `result<payload>`), so a
+        // one-argument actual matches `result<T, E>` when its payload
+        // matches either side; the runtime typed-boundary check still
+        // enforces which side a concrete value is on. The legacy
+        // one-argument expected form constrains both payloads, so a
+        // two-argument actual must match it on both sides.
+        return match (expected_args.len(), actual_args.len()) {
+            (2, 1) => expected_args
+                .iter()
+                .any(|expected| annotation_matches(expected, actual_args[0])),
+            (1, 2) => actual_args
+                .iter()
+                .all(|actual| annotation_matches(expected_args[0], actual)),
+            _ => false,
+        };
+    }
     if expected_args.len() != actual_args.len() {
         return false;
     }
@@ -359,8 +389,9 @@ pub(crate) fn annotation_matches(expected: &str, actual: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        annotation_matches, is_allowed_annotation, parse_function_name_and_type_parameters,
-        parse_signature, split_signature_params, split_static_args, static_literal_type,
+        annotation_matches, is_allowed_annotation, is_allowed_annotation_with_type_params,
+        parse_function_name_and_type_parameters, parse_signature, split_signature_params,
+        split_static_args, static_literal_type,
     };
 
     #[test]
@@ -435,10 +466,40 @@ mod tests {
             "list<number>",
             "map<text, list<number>>",
             "option<result<text>>",
+            "result<number>",
+            "result<number, text>",
+            "result<list<number>, text>",
+            "option<result<number, text>>",
         ] {
             assert!(is_allowed_annotation(annotation), "rejected {annotation}");
         }
         assert!(!is_allowed_annotation("map<number>"));
+        assert!(!is_allowed_annotation("result<number, text, bool>"));
+        assert!(!is_allowed_annotation("result<>"));
+        assert!(!is_allowed_annotation("result<number, unknown_type>"));
+        assert!(is_allowed_annotation_with_type_params(
+            "result<T, E>",
+            &["T".to_string(), "E".to_string()]
+        ));
+        assert!(annotation_matches("result<number, text>", "result<number>"));
+        assert!(annotation_matches("result<number, text>", "result<text>"));
+        assert!(!annotation_matches("result<number, text>", "result<bool>"));
+        assert!(annotation_matches(
+            "result<number, text>",
+            "result<number, text>"
+        ));
+        assert!(!annotation_matches(
+            "result<number, text>",
+            "result<text, number>"
+        ));
+        assert!(annotation_matches(
+            "result<number>",
+            "result<number, number>"
+        ));
+        assert!(!annotation_matches(
+            "result<number>",
+            "result<number, text>"
+        ));
         assert!(annotation_matches("list<any>", "list<text>"));
         assert!(!annotation_matches("list<number>", "list<text>"));
     }

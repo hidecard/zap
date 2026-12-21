@@ -1574,10 +1574,13 @@ fn static_expr_type(
     if let Some(inner) = value.strip_suffix('?') {
         let result_type = static_expr_type(inner.trim(), vars, signatures)?;
         return ["result<", "option<"].iter().find_map(|prefix| {
+            // `result<T, E>?` unwraps to the ok payload `T`, not the
+            // whole `T, E` argument list.
             result_type
                 .strip_prefix(prefix)
                 .and_then(|rest| rest.strip_suffix('>'))
-                .map(str::to_string)
+                .and_then(|inner| split_type_args(inner))
+                .and_then(|args| args.first().map(|arg| arg.to_string()))
         });
     }
     if let Some((condition, then_branch, else_branch)) = split_static_conditional(value) {
@@ -2493,6 +2496,15 @@ mod zap_error_tests {
         let source = "let checked: result<number, text> = ok(7)\nif is_ok(checked):\n    let payload: number = checked\n    say payload\n";
         validate_function_calls(source, Path::new("main.zp"), &HashMap::new())
             .expect("is_ok narrows result<number, text> to number");
+    }
+
+    #[test]
+    fn result_two_argument_annotation_in_signatures() {
+        // `result<T, E>` must be accepted in parameter and return
+        // annotations, not only in `let` annotations.
+        let source = "fn load() -> result<number, text>:\n    return ok(7)\nfn describe(value: result<number, text>) -> text:\n    if is_ok(value):\n        return \"ok\"\n    return \"err\"\nlet checked: result<number, text> = load()\nassert(describe(checked) == \"ok\", \"result<number, text> signature must be accepted\")\nlet failed: result<number, text> = err(\"missing\")\nassert(describe(failed) == \"err\", \"error payload must match the second type argument\")\n";
+        run_checked(source, Path::new("."))
+            .expect("result<number, text> parameter and return annotations");
     }
 
     #[test]

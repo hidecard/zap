@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use crate::lexer::SourceSpan;
 use crate::parser::{
     is_allowed_annotation_with_type_params, parse_function_name_and_type_parameters,
-    split_signature_params,
+    split_signature_params, split_type_args,
 };
 
 /// A source-aware expression node used by future parser and tooling phases.
@@ -920,19 +920,32 @@ fn validate_annotation_syntax(annotation: &str) -> Result<(), String> {
     if !known.contains(&base.as_str()) {
         return Err(format!("unknown type annotation '{value}'"));
     }
-    match (base.as_str(), args) {
-        ("list" | "result" | "option", Some(args)) if args.split(',').count() == 1 => {
-            validate_annotation_syntax(args.trim())
-        }
-        ("map", Some(args)) if args.split(',').count() == 2 => {
-            for arg in args.split(',') {
-                validate_annotation_syntax(arg.trim())?;
-            }
-            Ok(())
-        }
-        (_, None) => Ok(()),
-        _ => Err(format!("invalid generic type annotation '{value}'")),
+    // Split on top-level commas only, so nested generics such as
+    // `result<map<text, number>, text>` keep their inner arguments.
+    let args = match args {
+        Some(args) => Some(
+            split_type_args(args)
+                .ok_or_else(|| format!("invalid generic type annotation '{value}'"))?,
+        ),
+        None => None,
+    };
+    let valid_arity = match (base.as_str(), args.as_deref()) {
+        ("list" | "option", Some(args)) => args.len() == 1,
+        // `result<T>` legacy form and `result<T, E>` ok/error form.
+        ("result", Some(args)) => args.len() == 1 || args.len() == 2,
+        ("map", Some(args)) => args.len() == 2,
+        (_, None) => true,
+        _ => false,
+    };
+    if !valid_arity {
+        return Err(format!("invalid generic type annotation '{value}'"));
     }
+    if let Some(args) = args {
+        for arg in args {
+            validate_annotation_syntax(arg)?;
+        }
+    }
+    Ok(())
 }
 
 fn parse_class_header(text: &str) -> Option<Result<(String, Option<String>), String>> {
