@@ -14,7 +14,9 @@ use std::{
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 
-use crate::ast::{BinaryOp, CallArg, Expr, Literal, Program, Spanned, Stmt, UnaryOp};
+use crate::ast::{
+    bracket_depth_after, BinaryOp, CallArg, Expr, Literal, Program, Spanned, Stmt, UnaryOp,
+};
 use crate::async_runtime::{AdapterLimits, ThreadRuntimeLimits};
 use crate::lexer::{tokenize, Token};
 use crate::stdlib::{checked_integer_pow, MAX_SLEEP_MILLISECONDS};
@@ -106,7 +108,18 @@ impl Drop for ExecutionGuard {
 
 fn validate_indentation(lines: &[String]) -> Result<(), String> {
     let mut style: Option<&'static str> = None;
+    // Continuation lines of a multiline bracketed literal/call may
+    // use any indentation; only logical-line starts are checked.
+    let mut depth: i32 = 0;
     for (index, line) in lines.iter().enumerate() {
+        let continuation = depth > 0;
+        depth = bracket_depth_after(line, depth);
+        if depth < 0 {
+            depth = 0;
+        }
+        if continuation {
+            continue;
+        }
         let prefix: String = line
             .chars()
             .take_while(|ch| *ch == ' ' || *ch == '\t')
@@ -5233,12 +5246,15 @@ fn load_module_with_context(
         return Err("import expects a module path".into());
     }
     let requested_path = Path::new(raw_path);
-    if requested_path.is_absolute() {
-        return Err("absolute module paths are not allowed".into());
-    }
-    if requested_path
-        .components()
-        .any(|component| matches!(component, std::path::Component::ParentDir))
+    // Absolute module paths are allowed only inside the workspace
+    // (checked on the canonical path below, so `..`/symlink escapes
+    // are still rejected); relative paths keep the parent-traversal
+    // ban. This lets a program import a sibling module by absolute
+    // path without opening arbitrary filesystem reads.
+    if !requested_path.is_absolute()
+        && requested_path
+            .components()
+            .any(|component| matches!(component, std::path::Component::ParentDir))
     {
         return Err("module paths may not traverse parent directories".into());
     }
@@ -5257,6 +5273,18 @@ fn load_module_with_context(
         .map_err(|e| format!("cannot resolve module {}: {e}", path.display()))?;
     if !canonical.is_file() {
         return Err(format!("module is not a file: {}", canonical.display()));
+    }
+    if requested_path.is_absolute() {
+        let workspace = match context.state().workspace_root() {
+            Some(root) => root.to_path_buf(),
+            None => fs::canonicalize(base)
+                .map_err(|e| format!("cannot resolve workspace {}: {e}", base.display()))?,
+        };
+        if !canonical.starts_with(&workspace) {
+            return Err(format!(
+                "absolute module path escapes the workspace: {raw_path}"
+            ));
+        }
     }
     let cached = context.state().module_cache().get(&canonical).cloned();
     if let Some((module_vars, module_funcs)) = cached {

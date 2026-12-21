@@ -444,6 +444,9 @@ impl AstParser {
                                 break;
                             }
                             self.advance();
+                            if matches!(self.current().token, crate::lexer::Token::RParen) {
+                                break;
+                            }
                         }
                     }
                     let close = self.advance();
@@ -975,11 +978,62 @@ fn parse_control_header(text: &str) -> Option<(&str, &str)> {
     None
 }
 
+/// Bracket depth after scanning one physical line, ignoring brackets
+/// inside double-quoted strings and `#` comments. Used to join
+/// multiline list/map/call literals into one logical line and to skip
+/// indentation checks on continuation lines.
+pub(crate) fn bracket_depth_after(line: &str, depth: i32) -> i32 {
+    let mut depth = depth;
+    let mut chars = line.chars();
+    let mut in_string = false;
+    while let Some(character) = chars.next() {
+        if in_string {
+            match character {
+                '\\' => {
+                    let _ = chars.next();
+                }
+                '"' => in_string = false,
+                _ => {}
+            }
+            continue;
+        }
+        match character {
+            '"' => in_string = true,
+            '#' => break,
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            _ => {}
+        }
+    }
+    depth
+}
+
 fn source_lines(source: &str) -> Result<Vec<SourceLine>, String> {
     let mut lines = Vec::new();
+    // A statement whose brackets are still open continues on the next
+    // physical line(s): `let xs = [` ... `]` is one logical line whose
+    // indent/number come from its first physical line. Continuation
+    // lines may use any indentation. An unclosed bracket at EOF stays
+    // one logical line so the expression parser reports the error.
+    let mut pending: Option<SourceLine> = None;
+    let mut depth: i32 = 0;
     for (index, raw) in source.lines().enumerate() {
         let text = raw.trim();
-        if text.is_empty() || text.starts_with('#') {
+        if pending.is_none() && (text.is_empty() || text.starts_with('#')) {
+            continue;
+        }
+        if let Some(mut logical) = pending.take() {
+            if !text.is_empty() && !text.starts_with('#') {
+                logical.text.push(' ');
+                logical.text.push_str(text);
+                depth = bracket_depth_after(text, depth);
+            }
+            if depth > 0 {
+                pending = Some(logical);
+            } else {
+                depth = 0;
+                lines.push(logical);
+            }
             continue;
         }
         let leading = raw.len() - raw.trim_start().len();
@@ -992,11 +1046,21 @@ fn source_lines(source: &str) -> Result<Vec<SourceLine>, String> {
         if leading % 4 != 0 {
             return Err(format!("invalid indentation at line {}", index + 1));
         }
-        lines.push(SourceLine {
+        let logical = SourceLine {
             number: index + 1,
             indent: leading / 4,
             text: text.to_string(),
-        });
+        };
+        depth = bracket_depth_after(text, 0);
+        if depth > 0 {
+            pending = Some(logical);
+        } else {
+            depth = 0;
+            lines.push(logical);
+        }
+    }
+    if let Some(logical) = pending {
+        lines.push(logical);
     }
     Ok(lines)
 }
@@ -1013,7 +1077,12 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
         }
         let line_number = line.number;
         let text = line.text.clone();
-        if text == "else:" || text == "catch:" || text.starts_with("catch ") {
+        if text == "else:"
+            || text == "catch:"
+            || text.starts_with("catch ")
+            || text == "except:"
+            || text.starts_with("except ")
+        {
             break;
         }
         if text == "try:" {
@@ -1025,18 +1094,26 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
             }
             let body_indent = lines[*cursor].indent;
             let body = parse_block(lines, cursor, body_indent)?;
+            // `catch error:` is the canonical clause; `except error:`
+            // is accepted as an alias (docs and the conformance corpus
+            // use both spellings for the same TryCatch node).
+            let clause = |text: &str| {
+                text.strip_prefix("catch")
+                    .or_else(|| text.strip_prefix("except"))
+                    .filter(|rest| {
+                        rest.starts_with(char::is_whitespace) || rest.starts_with(':')
+                    })
+            };
             if *cursor >= lines.len()
                 || lines[*cursor].indent != indent
-                || !lines[*cursor].text.starts_with("catch")
+                || clause(&lines[*cursor].text).is_none()
             {
                 return Err(format!(
                     "try requires a same-level catch clause at line {line_number}"
                 ));
             }
             let catch_line = &lines[*cursor];
-            let binding = catch_line
-                .text
-                .strip_prefix("catch")
+            let binding = clause(&catch_line.text)
                 .and_then(|rest| rest.strip_suffix(':'))
                 .map(str::trim)
                 .filter(|name| {
@@ -1203,6 +1280,59 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
     Ok(program)
 }
 
+/// `return` is only valid inside a function body and `break`/
+/// `continue` only inside a loop in the same function. Without this
+/// check a top-level `return 5` parsed fine and the CLI treated the
+/// resulting flow as success, silently exiting 0.
+fn validate_flow(program: &Program, in_function: bool, in_loop: bool) -> Result<(), String> {
+    for statement in &program.statements {
+        let span = &statement.span;
+        match &statement.node {
+            Stmt::Return(_) if !in_function => {
+                return Err(format!(
+                    "return is not allowed at module top level at {}:{}",
+                    span.line, span.column
+                ));
+            }
+            Stmt::Break if !in_loop => {
+                return Err(format!(
+                    "break is not allowed outside a loop at {}:{}",
+                    span.line, span.column
+                ));
+            }
+            Stmt::Continue if !in_loop => {
+                return Err(format!(
+                    "continue is not allowed outside a loop at {}:{}",
+                    span.line, span.column
+                ));
+            }
+            Stmt::Function { body, .. } => validate_flow(body, true, false)?,
+            Stmt::Class { body, .. } => validate_flow(body, false, false)?,
+            Stmt::While { body, .. } | Stmt::For { body, .. } => {
+                validate_flow(body, in_function, true)?
+            }
+            Stmt::If {
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                validate_flow(then_branch, in_function, in_loop)?;
+                if let Some(else_branch) = else_branch {
+                    validate_flow(else_branch, in_function, in_loop)?;
+                }
+            }
+            Stmt::TryCatch {
+                body, catch_body, ..
+            } => {
+                validate_flow(body, in_function, in_loop)?;
+                validate_flow(catch_body, in_function, in_loop)?;
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 pub fn parse_program(source: &str) -> Result<Program, String> {
     let lines = source_lines(source)?;
     if lines.is_empty() {
@@ -1223,6 +1353,7 @@ pub fn parse_program(source: &str) -> Result<Program, String> {
             lines[cursor].text, lines[cursor].number
         ));
     }
+    validate_flow(&program, false, false)?;
     Ok(program)
 }
 
@@ -1477,6 +1608,45 @@ mod tests {
         let node = Spanned::new(Expr::Literal(Literal::Number(42)), span.clone());
         assert_eq!(node.span, span);
         assert_eq!(node.node, Expr::Literal(Literal::Number(42)));
+    }
+
+    #[test]
+    fn parses_multiline_literals_and_calls() {
+        let program = parse_program(
+            "let xs = [\n    1,\n    2,\n    3,\n]\nlet m = {\n    \"score\": 42,\n}\nsay add(\n    3,\n    4,\n)\n",
+        )
+        .expect("multiline list/map/call should parse as logical lines");
+        assert_eq!(program.statements.len(), 3);
+        // Brackets inside strings/comments do not open a continuation.
+        parse_program("say \"[\"\n# ]\nsay 1\n").expect("string/comment brackets are inert");
+        assert!(parse_program("let xs = [\n    1,\n").is_err());
+    }
+
+    #[test]
+    fn parses_try_with_catch_or_except_clause() {
+        for clause in ["catch e:", "except e:"] {
+            let source = format!("try:\n    raise \"boom\"\n{clause}\n    say \"caught\"\n");
+            let program = parse_program(&source).expect("try clause should parse");
+            assert!(matches!(
+                program.statements[0].node,
+                Stmt::TryCatch { ref binding, .. } if binding == "e"
+            ));
+        }
+    }
+
+    #[test]
+    fn rejects_return_break_continue_outside_valid_scope() {
+        assert!(parse_program("return 5\n")
+            .unwrap_err()
+            .contains("return is not allowed at module top level at 1:1"));
+        assert!(parse_program("break\n").is_err());
+        assert!(parse_program("continue\n").is_err());
+        // A nested function does not inherit the enclosing loop.
+        assert!(
+            parse_program("while true:\n    fn f():\n        break\n").is_err()
+        );
+        parse_program("fn f():\n    while true:\n        break\n    return 1\n")
+            .expect("return/break inside function/loop should parse");
     }
 
     #[test]

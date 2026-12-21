@@ -1340,7 +1340,11 @@ fn run(source: &str, base: &Path) -> Result<(), String> {
     validate_source_layout(source)?;
     let program = ast::parse_program(source).map_err(|error| format!("syntax error: {error}"))?;
     match execute_ast_program_with_context(&program, &mut vars, &mut funcs, &mut context, base)? {
-        Flow::Continue | Flow::Return(_) => Ok(()),
+        Flow::Continue => Ok(()),
+        // parse_program already rejects a literal top-level `return`;
+        // this also covers a propagated Result/Option (`expr?`) at
+        // module top level instead of silently exiting 0.
+        Flow::Return(_) => Err("return is not allowed at module top level".into()),
         Flow::Break | Flow::LoopContinue => Err("break/continue must be inside a loop".into()),
         Flow::Raise(value) => Err(format!("raised error: {}", value.show())),
     }
