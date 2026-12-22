@@ -8,6 +8,6 @@ cp examples/python-bridge/tools/analyze.py "$d/tools/"; cp examples/python-bridg
 printf '{"items":[1,2,3]}' > "$d/input.json"
 out=$(cd "$d" && "$ZAP_BIN" run main.zp); echo "$out" | grep -q '"sum": 6\|"sum":6'
 # negative: bad script path must fail via success=false handling in a variant
-printf 'let r = process_run("python3", ["tools/missing.py"])\nassert(r["success"] == false, "missing must fail")\nsay("neg-ok")\n' > "$d/neg.zp"
+printf 'let r = process_run("python3", ["tools/missing.py"])\nassert(r["success"] == false, "missing must fail")\nsay "neg-ok"\n' > "$d/neg.zp"
 (cd "$d" && "$ZAP_BIN" run neg.zp) | grep -q neg-ok
 echo "python bridge gate PASS (interim file-JSON; stdin/timeout/env = future python_run)"
