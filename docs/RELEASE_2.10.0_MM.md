@@ -47,7 +47,7 @@ Release candidate သည် native formatting၊ full native test suite၊ relea
 
 ## References
 
-[1]: ../docs/ZAP_WEB_NATIVE_MM.md
+[1]: ../docs/ZEPA_WEB_NATIVE_MM.md
 [2]: ../docs/WEB_FRAMEWORK_MM.md
-[3]: ../docs/LEARN_ZAP_MM.md
+[3]: ../docs/LEARN_ZEPA_MM.md
 [4]: ../docs/STDLIB_POLICY_MM.md

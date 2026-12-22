@@ -35,5 +35,5 @@ Focused host adapter format၊ strict Clippy နှင့် test suite မျ�
 
 ## References
 
-[1]: ../docs/ZAP_HOST_MM.md
-[2]: ../docs/ZAP_HOST_QUICKSTART_MM.md
+[1]: ../docs/ZEPA_HOST_MM.md
+[2]: ../docs/ZEPA_HOST_QUICKSTART_MM.md

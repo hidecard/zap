@@ -36,5 +36,5 @@ Native formatter၊ LSP tests၊ full native test suite၊ host tests၊ release
 
 ## References
 
-[1]: ../docs/ZAP_WEB_NATIVE_MM.md
-[2]: ../docs/LEARN_ZAP_MM.md
+[1]: ../docs/ZEPA_WEB_NATIVE_MM.md
+[2]: ../docs/LEARN_ZEPA_MM.md

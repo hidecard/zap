@@ -49,5 +49,5 @@ Route explanation သည် production request tracer သို့မဟုတ�
 ## References
 
 [1]: ../docs/WEB_FRAMEWORK_MM.md
-[2]: ../docs/ZAP_WEB_NATIVE_MM.md
-[3]: ../docs/LEARN_ZAP_MM.md
+[2]: ../docs/ZEPA_WEB_NATIVE_MM.md
+[3]: ../docs/LEARN_ZEPA_MM.md

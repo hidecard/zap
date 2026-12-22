@@ -35,5 +35,5 @@ Download the archive matching the target platform from the v2.6.0 GitHub Release
 
 ## References
 
-[1]: ../docs/ZAP_HOST_EN.md
-[2]: ../docs/ZAP_HOST_QUICKSTART_EN.md
+[1]: ../docs/ZEPA_HOST_EN.md
+[2]: ../docs/ZEPA_HOST_QUICKSTART_EN.md

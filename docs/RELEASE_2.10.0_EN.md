@@ -47,7 +47,7 @@ The release candidate passed native formatting, the full native test suite, rele
 
 ## References
 
-[1]: ../docs/ZAP_WEB_NATIVE_EN.md
+[1]: ../docs/ZEPA_WEB_NATIVE_EN.md
 [2]: ../docs/WEB_FRAMEWORK_EN.md
-[3]: ../docs/LEARN_ZAP_EN.md
+[3]: ../docs/LEARN_ZEPA_EN.md
 [4]: ../docs/STDLIB_POLICY_EN.md

@@ -36,5 +36,5 @@ Download the archive matching the target platform from the v2.7.0 GitHub Release
 
 ## References
 
-[1]: ../docs/ZAP_WEB_NATIVE_EN.md
-[2]: ../docs/LEARN_ZAP_EN.md
+[1]: ../docs/ZEPA_WEB_NATIVE_EN.md
+[2]: ../docs/LEARN_ZEPA_EN.md
