@@ -1,0 +1,3 @@
+let result = process_run("python3", ["tools/analyze.py", "input.json", "output.json"])
+assert(result["success"] == true, "python bridge failed")
+say(read_text("output.json"))
