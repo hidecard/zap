@@ -1,0 +1,7 @@
+[package]
+name = "zap-sample-todo-cli"
+version = "0.1.0"
+main = "main.zp"
+status = "sample"
+
+[dependencies]

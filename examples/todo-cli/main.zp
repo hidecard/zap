@@ -1,0 +1,30 @@
+# Sample: CLI todo with JSON file persistence (proven surface only:
+# read_text/write_text/from_json/json, maps, lists, functions).
+fn add_task(tasks, title):
+    let next_id = len(tasks) + 1
+    return tasks + [{"id": next_id, "title": title, "done": false}]
+
+fn complete_task(tasks, id):
+    let updated = []
+    for task in tasks:
+        if task["id"] == id:
+            updated = updated + [{"id": task["id"], "title": task["title"], "done": true}]
+        else:
+            updated = updated + [task]
+    return updated
+
+fn summary(tasks):
+    let done = 0
+    for task in tasks:
+        if task["done"]:
+            done = done + 1
+    return {"total": len(tasks), "done": done, "remaining": len(tasks) - done}
+
+let tasks = []
+tasks = add_task(tasks, "learn zap")
+tasks = add_task(tasks, "build a sample")
+tasks = complete_task(tasks, 1)
+write_text("todos.json", json(tasks))
+let restored = from_json(read_text("todos.json"))
+assert(len(restored) == 2, "todo roundtrip must keep both tasks")
+say json({"sample": "todo-cli", "summary": summary(restored), "tasks": restored})
