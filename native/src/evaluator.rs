@@ -245,6 +245,15 @@ pub(crate) fn operate(a: Value, op: Token, b: Value) -> Result<Value, String> {
         }
         (Value::Number(x), Token::Percent, Value::Number(y)) => Ok(Value::Number(x % y)),
         (Value::Text(x), Token::Plus, Value::Text(y)) => Ok(Value::Text(x + &y)),
+        (Value::List(x), Token::Plus, Value::List(y)) => {
+            if x.len() + y.len() > MAX_RUNTIME_COLLECTION_ITEMS {
+                Err(format!(
+                    "memory limit exceeded: list concatenation produced more than {MAX_RUNTIME_COLLECTION_ITEMS} items"
+                ))
+            } else {
+                Ok(Value::List(x.into_iter().chain(y).collect()))
+            }
+        }
         (Value::Bool(x), Token::And, Value::Bool(y)) => Ok(Value::Bool(x && y)),
         (Value::Bool(x), Token::Or, Value::Bool(y)) => Ok(Value::Bool(x || y)),
         (x, Token::EqEq, y) => try_values_equal(&x, &y).map(Value::Bool),
@@ -6000,6 +6009,20 @@ mod tests {
             result,
             Ok(super::Flow::Raise(Value::Text(value))) if value == "boom"
         ));
+    }
+
+    #[test]
+    fn list_concatenation_combines_lists_in_order() {
+        let program = parse_program(
+            "let tasks = [1, 2]\ntasks = tasks + [3]\nlet total = len(tasks)\nlet last = tasks[2]\n",
+        )
+        .expect("valid list concatenation program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("list concatenation should execute");
+        assert_eq!(vars.get("total"), Some(&Value::Number(3)));
+        assert_eq!(vars.get("last"), Some(&Value::Number(3)));
     }
 
     #[test]
