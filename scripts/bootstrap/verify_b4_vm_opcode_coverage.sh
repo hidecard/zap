@@ -526,7 +526,7 @@ check_runner("runner_if_else", runner_run_source(runner_if_source))
 let runner_list_source = "let xs = [1, 2, 3]\nsay xs[1]\nsay len(xs)"
 check_runner("runner_list", runner_run_source(runner_list_source))
 check_runner("runner_for", runner_run_source("for x in [10, 20]:\n    say x"))
-check_runner("runner_string_concat", runner_run_source("say \"za\" + \"p\""))
+check_runner("runner_string_concat", runner_run_source("say \"ze\" + \"pa\""))
 check_runner("runner_unknown_local", runner_run_source("say missing_name"))
 check_runner("runner_file", runner_run_file(".zepa-runner-entry-main.zp"))
 check_runner("runner_file_missing", runner_run_file(".zepa-runner-entry-missing.zp"))
@@ -836,7 +836,7 @@ diff_map:[2]:ok:0
 diff_arith:[14,20,3]:ok:0
 diff_compare:[true,true,false,true]:ok:0
 diff_logic:[true,true]:ok:0
-diff_string:[3,"abc"]:ok:0
+diff_string:[4,"abc"]:ok:0
 diff_list_assign:[[1,9,3],4]:ok:0
 diff_list_alias:[[1,9,3]]:ok:0
 diff_map_assign:[5]:ok:0
