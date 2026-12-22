@@ -10,6 +10,8 @@
 
 **Documentation:** [English](README.md) · [မြန်မာ](README_MM.md) · [Documentation hub](docs/DOCUMENTATION_NAVIGATION_EN.md) · [Language Guide](docs/LEARN_ZAP_EN.md)
 
+**VS Code:** [ZapLang for VS Code](https://marketplace.visualstudio.com/items?itemName=ArkarYan.zaplang-support) — syntax highlighting, LSP diagnostics, run/check/format commands.
+
 > **Zap** is an AI-native, readable general-purpose programming language with `.zp` source files, indentation-based blocks, optional type checking, explicit modules, structured errors, and a standalone native runtime. Its tools and project contracts are designed so both people and AI agents can inspect, build, test, debug, and maintain Zap projects reliably.
 
 Zap is distributed as a native executable. After Zap is installed, a project can be created, checked, built, tested, and served without installing Python, Node.js, Java, or Rust as application runtime dependencies. HTML, CSS, plain JavaScript, or the built output of React, Vue, Svelte, and other frontend tools can be placed under the project’s `public/` directory and served by Zap.
