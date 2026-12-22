@@ -2157,14 +2157,14 @@ def compile_c(c_path, out_path, compiler=None, extra_args=None):
         # below rewrites it deterministically after linking.
     if extra_args:
         args.extend(extra_args)
-    _env = None
+    clean_env = None
     if platform.system() == "Darwin":
         # Keep ld64/libtool from embedding file mtimes in archives or
         # debug maps (same reproducible-builds practice as ZERO_AR_DATE
         # in LLVM's deterministic builds guidance).
-        _env = dict(os.environ, ZERO_AR_DATE="1")
+        clean_env = dict(os.environ, ZERO_AR_DATE="1")
     try:
-        result = subprocess.run(args, capture_output=True, text=True, env=_env)
+        result = subprocess.run(args, capture_output=True, text=True, env=clean_env)
     finally:
         for temporary_path in (bat_path, object_path):
             if temporary_path:
