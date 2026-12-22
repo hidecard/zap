@@ -140,7 +140,7 @@ EOF
 
 # ---- pin tier: strings ----
 pin string_concat_len "zepa!
-4" <<'EOF'
+5" <<'EOF'
 let s = "zepa" + "!"
 say s
 say len(s)
@@ -148,7 +148,7 @@ EOF
 
 pin string_ops "true
 true
-ap" <<'EOF'
+ep" <<'EOF'
 say starts_with("zepa-lang", "zepa")
 say ends_with("zepa-lang", "lang")
 say substring("zepa", 1, 3)
