@@ -1431,7 +1431,7 @@ mod tests {
         );
         max_map
             .validate_memory_limits()
-        .expect("a maximum-size map of scalars must validate");
+            .expect("a maximum-size map of scalars must validate");
 
         let object = Value::object("Cycle");
         let Value::Object { fields, .. } = &object else {
