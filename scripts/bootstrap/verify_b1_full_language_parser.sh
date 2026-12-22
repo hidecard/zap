@@ -4,11 +4,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 fail() { echo "B1 full-language parser corpus failed: $*" >&2; exit 1; }
-SEED="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/native/target/release/zap}}"
-[[ -x "$SEED" ]] || fail "Zap seed required: $SEED"
+SEED="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/native/target/release/zepa}}}}"
+[[ -x "$SEED" ]] || fail "Zepa seed required: $SEED"
 REPORT="${B1_FULL_LANGUAGE_PARSER_REPORT:-target/b1-full-language-parser.tsv}"
 mkdir -p "$(dirname "$REPORT")"
-RUNNER=$(mktemp "$ROOT_DIR/.zap-b1-parser-corpus.XXXXXX.zp")
+RUNNER=$(mktemp "$ROOT_DIR/.zepa-b1-parser-corpus.XXXXXX.zp")
 OUT_A=$(mktemp)
 OUT_B=$(mktemp)
 CORPUS=$(mktemp)
@@ -87,9 +87,9 @@ EOF
     python3 - "$OUT_A" "$fixture" <<'PY'
 import json, pathlib, sys
 value = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
-if value.get("kind") == "zap.diagnostics" and value.get("diagnostics"):
+if value.get("kind") == "zepa.diagnostics" and value.get("diagnostics"):
     raise SystemExit(2)
-if value.get("kind") != "zap.ast" or value.get("schema_version") != 1:
+if value.get("kind") != "zepa.ast" or value.get("schema_version") != 1:
     raise SystemExit(f"invalid AST envelope: {sys.argv[2]}")
 statements = value.get("ast", {}).get("statements")
 if not isinstance(statements, list):
@@ -108,18 +108,18 @@ PY
     python3 - "$OUT_A" "$fixture" <<'PY'
 import json, pathlib, sys
 value = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
-if value.get("kind") not in {"zap.diagnostics", "zap.ast"} or value.get("schema_version") != 1:
+if value.get("kind") not in {"zepa.diagnostics", "zepa.ast"} or value.get("schema_version") != 1:
     raise SystemExit(f"invalid syntax diagnostic envelope: {sys.argv[2]}")
-if value.get("kind") == "zap.diagnostics" and not value.get("diagnostics"):
+if value.get("kind") == "zepa.diagnostics" and not value.get("diagnostics"):
     raise SystemExit(f"empty syntax diagnostics: {sys.argv[2]}")
 PY
   fi
-  # Python/reference goldens are differential oracles, not Zap-owned output
+  # Python/reference goldens are differential oracles, not Zepa-owned output
   # contracts: spans and optional fields may legitimately evolve while the
-  # Zap AST envelope and syntax acceptance remain stable. Compare the exact
+  # Zepa AST envelope and syntax acceptance remain stable. Compare the exact
   # golden only for fixtures without a separate reference oracle.
   if [[ "$mode" == valid && "$syntax_supported" == true && ! -f "$oracle_ast" ]]; then
-    compare_json "$OUT_A" "$expected" || fail "Zap-owned golden parser mismatch: $fixture"
+    compare_json "$OUT_A" "$expected" || fail "Zepa-owned golden parser mismatch: $fixture"
   fi
 done < "$CORPUS"
 
@@ -132,8 +132,8 @@ EOF
 python3 - "$OUT_A" <<'PY'
 import json, pathlib, sys
 value = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
-if value.get("kind") != "zap.ast" or value.get("schema_version") != 1:
-    raise SystemExit("CRLF parser fixture did not produce a valid Zap AST")
+if value.get("kind") != "zepa.ast" or value.get("schema_version") != 1:
+    raise SystemExit("CRLF parser fixture did not produce a valid Zepa AST")
 statements = value.get("ast", {}).get("statements")
 if not isinstance(statements, list) or not statements:
     raise SystemExit("CRLF parser fixture produced no AST statements")

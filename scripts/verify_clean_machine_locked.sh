@@ -8,13 +8,13 @@ trap 'rm -rf "$WORK"' EXIT
 
 cargo build --manifest-path "$NATIVE_DIR/Cargo.toml" --release --locked >/dev/null
 cargo test --manifest-path "$NATIVE_DIR/Cargo.toml" cache_write_and_verification_use_checksum_path --locked >/dev/null
-cargo test --manifest-path "$NATIVE_DIR/Cargo.toml" --bin zap lockfile_security_tests --locked >/dev/null
-ZAP="$NATIVE_DIR/target/release/zap"
+cargo test --manifest-path "$NATIVE_DIR/Cargo.toml" --bin zepa lockfile_security_tests --locked >/dev/null
+ZEPA="$NATIVE_DIR/target/release/zepa"
 PROJECT="$WORK/project"
 CLEAN="$WORK/clean"
 mkdir -p "$PROJECT" "$CLEAN"
 
-cat > "$PROJECT/zap.toml" <<'MANIFEST'
+cat > "$PROJECT/zepa.toml" <<'MANIFEST'
 [package]
 name = "clean-machine-fixture"
 version = "1.0.0"
@@ -28,34 +28,34 @@ PROGRAM
 
 (
   cd "$PROJECT"
-  "$ZAP" lock >/tmp/zap-clean-lock.out
-  "$ZAP" install --locked >/tmp/zap-clean-install.out
-  "$ZAP" build --locked >/tmp/zap-clean-build.out
+  "$ZEPA" lock >/tmp/zepa-clean-lock.out
+  "$ZEPA" install --locked >/tmp/zepa-clean-install.out
+  "$ZEPA" build --locked >/tmp/zepa-clean-build.out
 )
-grep -Fq 'installed 0 locked dependencies' /tmp/zap-clean-install.out
-grep -Fq 'built Zap project' /tmp/zap-clean-build.out
+grep -Fq 'installed 0 locked dependencies' /tmp/zepa-clean-install.out
+grep -Fq 'built Zepa project' /tmp/zepa-clean-build.out
 
 cp -a "$PROJECT/." "$CLEAN/"
 (
   cd "$CLEAN"
-  env -u ZAP_REGISTRY_INDEX -u ZAP_CACHE_DIR -u ZAP_OFFLINE \
-    "$ZAP" install --locked >/tmp/zap-clean-copy-install.out
-  env -u ZAP_REGISTRY_INDEX -u ZAP_CACHE_DIR -u ZAP_OFFLINE \
-    "$ZAP" build --locked >/tmp/zap-clean-copy-build.out
+  env -u ZEPA_REGISTRY_INDEX -u ZAP_REGISTRY_INDEX -u ZEPA_CACHE_DIR -u ZAP_CACHE_DIR -u ZEPA_OFFLINE -u ZAP_OFFLINE \
+    "$ZEPA" install --locked >/tmp/zepa-clean-copy-install.out
+  env -u ZEPA_REGISTRY_INDEX -u ZAP_REGISTRY_INDEX -u ZEPA_CACHE_DIR -u ZAP_CACHE_DIR -u ZEPA_OFFLINE -u ZAP_OFFLINE \
+    "$ZEPA" build --locked >/tmp/zepa-clean-copy-build.out
 )
-grep -Fq 'installed 0 locked dependencies' /tmp/zap-clean-copy-install.out
-grep -Fq 'built Zap project' /tmp/zap-clean-copy-build.out
+grep -Fq 'installed 0 locked dependencies' /tmp/zepa-clean-copy-install.out
+grep -Fq 'built Zepa project' /tmp/zepa-clean-copy-build.out
 
-cp "$CLEAN/zap.lock" "$WORK/zap.lock.valid"
-printf '%s\n' '# tampered' >> "$CLEAN/zap.lock"
-if (cd "$CLEAN" && "$ZAP" install --locked >/tmp/zap-clean-tampered.out 2>&1); then
+cp "$CLEAN/zepa.lock" "$WORK/zepa.lock.valid"
+printf '%s\n' '# tampered' >> "$CLEAN/zepa.lock"
+if (cd "$CLEAN" && "$ZEPA" install --locked >/tmp/zepa-clean-tampered.out 2>&1); then
   echo 'expected tampered lockfile rejection did not occur' >&2
   exit 1
 fi
-grep -Fq 'zap.lock:' /tmp/zap-clean-tampered.out
+grep -Fq 'zepa.lock:' /tmp/zepa-clean-tampered.out
 
-cp "$WORK/zap.lock.valid" "$CLEAN/zap.lock"
-(cd "$CLEAN" && "$ZAP" install --locked >/tmp/zap-clean-restored.out)
-grep -Fq 'installed 0 locked dependencies' /tmp/zap-clean-restored.out
+cp "$WORK/zepa.lock.valid" "$CLEAN/zepa.lock"
+(cd "$CLEAN" && "$ZEPA" install --locked >/tmp/zepa-clean-restored.out)
+grep -Fq 'installed 0 locked dependencies' /tmp/zepa-clean-restored.out
 
 echo 'clean-machine locked verification passed'

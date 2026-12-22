@@ -4,13 +4,13 @@ set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 MANIFEST="$ROOT_DIR/native/Cargo.toml"
 CORPUS_ROOT="$ROOT_DIR/corpus/p1-05"
-SEED="${ZAP_CORPUS_SEED:-20260821}"
-ROUNDS="${ZAP_CORPUS_ROUNDS:-12}"
+SEED="${ZEPA_CORPUS_SEED:-${ZAP_CORPUS_SEED:-20260821}}"
+ROUNDS="${ZEPA_CORPUS_ROUNDS:-${ZAP_CORPUS_ROUNDS:-12}}"
 MAX_ROUNDS=64
-MAX_FIXTURE_BYTES="${ZAP_CORPUS_MAX_FIXTURE_BYTES:-65536}"
-MAX_TOTAL_BYTES="${ZAP_CORPUS_MAX_TOTAL_BYTES:-8388608}"
-REPORT="${ZAP_BOUNDED_REPLAY_REPORT:-$ROOT_DIR/target/m2-verify-replay.tsv}"
-LOG="${ZAP_BOUNDED_REPLAY_LOG:-$ROOT_DIR/target/m2-verify-replay.log}"
+MAX_FIXTURE_BYTES="${ZEPA_CORPUS_MAX_FIXTURE_BYTES:-${ZAP_CORPUS_MAX_FIXTURE_BYTES:-65536}}"
+MAX_TOTAL_BYTES="${ZEPA_CORPUS_MAX_TOTAL_BYTES:-${ZAP_CORPUS_MAX_TOTAL_BYTES:-8388608}}"
+REPORT="${ZEPA_BOUNDED_REPLAY_REPORT:-${ZAP_BOUNDED_REPLAY_REPORT:-$ROOT_DIR/target/m2-verify-replay.tsv}}"
+LOG="${ZEPA_BOUNDED_REPLAY_LOG:-${ZAP_BOUNDED_REPLAY_LOG:-$ROOT_DIR/target/m2-verify-replay.log}}"
 
 fail() {
   printf 'm2-verify replay: %s\n' "$1" >&2
@@ -38,11 +38,11 @@ sha256_file() {
   fi
 }
 
-positive_decimal "$SEED" || fail 'ZAP_CORPUS_SEED must be a positive decimal integer'
-positive_decimal "$ROUNDS" || fail 'ZAP_CORPUS_ROUNDS must be a positive decimal integer'
-positive_decimal "$MAX_FIXTURE_BYTES" || fail 'ZAP_CORPUS_MAX_FIXTURE_BYTES must be a positive decimal integer'
-positive_decimal "$MAX_TOTAL_BYTES" || fail 'ZAP_CORPUS_MAX_TOTAL_BYTES must be a positive decimal integer'
-(( ROUNDS <= MAX_ROUNDS )) || fail "ZAP_CORPUS_ROUNDS must not exceed $MAX_ROUNDS"
+positive_decimal "$SEED" || fail 'ZEPA_CORPUS_SEED must be a positive decimal integer'
+positive_decimal "$ROUNDS" || fail 'ZEPA_CORPUS_ROUNDS must be a positive decimal integer'
+positive_decimal "$MAX_FIXTURE_BYTES" || fail 'ZEPA_CORPUS_MAX_FIXTURE_BYTES must be a positive decimal integer'
+positive_decimal "$MAX_TOTAL_BYTES" || fail 'ZEPA_CORPUS_MAX_TOTAL_BYTES must be a positive decimal integer'
+(( ROUNDS <= MAX_ROUNDS )) || fail "ZEPA_CORPUS_ROUNDS must not exceed $MAX_ROUNDS"
 [[ -d "$CORPUS_ROOT" ]] || fail "missing corpus directory: $CORPUS_ROOT"
 
 mkdir -p "$(dirname "$REPORT")" "$(dirname "$LOG")"
@@ -67,9 +67,9 @@ done < <(find "$CORPUS_ROOT" -type f | LC_ALL=C sort)
 (( fixture_bytes <= MAX_TOTAL_BYTES )) || fail "corpus exceeds $MAX_TOTAL_BYTES bytes"
 manifest_sha256=$(sha256_file "$manifest")
 
-ZAP_CORPUS_SEED="$SEED" ZAP_CORPUS_ROUNDS="$ROUNDS" cargo test \
+ZEPA_CORPUS_SEED="$SEED" ZEPA_CORPUS_ROUNDS="$ROUNDS" cargo test \
   --manifest-path "$MANIFEST" \
-  --bin zap \
+  --bin zepa \
   --all-features \
   corpus::tests::replayable_failure_corpus_is_seeded_panic_free_and_deterministic \
   -- --exact --nocapture 2>&1 | tee "$LOG" || {

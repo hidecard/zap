@@ -1,5 +1,5 @@
 # Authentication and authorization contract.
-# The host adapter authenticates credentials; Zap receives only bounded identity data.
+# The host adapter authenticates credentials; Zepa receives only bounded identity data.
 
 export fn auth_context(authenticated, subject, scopes):
     let subject_ok = type(subject) == "text" and len(subject) > 0 and len(subject) <= 128

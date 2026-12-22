@@ -1,6 +1,6 @@
-# Zap-owned seed program entry, increment s3 (blocker sub-step (c)).
+# Zepa-owned seed program entry, increment s3 (blocker sub-step (c)).
 #
-# This is the default subject of host/zap-bootstrap/produce_zap_seed.py:
+# This is the default subject of host/zepa-bootstrap/produce_zepa_seed.py:
 # the general-purpose seed binary compiled through the C backend. The
 # produce script inlines the import chain (seed_entry -> runner_entry
 # -> seed_lowering/vm) into one translation unit because the host

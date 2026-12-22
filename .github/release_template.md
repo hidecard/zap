@@ -1,8 +1,8 @@
-# Zap v<VERSION>
+# Zepa v<VERSION>
 
 ## Release summary
 
-Zap v<VERSION> is a protected release prepared with the repository release-engineering pipeline. Replace the placeholders in this template from the authoritative Cargo package version and the tag-triggered workflow metadata; do not manually copy a version from an older release.
+Zepa v<VERSION> is a protected release prepared with the repository release-engineering pipeline. Replace the placeholders in this template from the authoritative Cargo package version and the tag-triggered workflow metadata; do not manually copy a version from an older release.
 
 ## Release metadata
 
@@ -26,7 +26,7 @@ None known at release preparation time.
 
 ## Verification instructions
 
-Download the release assets together with `zap-<VERSION>-release-signing-key.asc`, import the public key into an isolated verification keyring, and run:
+Download the release assets together with `zepa-<VERSION>-release-signing-key.asc`, import the public key into an isolated verification keyring, and run:
 
 ```bash
 GNUPGHOME=/secure/verification/gnupg \
@@ -39,19 +39,19 @@ The verifier must report `published release verification: PASSED`. Do not instal
 
 | Target | Artifact |
 |---|---|
-| Linux x86_64 | `zap-<VERSION>-linux-x86_64.tar.gz` |
-| macOS ARM64 | `zap-<VERSION>-macos-arm64.tar.gz` |
-| Windows x86_64 | `zap-<VERSION>-windows-x86_64.zip` |
+| Linux x86_64 | `zepa-<VERSION>-linux-x86_64.tar.gz` |
+| macOS ARM64 | `zepa-<VERSION>-macos-arm64.tar.gz` |
+| Windows x86_64 | `zepa-<VERSION>-windows-x86_64.zip` |
 
 ## Release assets checklist
 
 - [ ] All three platform archives are attached.
 - [ ] Per-artifact `.sha256` sidecars are attached.
-- [ ] `zap-<VERSION>-checksums.sha256` is attached.
-- [ ] `zap-<VERSION>-manifest.json` is attached.
-- [ ] `zap-<VERSION>-provenance.json` is attached.
+- [ ] `zepa-<VERSION>-checksums.sha256` is attached.
+- [ ] `zepa-<VERSION>-manifest.json` is attached.
+- [ ] `zepa-<VERSION>-provenance.json` is attached.
 - [ ] Detached `.asc` signatures are attached for every archive and metadata file.
-- [ ] `zap-<VERSION>-release-signing-key.asc` is attached.
+- [ ] `zepa-<VERSION>-release-signing-key.asc` is attached.
 - [ ] Post-publish verification completed successfully.
 
 ## Approval and rollback

@@ -1,5 +1,5 @@
-# Native Zap smoke test
-say "Hello from standalone Zap"
+# Native Zepa smoke test
+say "Hello from standalone Zepa"
 let name = "Web AI"
 say name
 let count = 2 + 3 * 4

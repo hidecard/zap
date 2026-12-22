@@ -5,9 +5,9 @@ fn make_request(prompt, model):
     return {"model": model, "prompt": prompt, "max_output_tokens": 64}
 
 fn provider_response(request):
-    return {"model": request["model"], "text": "Zap is a deterministic language with explicit host boundaries.", "usage": {"prompt_chars": len(request["prompt"])}}
+    return {"model": request["model"], "text": "Zepa is a deterministic language with explicit host boundaries.", "usage": {"prompt_chars": len(request["prompt"])}}
 
-let request = make_request("Explain Zap in one sentence", "contract-demo")
+let request = make_request("Explain Zepa in one sentence", "contract-demo")
 let response = provider_response(request)
 
 assert(response["model"] == "contract-demo", "response must preserve the requested model")

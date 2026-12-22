@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Zap 0.2: readable reference runtime for Web/AI experiments."""
+"""Zepa 0.2: readable reference runtime for Web/AI experiments."""
 from __future__ import annotations
 import json, sys, os, argparse, urllib.request, urllib.parse
 __version__ = "0.2.0"
 
-class ZapError(Exception): pass
+class ZepaError(Exception): pass
 
 class Web:
     @staticmethod
@@ -17,7 +17,7 @@ class Web:
     def json(value): return {"status": 200, "text": json.dumps(value), "headers": {"content-type": "application/json"}}
     @staticmethod
     def listen(port, handler=None):
-        print(f"[Zap web] server foundation ready on http://localhost:{port}")
+        print(f"[Zepa web] server foundation ready on http://localhost:{port}")
         return {"port": port, "handler": handler}
 
 class AI:
@@ -43,7 +43,7 @@ def convert_expr(s):
         if s.startswith(prefix):
             s = func + s[len(prefix):] + ")"
             break
-    # Zap booleans/null and simple property access are normalized here.
+    # Zepa booleans/null and simple property access are normalized here.
     s = s.replace(" true", " True").replace(" false", " False").replace(" none", " None")
     if s.startswith("true"): s = "True" + s[4:]
     if s.startswith("false"): s = "False" + s[5:]
@@ -51,16 +51,16 @@ def convert_expr(s):
     return s
 
 def translate(src):
-    out = ["# generated Zap runtime", "def __zap_return(x): return x"]
+    out = ["# generated Zepa runtime", "def __zepa_return(x): return x"]
     indent_stack = [0]
     lines = src.splitlines()
     for no, raw in enumerate(lines, 1):
         if not raw.strip() or raw.lstrip().startswith("#"): continue
         spaces = len(raw) - len(raw.lstrip(" "))
-        if spaces % 4: raise ZapError(f"Line {no}: indentation must use multiples of 4 spaces")
+        if spaces % 4: raise ZepaError(f"Line {no}: indentation must use multiples of 4 spaces")
         while indent_stack[-1] > spaces: indent_stack.pop()
         if spaces > indent_stack[-1]:
-            if spaces != indent_stack[-1] + 4: raise ZapError(f"Line {no}: unexpected indentation")
+            if spaces != indent_stack[-1] + 4: raise ZepaError(f"Line {no}: unexpected indentation")
             indent_stack.append(spaces)
         if spaces < indent_stack[-1]:
             while indent_stack[-1] > spaces: indent_stack.pop()
@@ -69,7 +69,7 @@ def translate(src):
         if body == "else:": py = "else:"
         elif body.startswith("say "): py = "say(" + convert_expr(body[4:]) + ")"
         elif body.startswith("use "):
-            mod = body[4:].strip(); py = f"say('[Zap] loaded module: {mod}')"
+            mod = body[4:].strip(); py = f"say('[Zepa] loaded module: {mod}')"
         elif body.startswith("return "): py = "return " + convert_expr(body[7:])
         elif body.startswith("if "): py = "if " + convert_expr(body[3:])
         elif body.startswith("while "): py = "while " + convert_expr(body[6:])
@@ -96,34 +96,34 @@ def run(source, filename="<string>"):
     try:
         code = compile(translate(source), filename, "exec")
         exec(code, dict(ENV))
-    except ZapError: raise
+    except ZepaError: raise
     except Exception as e:
-        raise ZapError(f"{filename}: {e}") from e
+        raise ZepaError(f"{filename}: {e}") from e
 
 def main():
-    parser = argparse.ArgumentParser(prog="zap", description="Zap Web/AI programming language")
-    parser.add_argument("--version", action="version", version=f"Zap {__version__}")
+    parser = argparse.ArgumentParser(prog="zepa", description="Zepa Web/AI programming language")
+    parser.add_argument("--version", action="version", version=f"Zepa {__version__}")
     sub = parser.add_subparsers(dest="command")
     run_cmd = sub.add_parser("run", help="run a .zp file with the optional reference runtime")
     run_cmd.add_argument("file")
-    new_cmd = sub.add_parser("new", help="create a starter Zap project")
+    new_cmd = sub.add_parser("new", help="create a starter Zepa project")
     new_cmd.add_argument("name")
     args = parser.parse_args()
     if args.command == "new":
         os.makedirs(args.name, exist_ok=False)
         with open(os.path.join(args.name, "main.zp"), "w", encoding="utf-8") as f:
-            f.write('say "Hello from Zap"\n')
+            f.write('say "Hello from Zepa"\n')
         with open(os.path.join(args.name, "README.md"), "w", encoding="utf-8") as f:
-            f.write(f"# {args.name}\n\nRun with `zap main.zp`.\n")
-        print(f"Created Zap project: {args.name}")
+            f.write(f"# {args.name}\n\nRun with `zepa main.zp`.\n")
+        print(f"Created Zepa project: {args.name}")
         return 0
     filename = getattr(args, "file", None) if args.command == "run" else (sys.argv[1] if len(sys.argv) == 2 else None)
     if not filename:
         parser.print_help(); return 2
     try:
         with open(filename, encoding="utf-8") as f: run(f.read(), filename)
-    except (OSError, ZapError, SyntaxError, FileExistsError) as e:
-        print(f"Zap error: {e}", file=sys.stderr); return 1
+    except (OSError, ZepaError, SyntaxError, FileExistsError) as e:
+        print(f"Zepa error: {e}", file=sys.stderr); return 1
     return 0
 
 if __name__ == "__main__": raise SystemExit(main())

@@ -1,12 +1,12 @@
-# Zap Structured Logging Standard Library
+# Zepa Structured Logging Standard Library
 
 The `logging` domain provides deterministic structured-record builders for machine-readable events. The runtime validates each event and returns data; it does not write directly to stdout or stderr. Applications therefore choose their own output sink.
 
 ## `log_record(level, message, fields)`
 
-Returns a map with `level`, `message`, and `fields` keys. The level must be `trace`, `debug`, `info`, `warn`, or `error`. The message must be non-empty text, and `fields` must be a map containing JSON-compatible Zap values.
+Returns a map with `level`, `message`, and `fields` keys. The level must be `trace`, `debug`, `info`, `warn`, or `error`. The message must be non-empty text, and `fields` must be a map containing JSON-compatible Zepa values.
 
-```zap
+```zepa
 let event = log_record("info", "server started", {"port": 8080, "mode": "dev"})
 say event["level"]
 say event["fields"]["port"]
@@ -16,7 +16,7 @@ say event["fields"]["port"]
 
 Returns one JSON line containing the same logical record. Top-level keys are emitted in canonical order: `fields`, `level`, then `message`. Field names are sorted alphabetically, making output independent of hash-map iteration order.
 
-```zap
+```zepa
 let line = log_json("warn", "slow request", {"path": "/health", "duration_ms": 250})
 say line
 ```
@@ -34,7 +34,7 @@ Invalid levels, empty messages, non-map fields, oversized messages, oversized fi
 
 Structured logging does not add timestamps implicitly. Applications that need event time can explicitly combine `utc_now()` with the fields map.
 
-```zap
+```zepa
 let current = utc_now()
 let event = log_record("debug", "poll completed", {
     "unix_millis": current["unix_millis"],
@@ -55,14 +55,14 @@ Use `utc_now()` for explicit UTC event timestamps, `json()` for general JSON ser
 
 ---
 
-Author: **Zap project maintainers**
+Author: **Zepa project maintainers**
 _Last updated: 2026-08-21._
 
 ## References
 
-[1]: ../native/src/evaluator.rs "Zap evaluator structured logging implementation and tests"
-[2]: ../native/src/stdlib_catalog.rs "Zap public standard-library catalog"
+[1]: ../native/src/evaluator.rs "Zepa evaluator structured logging implementation and tests"
+[2]: ../native/src/stdlib_catalog.rs "Zepa public standard-library catalog"
 
 [1] [2]
 
-This guide documents the Zap v2.1-C structured logging slice.
+This guide documents the Zepa v2.1-C structured logging slice.

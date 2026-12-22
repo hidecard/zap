@@ -2,34 +2,34 @@ schema_version = 2
 contract_id = "B4-RUST-FREE-FULL-LANGUAGE"
 status = "certified"
 
-# Certified 2026-12-19: genuine Zap-produced-seed evidence passed on Linux,
+# Certified 2026-12-19: genuine Zepa-produced-seed evidence passed on Linux,
 # Windows, and macOS in CI run 50457457324 (head 687b11e3), covering validation parity,
 # the Rust-free contract, artifact manifest, full acceptance matrix,
 # three-stage self-hosting, second-stage rebuild, clean environment, and
 # byte determinism. Scope: the B4 acceptance contract below. The Rust native
 # implementation remains the reference owner of complete semantics; this does
-# not claim the shipped Rust CLI is Zap-owned or production Zap-only.
+# not claim the shipped Rust CLI is Zepa-owned or production Zepa-only.
 full_language_surface = true
 rust_or_cargo_in_compiler_path = false
-user_facing_cli_owned_by_zap = true
-build_path_owned_by_zap = true
-test_path_owned_by_zap = true
+user_facing_cli_owned_by_zepa = true
+build_path_owned_by_zepa = true
+test_path_owned_by_zepa = true
 
 [forbidden_fallbacks]
-compiler_path = ["cargo", "rustc", "rustup", "native/src", "host/zap-host"]
+compiler_path = ["cargo", "rustc", "rustup", "native/src", "host/zepa-host"]
 
 [acceptable_seed_provenance]
-# A "Zap-produced seed" is defined as a binary produced through a compilation
-# pipeline where the compiler logic is entirely owned by Zap source code, even
+# A "Zepa-produced seed" is defined as a binary produced through a compilation
+# pipeline where the compiler logic is entirely owned by Zepa source code, even
 # if platform primitives (like system C compilers) are used for code generation.
 # 
 # The following provenance mechanisms are acceptable:
-# 1. Python seed compiler (host/zap-bootstrap/compile.py) + C backend (host/zap-bootstrap/c_backend.py)
+# 1. Python seed compiler (host/zepa-bootstrap/compile.py) + C backend (host/zepa-bootstrap/c_backend.py)
 #    - Python is used as a reference implementation for the seed compiler
 #    - C backend emits native code compiled by system C compiler (gcc/clang)
-#    - The compiler logic (lexer, parser, typechecker, lowering) is in Zap source
-# 2. Zap-written compiler (bootstrap/b1/b2/b3/b4/) + C backend
-#    - Full compiler pipeline written in Zap
+#    - The compiler logic (lexer, parser, typechecker, lowering) is in Zepa source
+# 2. Zepa-written compiler (bootstrap/b1/b2/b3/b4/) + C backend
+#    - Full compiler pipeline written in Zepa
 #    - C backend for native code generation
 #    - System C compiler as platform primitive
 
@@ -46,17 +46,17 @@ cli_entrypoint = "bootstrap/b4/compiler_driver.zp"
 package_build = "bootstrap/b3/package.zp"
 test_runner = "bootstrap/b4/runner.zp"
 rebuild_manifest = "bootstrap/contracts/B4_ACCEPTANCE.tsv"
-seed_provenance = "host/zap-bootstrap/c_backend.py"
+seed_provenance = "host/zepa-bootstrap/c_backend.py"
 
 [seed_metadata_requirements]
 # Each generated seed must include a SEED.tsv metadata file with these fields:
 commit = "git commit SHA used for seed generation"
 platform = "target triple (e.g., x86_64-unknown-linux-gnu)"
-artifact = "binary filename (e.g., zap or zap.exe)"
-built_with = "toolchain used (e.g., python3-c-backend, cargo-rust, zap-owned)"
+artifact = "binary filename (e.g., zepa or zepa.exe)"
+built_with = "toolchain used (e.g., python3-c-backend, cargo-rust, zepa-owned)"
 rust_free_provenance = "boolean indicating no Rust/Cargo in compilation chain"
 certification_ready = "boolean indicating seed meets B4 certification requirements"
-status = "seed status (e.g., ci-built-native-seed, zap-produced-seed)"
+status = "seed status (e.g., ci-built-native-seed, zepa-produced-seed)"
 bytecode_digest = "SHA-256 of intermediate bytecode (if applicable)"
 c_source_digest = "SHA-256 of generated C source (if applicable)"
 native_digest = "SHA-256 of final native binary"

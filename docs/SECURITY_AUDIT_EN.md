@@ -1,6 +1,6 @@
-# Zap Security Audit and Remediation Status
+# Zepa Security Audit and Remediation Status
 
-**Audit source:** `zap-security-audit-mm.pdf`  
+**Audit source:** `zepa-security-audit-mm.pdf`  
 **Audited baseline:** v2.1 development line after the v2.1 lockfile/checksum work  
 **Assessment type:** Defensive source review, local build/test validation, and regression verification
 
@@ -8,9 +8,9 @@
 
 The attached audit identified five findings in the public runtime surface. Three findings affected untrusted execution directly: arbitrary process execution, unrestricted filesystem/environment access, and SSRF/local-network access. Two additional findings concerned registry local-source trust and the absence of a true process deadline.
 
-The runtime now provides an explicit restricted mode through `ZAP_UNTRUSTED=1`. In that mode, filesystem access, environment access, process execution, outbound network access, and local registry sources are denied by default. HTTP requests additionally reject loopback/private/link-local destinations, disable automatic redirects, enforce a request-body limit, and retain response-size and timeout limits. Process execution uses a real deadline with child termination rather than checking elapsed time only after completion.
+The runtime now provides an explicit restricted mode through `ZEPA_UNTRUSTED=1`. In that mode, filesystem access, environment access, process execution, outbound network access, and local registry sources are denied by default. HTTP requests additionally reject loopback/private/link-local destinations, disable automatic redirects, enforce a request-body limit, and retain response-size and timeout limits. Process execution uses a real deadline with child termination rather than checking elapsed time only after completion.
 
-> Restricted mode is a runtime capability boundary, not a complete operating-system sandbox. Production multi-tenant deployments must still run Zap inside an OS-level sandbox, container, VM, or equivalent isolated worker with least-privilege credentials and network egress controls.
+> Restricted mode is a runtime capability boundary, not a complete operating-system sandbox. Production multi-tenant deployments must still run Zepa inside an OS-level sandbox, container, VM, or equivalent isolated worker with least-privilege credentials and network egress controls.
 
 ## Finding Status
 
@@ -19,14 +19,14 @@ The runtime now provides an explicit restricted mode through `ZAP_UNTRUSTED=1`. 
 | F-01 | Arbitrary process execution | High | Mitigated in restricted mode | `process_run` requires process capability; hard deadline and bounded stdout/stderr are enforced |
 | F-02 | Unrestricted filesystem and environment access | High | Mitigated in restricted mode; trusted mode remains intentionally powerful | File and environment builtins require their capabilities; restricted mode denies them by default |
 | F-03 | SSRF and local-network probing | High | Mitigated in restricted mode; OS egress control still required | Loopback, private, link-local, unspecified, broadcast, ULA, and IPv6 link-local destinations are rejected; redirects are disabled |
-| F-04 | Registry local-source trust boundary | Medium | Mitigated in restricted mode | `file://` and bare local registry sources are denied when `ZAP_UNTRUSTED=1`; trusted local development remains supported |
+| F-04 | Registry local-source trust boundary | Medium | Mitigated in restricted mode | `file://` and bare local registry sources are denied when `ZEPA_UNTRUSTED=1`; trusted local development remains supported |
 | F-05 | Post-hoc process timeout | Medium | Fixed | Child process is spawned and polled until the deadline; overdue children are killed and reported deterministically |
 
 ## Implemented Controls
 
 ### Restricted capability mode
 
-Set `ZAP_UNTRUSTED=1` in the host environment before executing untrusted Zap source. The following capabilities are denied by default:
+Set `ZEPA_UNTRUSTED=1` in the host environment before executing untrusted Zepa source. The following capabilities are denied by default:
 
 - filesystem reads and writes;
 - environment and configuration reads;
@@ -63,10 +63,10 @@ The security remediation added regression coverage for capability denial, privat
 
 ## Remaining Deployment Requirements
 
-The audit's P0 recommendation for an OS-level sandbox is not something the language runtime can guarantee by itself. Before using Zap for multi-tenant services, downloaded plugins, or untrusted CI submissions, the deployment must add an isolated worker boundary, least-privilege filesystem permissions, restricted environment injection, network egress filtering, resource quotas, process-group cleanup, and audit logging.
+The audit's P0 recommendation for an OS-level sandbox is not something the language runtime can guarantee by itself. Before using Zepa for multi-tenant services, downloaded plugins, or untrusted CI submissions, the deployment must add an isolated worker boundary, least-privilege filesystem permissions, restricted environment injection, network egress filtering, resource quotas, process-group cleanup, and audit logging.
 
 The next v2.1 security tasks are to add workspace-confined filesystem mode with symlink-safe canonicalization, explicit trusted-registry policy, process-group/resource controls where supported by each target OS, dependency auditing in CI, and expanded integration fixtures for SSRF, path escape, environment filtering, timeout, body-size, and registry-source cases.
 
 ## Responsible Use
 
-`ZAP_UNTRUSTED=1` should be treated as a defensive runtime mode for capability denial and request policy. It should not be described as a substitute for a kernel-enforced sandbox. Security-sensitive hosts must combine the mode with operating-system isolation and should treat all downloaded Zap source, package indexes, and package archives as untrusted input until verified.
+`ZEPA_UNTRUSTED=1` should be treated as a defensive runtime mode for capability denial and request policy. It should not be described as a substitute for a kernel-enforced sandbox. Security-sensitive hosts must combine the mode with operating-system isolation and should treat all downloaded Zepa source, package indexes, and package archives as untrusted input until verified.

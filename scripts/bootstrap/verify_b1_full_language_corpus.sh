@@ -4,11 +4,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 fail() { echo "B1 full-language lexer corpus failed: $*" >&2; exit 1; }
-SEED="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/native/target/release/zap}}"
-[[ -x "$SEED" ]] || fail "Zap seed required: $SEED"
+SEED="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/native/target/release/zepa}}}}"
+[[ -x "$SEED" ]] || fail "Zepa seed required: $SEED"
 REPORT="${B1_FULL_LANGUAGE_LEXER_REPORT:-target/b1-full-language-lexer.tsv}"
 mkdir -p "$(dirname "$REPORT")"
-RUNNER=$(mktemp "$ROOT_DIR/.zap-b1-corpus.XXXXXX.zp")
+RUNNER=$(mktemp "$ROOT_DIR/.zepa-b1-corpus.XXXXXX.zp")
 OUT_A=$(mktemp)
 OUT_B=$(mktemp)
 CORPUS=$(mktemp)
@@ -53,7 +53,7 @@ try:
     value = json.loads(raw)
 except json.JSONDecodeError as exc:
     raise SystemExit(f"invalid lexer JSON for {sys.argv[2]}: {exc}")
-if value.get("kind") != "zap.token_stream":
+if value.get("kind") != "zepa.token_stream":
     raise SystemExit(f"unexpected lexer kind for {sys.argv[2]}: {value.get('kind')}")
 if value.get("schema_version") != 1:
     raise SystemExit(f"unexpected lexer schema for {sys.argv[2]}")

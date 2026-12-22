@@ -7,7 +7,7 @@ CONTRACT=bootstrap/contracts/AST_SCHEMA.toml
 
 # The v1 reader contract is additive: unknown fields must not alter required
 # envelope fields, while a version change is explicitly breaking.
-work=$(mktemp -d "${TMPDIR:-/tmp}/zap-ast-schema-compat.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/zepa-ast-schema-compat.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 cat > "$work/matrix.tsv" <<'EOF'
 case	version	result
@@ -18,7 +18,7 @@ v2-required-field-removed	2	reject
 v2-span-shape-changed	2	reject
 EOF
 
-grep -qx 'schema = "zap.ast"' "$CONTRACT"
+grep -qx 'schema = "zepa.ast"' "$CONTRACT"
 grep -qx 'version = 1' "$CONTRACT"
 grep -qx 'reader_must_ignore_unknown_fields = true' "$CONTRACT"
 grep -qx 'writer_must_not_remove_required_fields = true' "$CONTRACT"
@@ -29,11 +29,11 @@ awk -F '\t' 'NR > 1 && NF == 3 && $2 == 1 && $3 == "accept" { accepted++ } NR > 
 
 # Validate an actual v1 AST envelope and its additive unknown field through the
 # canonical JSON parser without requiring a second runtime implementation.
-runner="$ROOT_DIR/.zap-b3-schema-compat.XXXXXX.zp"
+runner="$ROOT_DIR/.zepa-b3-schema-compat.XXXXXX.zp"
 runner=$(mktemp "$runner")
 out=$(mktemp)
 trap 'rm -f "$runner" "$out"; rm -rf "$work"' EXIT
-cat > "$runner" <<'ZAP'
+cat > "$runner" <<'ZEPA'
 import "bootstrap/b1/lexer.zp"
 import "bootstrap/b1/parser.zp"
 let source = "let answer = 1"
@@ -43,21 +43,21 @@ let additive = {"ast": base["ast"], "future_field": "ignored", "kind": base["kin
 say additive["kind"]
 say additive["schema_version"]
 say additive["ast"]["statements"] != none
-ZAP
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+ZEPA
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
-run_zap "$runner" > "$out"
+run_zepa "$runner" > "$out"
 cat > "$work/expected" <<'EOF'
-zap.ast
+zepa.ast
 1
 true
 EOF

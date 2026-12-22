@@ -5,7 +5,7 @@
 
 ## 1. Metrics (what we measure)
 
-All metrics are computed from public GitHub data for `hidecard/zap`. No contributor is tracked outside the repository, and no personal data is collected.
+All metrics are computed from public GitHub data for `hidecard/zepa`. No contributor is tracked outside the repository, and no personal data is collected.
 
 | # | Metric | Definition | Target (first review) | Source |
 |---|---|---|---|---|
@@ -43,7 +43,7 @@ All metrics are computed from public GitHub data for `hidecard/zap`. No contribu
 ## 4. What is NOT created by this document
 
 - **No Discord server.** The tracker lists Discord channels as "needed"; no server exists and no invite link is given here. Creating one is an owner decision (moderation capacity, code of conduct, announcement).
-- **No forum.** The tracker names GitHub Discussions as the alternative if a dedicated forum is not viable. Whether Discussions is enabled on `hidecard/zap` was not verified in this task — the owner must confirm and, if enabled, link it from the tracker.
+- **No forum.** The tracker names GitHub Discussions as the alternative if a dedicated forum is not viable. Whether Discussions is enabled on `hidecard/zepa` was not verified in this task — the owner must confirm and, if enabled, link it from the tracker.
 - **No YouTube channel, blog, or social accounts.** The tracker sets targets (10+ tutorial videos, monthly blog posts); no channel or account exists to link. Do not cite one until the owner creates it.
 - **No contributor survey.** A survey is a feedback loop worth adding only after M3 has 3 months of data; designing it now would measure nothing.
 

@@ -1,8 +1,8 @@
-# Zap Release Signing and Verification
+# Zepa Release Signing and Verification
 
 ## Scope
 
-Zap release signing uses an ephemeral CI GPG keyring. The repository contains scripts and policy only; it never contains a private signing key or passphrase. The release workflow fails closed when the required private-key secret is unavailable.
+Zepa release signing uses an ephemeral CI GPG keyring. The repository contains scripts and policy only; it never contains a private signing key or passphrase. The release workflow fails closed when the required private-key secret is unavailable.
 
 ## Required protected secrets
 
@@ -10,8 +10,8 @@ Configure these values in the protected GitHub Actions release environment:
 
 | Secret | Required | Purpose |
 |---|---:|---|
-| `ZAP_RELEASE_GPG_PRIVATE_KEY` | Yes | ASCII-armored private key used only inside the ephemeral runner keyring |
-| `ZAP_RELEASE_GPG_PASSPHRASE` | Optional | Passphrase for a protected private key; omit only for an intentionally unprotected CI signing key |
+| `ZEPA_RELEASE_GPG_PRIVATE_KEY` | Yes | ASCII-armored private key used only inside the ephemeral runner keyring |
+| `ZEPA_RELEASE_GPG_PASSPHRASE` | Optional | Passphrase for a protected private key; omit only for an intentionally unprotected CI signing key |
 
 The private key must be imported only into the runner’s temporary `GNUPGHOME`. It must not be committed, placed in an example file, printed in logs, or included in a release asset.
 
@@ -23,7 +23,7 @@ The workflow exports only the public portion of the configured signing key with:
 GNUPGHOME="$GNUPGHOME" \
 SIGNING_KEY_ID="$SIGNING_KEY_ID" \
   bash scripts/export_release_public_key.sh \
-    "artifacts/zap-${GITHUB_REF_NAME#v}-release-signing-key.asc"
+    "artifacts/zepa-${GITHUB_REF_NAME#v}-release-signing-key.asc"
 ```
 
 The public key is distributed with the release so users and downstream automation can verify the `.asc` signatures. The helper rejects empty output and refuses to publish output containing a private-key armor block.

@@ -1,12 +1,12 @@
 schema_version = 1
-contract_id = "ZAP-COMPILER-DRIVER"
+contract_id = "ZEPA-COMPILER-DRIVER"
 status = "candidate"
 
 [commands]
 check = "parse-and-typecheck-without-emitting"
 build = "source-to-deterministic-bytecode"
-run = "build-then-zap-vm-execute"
-test = "discover-and-run-zap-tests"
+run = "build-then-zepa-vm-execute"
+test = "discover-and-run-zepa-tests"
 
 [pipeline]
 stages = ["source", "typed_ir", "bytecode", "execution"]

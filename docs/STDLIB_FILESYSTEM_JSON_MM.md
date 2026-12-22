@@ -1,6 +1,6 @@
-# Zap Standard Library — Filesystem နှင့် JSON
+# Zepa Standard Library — Filesystem နှင့် JSON
 
-ဤစာမျက်နှာတွင် Zap native runtime မှ ပံ့ပိုးထားသော filesystem နှင့် JSON APIs များ၏ တည်ငြိမ်ထားသော public contract ကို ဖော်ပြထားပါသည်။ ဤ function များသည် direct AST call path မှ structured arguments ဖြင့် အလုပ်လုပ်ပါသည်။
+ဤစာမျက်နှာတွင် Zepa native runtime မှ ပံ့ပိုးထားသော filesystem နှင့် JSON APIs များ၏ တည်ငြိမ်ထားသော public contract ကို ဖော်ပြထားပါသည်။ ဤ function များသည် direct AST call path မှ structured arguments ဖြင့် အလုပ်လုပ်ပါသည်။
 
 ## Filesystem APIs
 
@@ -25,7 +25,7 @@ Active project execution အတွင်း `read_text`၊ `read_lines`၊ `writ
 
 Filesystem function များအားလုံးသည် argument count နှင့် type များကို စစ်ဆေးပါသည်။ File ဖတ်/ရေးရာတွင် path မရနိုင်ခြင်း၊ content decode မရခြင်း သို့မဟုတ် write မအောင်မြင်ခြင်း ဖြစ်ပါက runtime error ပြန်ပေးပါသည်။ Source file နှင့် file read များတွင် runtime safety limit ရှိသောကြောင့် data အလွန်ကြီးလျှင် အပိုင်းငယ်များအဖြစ် စီမံသင့်ပါသည်။
 
-```zap
+```zepa
 let path: text = path_join("data", "users.txt")
 write_lines(path, ["alice", "bob"])
 let users: list<text> = read_lines(path)
@@ -41,26 +41,26 @@ atomic_write(path, "updated atomically")
 
 | Function | Signature | Return | လုပ်ဆောင်ချက် |
 |---|---|---|---|
-| `json` | `json(value)` | `text` | Zap value ကို JSON text အဖြစ် encode လုပ်သည်။ |
-| `from_json` | `from_json(source: text)` | `any` | JSON text ကို Zap value အဖြစ် parse လုပ်သည်။ |
+| `json` | `json(value)` | `text` | Zepa value ကို JSON text အဖြစ် encode လုပ်သည်။ |
+| `from_json` | `from_json(source: text)` | `any` | JSON text ကို Zepa value အဖြစ် parse လုပ်သည်။ |
 | `from_json_typed` | `from_json_typed(source: text, expected: text)` | `any` | JSON ကို parse လုပ်ပြီး ရရှိလာသော runtime category သည် `expected` (`none`, `bool`, `number`, `text`, `list`, `map`) နှင့် ကိုက်ညီမှုရှိ/မရှိ စစ်သည်။ |
 
-JSON conversion သည် deterministic ဖြစ်ပါသည်။ `none` သည် JSON `null` ဖြစ်ပြီး boolean၊ number၊ text၊ list နှင့် map များသည် သက်ဆိုင်ရာ JSON value များအဖြစ် ပြောင်းလဲပါသည်။ Zap ၏ `option` နှင့် `result` များသည် round trip ပြုလုပ်သည့်အခါ variant information မပျောက်စေရန် tagged object ပုံစံကို အသုံးပြုပါသည်။
+JSON conversion သည် deterministic ဖြစ်ပါသည်။ `none` သည် JSON `null` ဖြစ်ပြီး boolean၊ number၊ text၊ list နှင့် map များသည် သက်ဆိုင်ရာ JSON value များအဖြစ် ပြောင်းလဲပါသည်။ Zepa ၏ `option` နှင့် `result` များသည် round trip ပြုလုပ်သည့်အခါ variant information မပျောက်စေရန် tagged object ပုံစံကို အသုံးပြုပါသည်။
 
-```zap
+```zepa
 let source: text = json([1, 2, 3])
 let values = from_json(source)
 say values[1]
 
-let record = from_json_typed("{\"name\":\"Zap\",\"version\":1}", "map")
+let record = from_json_typed("{\"name\":\"Zepa\",\"version\":1}", "map")
 say record["name"]
 ```
 
-`json` သည် argument တစ်ခုတည်းသာ လက်ခံပါသည်။ `from_json` သည် text argument တစ်ခုတည်းသာ လက်ခံပါသည်။ `from_json_typed` သည် text source နှင့် runtime-category name ကို လက်ခံပြီး type မကိုက်ညီပါက `from_json_typed failed: expected <expected>, got <actual>` ဟု ပြပါသည်။ JSON မမှန်ခြင်း၊ မထောက်ပံ့သော numeric value များ၊ မသိသော Zap variant tag များနှင့် Zap integer range ပြင်ပ number များသည် ရှင်းလင်းသော runtime error ဖြစ်စေပါသည်။ JSON input/output ကို **8 MiB** safety limit ဖြင့် ကန့်သတ်ထားပြီး limit ကျော်လွန်သော payload များကို မလုပ်ဆောင်ဘဲ reject လုပ်ပါသည်။
+`json` သည် argument တစ်ခုတည်းသာ လက်ခံပါသည်။ `from_json` သည် text argument တစ်ခုတည်းသာ လက်ခံပါသည်။ `from_json_typed` သည် text source နှင့် runtime-category name ကို လက်ခံပြီး type မကိုက်ညီပါက `from_json_typed failed: expected <expected>, got <actual>` ဟု ပြပါသည်။ JSON မမှန်ခြင်း၊ မထောက်ပံ့သော numeric value များ၊ မသိသော Zepa variant tag များနှင့် Zepa integer range ပြင်ပ number များသည် ရှင်းလင်းသော runtime error ဖြစ်စေပါသည်။ JSON input/output ကို **8 MiB** safety limit ဖြင့် ကန့်သတ်ထားပြီး limit ကျော်လွန်သော payload များကို မလုပ်ဆောင်ဘဲ reject လုပ်ပါသည်။
 
 ## Error examples
 
-```zap
+```zepa
 // Type error: from_json သည် text လိုအပ်သည်။
 let value = from_json(42)
 

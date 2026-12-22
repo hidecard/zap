@@ -1,43 +1,43 @@
 **လက်ရှိ release line:** v2.11.19
-# Zap Syntax Guide
+# Zepa Syntax Guide
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
 **ရည်ရွယ်ချက်:** Canonical specification နှင့် executable contract များသို့ ပြန်ချိတ်ထားသော ရှာဖွေရလွယ်ကူသည့် normative syntax reference ဖြစ်သည်။
-**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZAP_MM.md) · [Language specification](LANGUAGE_SPEC_MM.md) · [Stdlib reference](STDLIB_INDEX_MM.md) · [Diagnostics](DIAGNOSTIC_MODEL_MM.md)
+**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZEPA_MM.md) · [Language specification](LANGUAGE_SPEC_MM.md) · [Stdlib reference](STDLIB_INDEX_MM.md) · [Diagnostics](DIAGNOSTIC_MODEL_MM.md)
 
-> **ထောက်ပံ့ထားသော version:** Zap v2.11.18\
+> **ထောက်ပံ့ထားသော version:** Zepa v2.11.18\
 > **နောက်ဆုံးစစ်ဆေးခဲ့သည့်နေ့:** 2026-09-01 — native runtime၊ CLI၊ formatter၊ LSP၊ v2.1-D async/tooling implementation နှင့် v2.11.18 တွင် ထည့်သွင်းထားသော bounded canonical AST closure slice တို့နှင့် တိုက်စစ်ထားသည်။
 
-ဤ guide သည် Zap v2.11.18 native runtime တွင် လက်ရှိအသုံးပြုနိုင်သော syntax၊ standard built-ins နှင့် developer tooling များကို အခြေခံထားသည်။ Zap source file များသည် `.zp` extension ကို အသုံးပြုရပြီး ဥပမာ `main.zp` ဖြစ်သည်။
+ဤ guide သည် Zepa v2.11.18 native runtime တွင် လက်ရှိအသုံးပြုနိုင်သော syntax၊ standard built-ins နှင့် developer tooling များကို အခြေခံထားသည်။ Zepa source file များသည် `.zp` extension ကို အသုံးပြုရပြီး ဥပမာ `main.zp` ဖြစ်သည်။
 
-> Zap သည် ရိုးရှင်းသော indentation-based block syntax၊ ရှင်းလင်းသော keywords နှင့် standalone CLI workflow ကို အဓိကထားသော programming language ဖြစ်သည်။
+> Zepa သည် ရိုးရှင်းသော indentation-based block syntax၊ ရှင်းလင်းသော keywords နှင့် standalone CLI workflow ကို အဓိကထားသော programming language ဖြစ်သည်။
 
 ## 1. Program တစ်ခုကို Run လုပ်ခြင်း
 
 `main.zp` ဖိုင်တစ်ခုဖန်တီးပြီး အောက်ပါ command ဖြင့် run နိုင်သည်။
 
 ```bash
-zap main.zp
+zepa main.zp
 ```
 
 အကူအညီနှင့် version ကို ကြည့်ရန်—
 
 ```bash
-zap --help
-zap --version
+zepa --help
+zepa --version
 ```
 
-Project အသစ်စတင်ရန် `zap init hello-zap`၊ manifest စစ်ဆေးရန် `zap check`၊ machine-readable diagnostics အတွက် `zap check --json .`၊ test files များ run ရန် `zap test`၊ style စစ်ရန် `zap lint main.zp` နှင့် source ကို whitespace အတိုင်းပြန်ညှိရန် `zap fmt main.zp` ကို အသုံးပြုနိုင်သည်။ `zap init` သည် starter `tests/smoke_test.zp` ကိုလည်း ဖန်တီးပေးသည်။
+Project အသစ်စတင်ရန် `zepa init hello-zepa`၊ manifest စစ်ဆေးရန် `zepa check`၊ machine-readable diagnostics အတွက် `zepa check --json .`၊ test files များ run ရန် `zepa test`၊ style စစ်ရန် `zepa lint main.zp` နှင့် source ကို whitespace အတိုင်းပြန်ညှိရန် `zepa fmt main.zp` ကို အသုံးပြုနိုင်သည်။ `zepa init` သည် starter `tests/smoke_test.zp` ကိုလည်း ဖန်တီးပေးသည်။
 
 ```bash
-zap init hello-zap
-cd hello-zap
-zap check
-zap check --json .
-zap lint main.zp
-zap test
-zap run main.zp
+zepa init hello-zepa
+cd hello-zepa
+zepa check
+zepa check --json .
+zepa lint main.zp
+zepa test
+zepa run main.zp
 ```
 
 ## 2. Comments
@@ -45,7 +45,7 @@ zap run main.zp
 Comment များသည် `#` ဖြင့် စတင်သည်။ Runtime သည် comment တစ်ကြောင်းလုံးကို မလုပ်ဆောင်ပါ။
 
 ```zp
-# This is a Zap comment
+# This is a Zepa comment
 say "Hello"
 
 let count = 3  # Inline comment
@@ -56,7 +56,7 @@ let count = 3  # Inline comment
 တန်ဖိုးတစ်ခုကို terminal သို့ ထုတ်ရန် `say` ကို အသုံးပြုသည်။
 
 ```zp
-say "Hello from Zap"
+say "Hello from Zepa"
 say 42
 say true
 say none
@@ -66,17 +66,17 @@ say none
 
 | Value type | နမူနာ | အဓိပ္ပာယ် |
 |---|---|---|
-| Text | `"Zap"` | စာသားတန်ဖိုး |
+| Text | `"Zepa"` | စာသားတန်ဖိုး |
 | Integer | `42` | ကိန်းပြည့် |
 | Boolean | `true`, `false` | မှန်/မမှန် |
 | None | `none` | တန်ဖိုးမရှိခြင်း |
 | List | `[1, 2, 3]` | အစဉ်လိုက် collection |
-| Map | `{"name": "Zap"}` | key/value collection |
+| Map | `{"name": "Zepa"}` | key/value collection |
 
 String များကို double quotes ဖြင့် ရေးသည်။ String များကို `+` ဖြင့် ဆက်နိုင်သည်။
 
 ```zp
-let language = "Zap"
+let language = "Zepa"
 let message = "Learning " + language
 say message
 ```
@@ -86,7 +86,7 @@ say message
 Variable အသစ်ကြေညာရန် `let name = value` ကို အသုံးပြုသည်။ ရှိပြီးသား variable ၏ တန်ဖိုးကို ပြန်ပြောင်းရန် `name = value` ကို အသုံးပြုနိုင်သည်။
 
 ```zp
-let name = "Zap"
+let name = "Zepa"
 let version = 3
 say name
 say version
@@ -99,7 +99,7 @@ Variable များသည် လက်ရှိ block/function scope အတွ
 
 ## 5. Arithmetic Operators
 
-Zap တွင် အခြေခံ arithmetic operator များ ပါဝင်သည်။
+Zepa တွင် အခြေခံ arithmetic operator များ ပါဝင်သည်။
 
 ```zp
 let a = 10
@@ -182,7 +182,7 @@ say len(tools)
 List ထဲရှိ value များသည် number၊ text၊ boolean၊ list သို့မဟုတ် map ဖြစ်နိုင်သည်။
 
 ```zp
-let project = ["Zap", 3, true]
+let project = ["Zepa", 3, true]
 say project[0]
 say project[1]
 say project[2]
@@ -193,7 +193,7 @@ say project[2]
 Map သည် `{key: value}` ပုံစံဖြစ်သည်။ String key များကို double quotes ဖြင့် ရေးနိုင်သည်။ Value ကို `map["key"]` ပုံစံဖြင့် ဖတ်နိုင်သည်။
 
 ```zp
-let user = {"name": "Ada", "language": "Zap", "active": true}
+let user = {"name": "Ada", "language": "Zepa", "active": true}
 
 say user["name"]
 say user["language"]
@@ -203,7 +203,7 @@ say user["active"]
 Nested map နှင့် list များကို ပေါင်းစပ်အသုံးပြုနိုင်သည်။
 
 ```zp
-let app = {"name": "ZapBoard", "features": ["web", "ai"]}
+let app = {"name": "ZepaBoard", "features": ["web", "ai"]}
 
 say app["name"]
 say app["features"][0]
@@ -214,7 +214,7 @@ say app["features"][0]
 List သို့မဟုတ် `range()` မှ ရလာသော collection ကို လှည့်ပတ်ရန် `for item in values:` ကို အသုံးပြုသည်။
 
 ```zp
-let languages = ["Zap", "Web", "AI"]
+let languages = ["Zepa", "Web", "AI"]
 
 for item in languages:
     say item
@@ -298,7 +298,7 @@ say result
 
 ## 14. OOP: Classes၊ Objects နှင့် Methods
 
-Zap v0.7.0 တွင် class-based OOP foundation ပါဝင်သည်။ Class declaration သည် indentation-based ဖြစ်ပြီး method များကို `fn` ဖြင့် ရေးရသည်။ Object method ၏ ပထမ parameter သည် `self` ဖြစ်သည်။
+Zepa v0.7.0 တွင် class-based OOP foundation ပါဝင်သည်။ Class declaration သည် indentation-based ဖြစ်ပြီး method များကို `fn` ဖြင့် ရေးရသည်။ Object method ၏ ပထမ parameter သည် `self` ဖြစ်သည်။
 
 ```zp
 class User:
@@ -308,7 +308,7 @@ class User:
     fn greet(self):
         return "Hello, " + self.name
 
-let user = new("User", "Zap")
+let user = new("User", "Zepa")
 say user.greet()
 say user.name
 ```
@@ -356,7 +356,7 @@ OOP boundary အနေဖြင့် v0.7.0 တွင် class registry validat
 
 ## 15. Structured Errors: `raise`, `try`, နှင့် `catch`
 
-Zap တွင် runtime error flow အတွက် deterministic structured control flow ကို အသုံးပြုနိုင်ပါသည်။ `raise <expression>` သည် expression ကို evaluate ပြုလုပ်ပြီး ၎င်း value ကို လက်ရှိ function၊ loop နှင့် module boundary များမှတစ်ဆင့် `try`/`catch` က handle မလုပ်မချင်း propagate လုပ်ပါသည်။ Expression မပါသော `raise` ကို parse အဆင့်တွင် `raise expects an expression` diagnostic ဖြင့် ပယ်ချပါသည်။
+Zepa တွင် runtime error flow အတွက် deterministic structured control flow ကို အသုံးပြုနိုင်ပါသည်။ `raise <expression>` သည် expression ကို evaluate ပြုလုပ်ပြီး ၎င်း value ကို လက်ရှိ function၊ loop နှင့် module boundary များမှတစ်ဆင့် `try`/`catch` က handle မလုပ်မချင်း propagate လုပ်ပါသည်။ Expression မပါသော `raise` ကို parse အဆင့်တွင် `raise expects an expression` diagnostic ဖြင့် ပယ်ချပါသည်။
 
 ```zp
 fn load_config():
@@ -388,10 +388,10 @@ Try body သည် ပုံမှန်ပြီးဆုံးပါက catch 
 
 ## 16. Standard Utility Built-ins
 
-Zap native runtime တွင် type စစ်ဆေးခြင်း၊ collection ရှာဖွေခြင်း၊ text ပြောင်းလဲခြင်းနှင့် numeric calculation အတွက် built-ins များ ပါဝင်သည်။
+Zepa native runtime တွင် type စစ်ဆေးခြင်း၊ collection ရှာဖွေခြင်း၊ text ပြောင်းလဲခြင်းနှင့် numeric calculation အတွက် built-ins များ ပါဝင်သည်။
 
 ```zp
-let user = {"name": "Zap", "version": 3}
+let user = {"name": "Zepa", "version": 3}
 
 say type(user)                 # map
 say keys(user)                 # list of map keys
@@ -403,19 +403,19 @@ say abs(-8)                    # 8
 say min(4, 9)                  # 4
 say max(4, 9)                  # 9
 
-say upper("zap")               # ZAP
-say lower("ZAP")               # zap
+say upper("zepa")               # ZEPA
+say lower("ZEPA")               # zepa
 say trim("  core  ")           # core
 say split("a,b,c", ",")[1]    # b
 
 say is_empty([])             # true
 say sum([1, 2, 3])           # 6
-say reverse("Zap")           # paZ
+say reverse("Zepa")           # paZ
 say join(sort([3, 1, 2]), ",") # 1,2
-say get({"name": "Zap"}, "missing", "default") # default
+say get({"name": "Zepa"}, "missing", "default") # default
 ```
 
-`assert(condition, message)` သည် condition မှားလျှင် Zap error ဖြင့် program ကို ရပ်စေသည်။ Test နှင့် configuration validation များအတွက် အသုံးဝင်သည်။
+`assert(condition, message)` သည် condition မှားလျှင် Zepa error ဖြင့် program ကို ရပ်စေသည်။ Test နှင့် configuration validation များအတွက် အသုံးဝင်သည်။
 
 ```zp
 let version = 3
@@ -424,7 +424,7 @@ assert(version >= 1, "version must be positive")
 
 ## 16. JSON
 
-`json(value)` သည် Zap value ကို JSON text အဖြစ် encode လုပ်ပြီး `from_json(text)` သည် JSON text ကို Zap value အဖြစ် decode လုပ်သည်။
+`json(value)` သည် Zepa value ကို JSON text အဖြစ် encode လုပ်ပြီး `from_json(text)` သည် JSON text ကို Zepa value အဖြစ် decode လုပ်သည်။
 
 ```zp
 let user = {"name": "Ada", "skills": ["web", "ai"]}
@@ -443,7 +443,7 @@ JSON data ကို application configuration သို့မဟုတ် API re
 စာသားဖိုင်ရေးရန် `write_text(path, text)` နှင့် ဖတ်ရန် `read_text(path)` ကို အသုံးပြုသည်။
 
 ```zp
-write_text("message.txt", "Hello from Zap")
+write_text("message.txt", "Hello from Zepa")
 
 let message = read_text("message.txt")
 say message
@@ -461,7 +461,7 @@ Relative path များသည် program run လုပ်သော current wo
 
 ## 18. Modules နှင့် Workspaces
 
-Zap တွင် source file ၏ logical name ကို သတ်မှတ်ရန် `module` နှင့် module ကို alias ဖြင့် import လုပ်ရန် `import ... as ...` ကို အသုံးပြုနိုင်သည်။
+Zepa တွင် source file ၏ logical name ကို သတ်မှတ်ရန် `module` နှင့် module ကို alias ဖြင့် import လုပ်ရန် `import ... as ...` ကို အသုံးပြုနိုင်သည်။
 
 ```text
 hello-app/
@@ -489,7 +489,7 @@ import app.core as core
 say core
 ```
 
-Dotted import path သည် module root အောက်ရှိ `.zp` file သို့ map လုပ်သည်။ ဥပမာ `import app.core as core` သည် `modules/app/core.zp` သို့ resolve ဖြစ်ရန် `zap.toml` တွင်—
+Dotted import path သည် module root အောက်ရှိ `.zp` file သို့ map လုပ်သည်။ ဥပမာ `import app.core as core` သည် `modules/app/core.zp` သို့ resolve ဖြစ်ရန် `zepa.toml` တွင်—
 
 ```toml
 [package]
@@ -526,7 +526,7 @@ for number in range(8):
 ## 20. Complete Example: JSON File
 
 ```zp
-let settings = {"app": "Zap Notes", "version": 1, "features": ["files", "json"]}
+let settings = {"app": "Zepa Notes", "version": 1, "features": ["files", "json"]}
 
 let text = json(settings)
 write_text("settings.json", text)
@@ -540,11 +540,11 @@ say loaded["features"][0]
 
 ## 21. Complete Example: Small Project
 
-`zap.toml`—
+`zepa.toml`—
 
 ```toml
 [package]
-name = "hello-zap"
+name = "hello-zepa"
 version = "0.1.0"
 main = "main.zp"
 ```
@@ -555,27 +555,27 @@ main = "main.zp"
 fn welcome(name):
     return "Welcome to " + name
 
-let user = "Zap developer"
+let user = "Zepa developer"
 say welcome(user)
 ```
 
 Commands—
 
 ```bash
-zap check
-zap fmt main.zp
-zap main.zp
+zepa check
+zepa fmt main.zp
+zepa main.zp
 ```
 
 ## 22. လက်ရှိအခြေအနေ နှင့် နောက်တစ်ဆင့်
 
-အထက်ပါ core syntax များသည် Zap v2.2.0 native runtime ၏ လက်ရှိအခြေအနေကို ကိုယ်စားပြုသည်။ Web response helpers နှင့် `ai.ask` ကဲ့သို့သော Web/AI API များ၏ provider-specific integration များသည် သီးခြား scope ဖြစ်ပြီး production deployment တွင် explicit configuration နှင့် security policy လိုအပ်သည်။ Async runtime၊ bounded production I/O၊ package registry၊ type checking နှင့် editor tooling တို့၏ လက်ရှိ support ကို သက်ဆိုင်ရာ reference guides များနှင့်အတူ ထိန်းသိမ်းထားသည်။
+အထက်ပါ core syntax များသည် Zepa v2.2.0 native runtime ၏ လက်ရှိအခြေအနေကို ကိုယ်စားပြုသည်။ Web response helpers နှင့် `ai.ask` ကဲ့သို့သော Web/AI API များ၏ provider-specific integration များသည် သီးခြား scope ဖြစ်ပြီး production deployment တွင် explicit configuration နှင့် security policy လိုအပ်သည်။ Async runtime၊ bounded production I/O၊ package registry၊ type checking နှင့် editor tooling တို့၏ လက်ရှိ support ကို သက်ဆိုင်ရာ reference guides များနှင့်အတူ ထိန်းသိမ်းထားသည်။
 
 ## Async functions နှင့် await
 
 Function declaration ရှေ့တွင် `async` ထည့်ပါက deterministic `Future` value ပြန်ပေးသော function ဖြစ်လာပါသည်။ ပြီးဆုံးသော result ကို ရယူရန် `await` ကို အသုံးပြုပါ။
 
-```zap
+```zepa
 async fn load() -> number:
     return 7
 
@@ -586,13 +586,13 @@ say value
 
 `await` သည် expression ဖြစ်သောကြောင့် call ပေါ်တွင် တိုက်ရိုက်အသုံးပြုနိုင်ပါသည်။
 
-```zap
+```zepa
 async fn answer() -> number:
     return 42
 
 say (await answer()) + 1
 ```
 
-Language-level async evaluation သည် deterministic executor contract အတိုင်း run လုပ်ပြီး current run ပိုင် executor-backed `ScheduledFuture` handle များကို ပြန်ပေးပါသည်။ `task_cancel(handle)` သည် cooperative cancellation request ပြုလုပ်ရန်၊ `task_join(handle)` သည် result ကို ရယူရန်နှင့် `task_join_timeout(handle, poll_budget)` သည် deterministic poll budget သတ်မှတ်ရန် အသုံးပြုနိုင်ပါသည်။ `task_is_ready(handle)` သည် executor ကို poll မလုပ်ဘဲ readiness ကို စောင့်ကြည့်ပြီး async call ပြီးချင်းတွင် ပုံမှန်အားဖြင့် `false` ဖြစ်ပါသည်။ Cancel လုပ်ထားသော join သည် deterministic `Cancelled` failure နှင့် poll budget ကုန်ဆုံးပါက `TimedOut` failure ကို report လုပ်ပါသည်။ Deterministic timers၊ task budgets နှင့် suspension controls များကို support လုပ်ထားပါသည်။ Production blocking work အတွက် `ThreadedRuntime` သည် bounded worker set၊ capped file reads၊ bounded non-blocking TCP exchange နှင့် deadline/output-limited process execution ကို သီးခြားပေးပါသည်။ Zap ပိုင် child process များအတွက် cancellation သို့မဟုတ် deadline ရောက်သောအခါ forced termination ပြုလုပ်နိုင်သော်လည်း arbitrary foreign blocking call များ၏ cancellation ကို safe contract အတွင်း မထည့်သွင်းထားပါ။ Executor၊ cancellation၊ production I/O နှင့် editor protocol အသေးစိတ်အတွက် [Async/LSP Burmese guide](ASYNC_LSP_MM.md) ကို ဖတ်ရှုနိုင်ပါသည်။
+Language-level async evaluation သည် deterministic executor contract အတိုင်း run လုပ်ပြီး current run ပိုင် executor-backed `ScheduledFuture` handle များကို ပြန်ပေးပါသည်။ `task_cancel(handle)` သည် cooperative cancellation request ပြုလုပ်ရန်၊ `task_join(handle)` သည် result ကို ရယူရန်နှင့် `task_join_timeout(handle, poll_budget)` သည် deterministic poll budget သတ်မှတ်ရန် အသုံးပြုနိုင်ပါသည်။ `task_is_ready(handle)` သည် executor ကို poll မလုပ်ဘဲ readiness ကို စောင့်ကြည့်ပြီး async call ပြီးချင်းတွင် ပုံမှန်အားဖြင့် `false` ဖြစ်ပါသည်။ Cancel လုပ်ထားသော join သည် deterministic `Cancelled` failure နှင့် poll budget ကုန်ဆုံးပါက `TimedOut` failure ကို report လုပ်ပါသည်။ Deterministic timers၊ task budgets နှင့် suspension controls များကို support လုပ်ထားပါသည်။ Production blocking work အတွက် `ThreadedRuntime` သည် bounded worker set၊ capped file reads၊ bounded non-blocking TCP exchange နှင့် deadline/output-limited process execution ကို သီးခြားပေးပါသည်။ Zepa ပိုင် child process များအတွက် cancellation သို့မဟုတ် deadline ရောက်သောအခါ forced termination ပြုလုပ်နိုင်သော်လည်း arbitrary foreign blocking call များ၏ cancellation ကို safe contract အတွင်း မထည့်သွင်းထားပါ။ Executor၊ cancellation၊ production I/O နှင့် editor protocol အသေးစိတ်အတွက် [Async/LSP Burmese guide](ASYNC_LSP_MM.md) ကို ဖတ်ရှုနိုင်ပါသည်။
 
 Named arguments များကို function နှင့် method call များတွင် အသုံးပြုနိုင်ပါသည်။ Default parameter validation နှင့် runnable examples များအတွက် [Default Parameters Burmese guide](DEFAULT_PARAMETERS_MM.md) ကို ဖတ်ရှုနိုင်ပါသည်။

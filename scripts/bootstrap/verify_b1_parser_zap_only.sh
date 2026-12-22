@@ -5,7 +5,7 @@ cd "$ROOT_DIR"
 
 RUNNER="scripts/bootstrap/_run_parser.py"
 
-echo "=== B1 Zap parser no-Rust proof ==="
+echo "=== B1 Zepa parser no-Rust proof ==="
 echo "Python host: python3 $RUNNER"
 
 pass=0
@@ -27,7 +27,7 @@ run_parser() {
 
   python3 "$RUNNER" "$mode" "$fixture" 2>/dev/null || true
 
-  if [[ ! -f "$ROOT_DIR/.zap-parser-actual.txt" ]]; then
+  if [[ ! -f "$ROOT_DIR/.zepa-parser-actual.txt" ]]; then
     echo "FAIL $fixture (invalid JSON output)"
     fail=$((fail + 1))
     return
@@ -66,7 +66,7 @@ with open(sys.argv[2], encoding='utf-8') as f:
 normalize_paths(expected)
 normalize_paths(actual)
 sys.exit(0 if expected == actual else 1)
-" "$expected" "$ROOT_DIR/.zap-parser-actual.txt" 2>/dev/null; then
+" "$expected" "$ROOT_DIR/.zepa-parser-actual.txt" 2>/dev/null; then
     echo "PASS $fixture"
     pass=$((pass + 1))
   else
@@ -93,7 +93,7 @@ for fixture in bootstrap/fixtures/diagnostics/*.zp; do
   run_parser "diagnostics" "$fixture" "$expected"
 done
 
-rm -f "$ROOT_DIR/.zap-parser-actual.txt"
+rm -f "$ROOT_DIR/.zepa-parser-actual.txt"
 
 echo ""
 echo "=== Summary ==="

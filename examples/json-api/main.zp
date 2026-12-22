@@ -14,7 +14,7 @@ fn route(method, path, body):
         return respond(200, {"echo": body})
     if path == "/tasks":
         if method == "GET":
-            return respond(200, {"tasks": [{"id": 1, "title": "learn zap", "done": true}]})
+            return respond(200, {"tasks": [{"id": 1, "title": "learn zepa", "done": true}]})
         if method == "POST":
             if type(body) != "map" or not contains(keys(body), "title"):
                 return respond(400, {"error": "title_required"})

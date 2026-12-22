@@ -22,28 +22,28 @@ normalize_crlf() {
   awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
 }
 
-run_zap() {
-  local seed="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap.exe}}"
+run_zepa() {
+  local seed="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zepa.exe}}}}"
   if [[ -x "$seed" ]]; then
     "$seed" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/debug/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
-    fail "prebuilt Zap seed required; set ZAP_BOOTSTRAP_BIN (Cargo fallback is disabled)"
+    fail "prebuilt Zepa seed required; set ZEPA_BOOTSTRAP_BIN (Cargo fallback is disabled)"
   fi
 }
 
 REPORT="${B4_BYTE_DETERMINISM_REPORT:-target/b4-byte-determinism.tsv}"
 mkdir -p "$(dirname "$REPORT")"
-runner=$(mktemp "$ROOT_DIR/.zap-byte-det.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-byte-det.XXXXXX.zp")
 out_a=$(mktemp)
 out_b=$(mktemp)
 trap 'rm -f "$runner" "$out_a" "$out_b"' EXIT
@@ -59,8 +59,8 @@ let source = "let x = 1 + 2\\nsay x\\n"
 let artifact = $expression
 say json(artifact)
 EOF
-  run_zap "$runner_rel" > "$out_a" || { echo "byte-determinism $label first run failed, seed output:" >&2; cat "$out_a" >&2; fail "$label seed run failed"; }
-  run_zap "$runner_rel" > "$out_b" || { echo "byte-determinism $label second run failed, seed output:" >&2; cat "$out_b" >&2; fail "$label seed run failed"; }
+  run_zepa "$runner_rel" > "$out_a" || { echo "byte-determinism $label first run failed, seed output:" >&2; cat "$out_a" >&2; fail "$label seed run failed"; }
+  run_zepa "$runner_rel" > "$out_b" || { echo "byte-determinism $label second run failed, seed output:" >&2; cat "$out_b" >&2; fail "$label seed run failed"; }
   normalize_crlf "$out_a"
   normalize_crlf "$out_b"
   cmp "$out_a" "$out_b" || { diff "$out_a" "$out_b" >&2 || true; fail "$label changed across fresh processes"; }
@@ -72,11 +72,11 @@ run_frontend_case "AST" 'import "bootstrap/b1/parser.zp"' 'parse_general(source,
 
 # Typed-IR and backend determinism are independently verified by gates that
 # already use bounded fresh processes and produce their own detailed evidence.
-ZAP_MEMORY_BUDGET_BYTES="${ZAP_TYPED_IR_MEMORY_BUDGET_BYTES:-268435456}" \
-  ZAP_BOOTSTRAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap}}" \
+ZEPA_MEMORY_BUDGET_BYTES="${ZEPA_TYPED_IR_MEMORY_BUDGET_BYTES:-${ZAP_TYPED_IR_MEMORY_BUDGET_BYTES:-268435456}}" \
+  ZEPA_BOOTSTRAP_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zepa}}}}" \
   bash scripts/bootstrap/verify_b4_typed_ir_source_rebuild_37.sh >"$out_a" 2>&1 \
   || { cat "$out_a" >&2; fail "typed-IR determinism gate failed"; }
-ZAP_BOOTSTRAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap}}" \
+ZEPA_BOOTSTRAP_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zepa}}}}" \
   bash scripts/bootstrap/verify_b4_second_stage_rebuild.sh >"$out_a" 2>&1 \
   || { cat "$out_a" >&2; fail "backend second-stage determinism gate failed"; }
 

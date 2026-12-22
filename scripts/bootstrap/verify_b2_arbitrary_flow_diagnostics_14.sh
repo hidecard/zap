@@ -2,19 +2,19 @@
 set -euo pipefail
 ROOT_DIR="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env" || true
-runner=$(mktemp "$ROOT_DIR/.zap-arbitrary-flow.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-arbitrary-flow.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
 expected=$(mktemp)
@@ -22,7 +22,7 @@ trap 'rm -f "$runner" "$out" "$expected"' EXIT
 cat > "$runner" <<'EOF'
 import "bootstrap/b2/typecheck.zp"
 let number_value = {"kind": "literal", "literal_kind": "number", "value": 7}
-let text_value = {"kind": "literal", "literal_kind": "text", "value": "zap"}
+let text_value = {"kind": "literal", "literal_kind": "text", "value": "zepa"}
 let base = [{"name": "value", "type": "number"}]
 let program = [{"kind": "assignment", "name": "value", "value": text_value}, {"kind": "if", "condition": {}, "then_branch": {"statements": [{"kind": "assignment", "name": "value", "value": number_value}]}, "else_branch": {"statements": [{"kind": "assignment", "name": "value", "value": text_value}]}}, {"kind": "assignment", "name": "value", "value": number_value}]
 let graph = cfg_from_ast(program, base)
@@ -58,7 +58,7 @@ root.2
 number
 true
 TypeError
-ZAP-TYPE-001
+ZEPA-TYPE-001
 3
 5
 incompatible assignment
@@ -66,11 +66,11 @@ error
 1
 flow.zp
 EOF
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [ -x "$ZAP_BIN" ]; then
-  "$ZAP_BIN" "$runner_rel"
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [ -x "$ZEPA_BIN" ]; then
+  "$ZEPA_BIN" "$runner_rel"
 else
-  run_zap "$runner_rel"
+  run_zepa "$runner_rel"
 fi > "$out"
 cmp "$out" "$expected"
 printf 'B2 arbitrary-flow/diagnostic gate passed: 14 CFG, reassignment, and parity cases\n'

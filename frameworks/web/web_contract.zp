@@ -22,7 +22,7 @@ export fn route(request):
     if not request["method_ok"]:
         return response(405, json({"error": "method_not_allowed", "request_id": request["request_id"]}), headers)
     if request["method"] == "GET" and request["path"] == "/":
-        return response(200, json({"message": "Hello from Zap Web", "request_id": request["request_id"]}), headers)
+        return response(200, json({"message": "Hello from Zepa Web", "request_id": request["request_id"]}), headers)
     if request["method"] == "GET" and request["path"] == "/health":
         return response(200, json({"status": "ok"}), headers)
     if request["method"] == "POST" and request["path"] == "/echo":

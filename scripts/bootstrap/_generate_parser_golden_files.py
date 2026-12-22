@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 PARSER_DIR = "bootstrap/fixtures/parser"
-PYTHON_HOST = "host/zap-parser-host/parser.py"
+PYTHON_HOST = "host/zepa-parser-host/parser.py"
 SKIP_FIXTURES = {
     "while_else_syntax.zp",
 }

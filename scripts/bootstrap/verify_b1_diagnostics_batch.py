@@ -21,7 +21,7 @@ def run_one(name: str, lexer_only: bool, rel_dir: str = 'bootstrap/fixtures/diag
     expected_path = ROOT / rel_dir / (expected_name or f'{name}.json')
     runner = None
     try:
-        with tempfile.NamedTemporaryFile('w', suffix='.zp', prefix='.zap-b1-diag-', dir=ROOT, delete=False) as handle:
+        with tempfile.NamedTemporaryFile('w', suffix='.zp', prefix='.zepa-b1-diag-', dir=ROOT, delete=False) as handle:
             runner = Path(handle.name)
             handle.write('import "bootstrap/b1/parser.zp"\n')
             handle.write('import "bootstrap/b1/lexer.zp"\n')
@@ -34,8 +34,8 @@ def run_one(name: str, lexer_only: bool, rel_dir: str = 'bootstrap/fixtures/diag
         env = os.environ.copy()
         env['PATH'] = str(Path.home() / '.cargo' / 'bin') + ':' + env.get('PATH', '')
         env['RUSTUP_TOOLCHAIN'] = '1.88.0'
-        zap_bin = ROOT / 'native' / 'target' / 'release' / 'zap'
-        cmd = [str(zap_bin), str(runner)] if zap_bin.exists() else ['cargo', 'run', '--quiet', '--release', '--locked', '--manifest-path', 'native/Cargo.toml', '--', str(runner)]
+        zepa_bin = ROOT / 'native' / 'target' / 'release' / 'zepa'
+        cmd = [str(zepa_bin), str(runner)] if zepa_bin.exists() else ['cargo', 'run', '--quiet', '--release', '--locked', '--manifest-path', 'native/Cargo.toml', '--', str(runner)]
         proc = subprocess.run(cmd, cwd=ROOT, env=env, text=True, capture_output=True)
         if proc.returncode:
             return False, f'runtime failure: {(proc.stdout + proc.stderr).strip()[-400:]}'

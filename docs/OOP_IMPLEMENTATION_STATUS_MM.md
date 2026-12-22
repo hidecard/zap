@@ -203,4 +203,4 @@ fn detect_duplicate_methods(class_name: &str, funcs: &HashMap<String, Rc<Functio
 ## ဆက်စပ် documents
 
 - [`native/src/evaluator.rs`](../native/src/evaluator.rs) - Current OOP implementation
-- [`TODO_ZAP_MM.md`](../docs/TODO_ZAP_MM.md) - Overall to-do list
+- [`TODO_ZEPA_MM.md`](../docs/TODO_ZEPA_MM.md) - Overall to-do list

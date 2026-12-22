@@ -2,13 +2,13 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
@@ -24,9 +24,9 @@ for fixture in \
   [[ -f "$fixture" ]] || { printf 'missing fixture: %s\n' "$fixture" >&2; exit 2; }
 done
 
-runner=$(mktemp "$ROOT_DIR/.zap-arbitrary-blocks-runner.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-arbitrary-blocks-runner.XXXXXX.zp")
 runner_rel=$(basename "$runner")
-output=$(mktemp "${TMPDIR:-/tmp}/zap-arbitrary-blocks-output.XXXXXX")
+output=$(mktemp "${TMPDIR:-/tmp}/zepa-arbitrary-blocks-output.XXXXXX")
 trap 'rm -f "$runner" "$output"' EXIT
 cat > "$runner" <<'EOF'
 import "bootstrap/b1/lexer.zp"
@@ -36,7 +36,7 @@ export fn report(source_name):
     let src = read_text("bootstrap/fixtures/parser/" + source_name)
     let toks = from_json(lex(src, source_name))
     let result = parse_or_diagnostics(src, toks["tokens"], source_name)
-    if contains(result, "zap.diagnostics"):
+    if contains(result, "zepa.diagnostics"):
         say source_name + " => DIAGNOSTIC:" + result
     else:
         say source_name + " => AST"
@@ -50,11 +50,11 @@ report("arbitrary_deep_indentation.zp")
 report("arbitrary_nested_blocks_complex.zp")
 EOF
 
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [ -x "$ZAP_BIN" ]; then
-  "$ZAP_BIN" "$runner_rel"
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [ -x "$ZEPA_BIN" ]; then
+  "$ZEPA_BIN" "$runner_rel"
 else
-  run_zap "$runner_rel"
+  run_zepa "$runner_rel"
 fi > "$output"
 
 # invalid indentation jump -> diagnostic reporting unexpected indentation.

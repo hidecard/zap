@@ -1,15 +1,15 @@
 **Current release line:** v2.11.19
 # MemoryBudget and ObjectStore Contract
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 
 **Design status:** M2-MEM-02 logical accounting and rollback slice
 
-**Verified baseline:** Zap v2.4.0.
+**Verified baseline:** Zepa v2.4.0.
 
 ## Purpose
 
-Zap needs bounded, observable memory behavior without claiming that the current `Rc<RefCell>` runtime is a tracing garbage collector. This contract defines the first run-owned accounting boundary. It separates logical budget admission from Rust allocator measurements and keeps object identity, raw addresses, and process-global counters out of public results.
+Zepa needs bounded, observable memory behavior without claiming that the current `Rc<RefCell>` runtime is a tracing garbage collector. This contract defines the first run-owned accounting boundary. It separates logical budget admission from Rust allocator measurements and keeps object identity, raw addresses, and process-global counters out of public results.
 
 ## Ownership
 
@@ -46,7 +46,7 @@ Object counters are diagnostic evidence, not a reclamation guarantee. The curren
 
 ## Errors and determinism
 
-Budget failures use stable, operation-specific text and map to `ZAP-MEMORY-001` through the structured diagnostic boundary. The same sequence of admissions must produce the same counters and failure point on repeated runs. A failed reservation does not consume the resource whose reservation failed. A release cannot underflow usage. Reset returns all active counters and usage to their initial state while detaching the old object store.
+Budget failures use stable, operation-specific text and map to `ZEPA-MEMORY-001` through the structured diagnostic boundary. The same sequence of admissions must produce the same counters and failure point on repeated runs. A failed reservation does not consume the resource whose reservation failed. A release cannot underflow usage. Reset returns all active counters and usage to their initial state while detaching the old object store.
 
 ## Compatibility boundary
 

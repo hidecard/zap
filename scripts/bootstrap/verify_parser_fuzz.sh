@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Parser fuzz / no-panic gate (compiler maturity P0, plan §7.1).
 #
-# Contract under test: for ANY source bytes, `zap check --json <project>`
+# Contract under test: for ANY source bytes, `zepa check --json <project>`
 # must terminate promptly, never panic/crash/hang, and always answer with
 # machine-readable JSON whose `ok` agrees with the exit code
 # (0 = ok:true, 1 = ok:false with a non-empty message). Checking (not
@@ -24,30 +24,30 @@
 # never a silent gate weakening. On failure the case name, mutation
 # seed/index and an escaped source excerpt are printed for reproduction.
 #
-# Env: ZAP_FUZZ_MUTATIONS (default 120), ZAP_FUZZ_TIMEOUT seconds per
-# case (default 5), ZAP_FUZZ_SEED (default fixed; CI must use default).
-# Requires ZAP_BIN (CI quality job sets it); SKIP only when no binary —
-# CI wiring must guard with `test -x "$ZAP_BIN"` against SKIP false-green.
+# Env: ZEPA_FUZZ_MUTATIONS (default 120), ZEPA_FUZZ_TIMEOUT seconds per
+# case (default 5), ZEPA_FUZZ_SEED (default fixed; CI must use default).
+# Requires ZEPA_BIN (CI quality job sets it); SKIP only when no binary —
+# CI wiring must guard with `test -x "$ZEPA_BIN"` against SKIP false-green.
 set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-[ -x "$ZAP_BIN" ] || ZAP_BIN="$ZAP_BIN.exe"
-if [ ! -x "$ZAP_BIN" ]; then echo "SKIP: no Zap binary"; exit 0; fi
-python3 - "$ZAP_BIN" <<'PY'
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+[ -x "$ZEPA_BIN" ] || ZEPA_BIN="$ZEPA_BIN.exe"
+if [ ! -x "$ZEPA_BIN" ]; then echo "SKIP: no Zepa binary"; exit 0; fi
+python3 - "$ZEPA_BIN" <<'PY'
 import json, os, random, re, subprocess, sys, tempfile
 
-zap = os.path.abspath(sys.argv[1])
-mutations_n = int(os.environ.get("ZAP_FUZZ_MUTATIONS", "120"))
-timeout_s = float(os.environ.get("ZAP_FUZZ_TIMEOUT", "5"))
-seed = int(os.environ.get("ZAP_FUZZ_SEED", "20261220"))
+zepa = os.path.abspath(sys.argv[1])
+mutations_n = int(os.environ.get("ZEPA_FUZZ_MUTATIONS", "120"))
+timeout_s = float(os.environ.get("ZEPA_FUZZ_TIMEOUT", "5"))
+seed = int(os.environ.get("ZEPA_FUZZ_SEED", "20261220"))
 PANIC = re.compile(r"panicked at|thread '.*' panicked|called .*unwrap|"
                    r"called .*expect|stack backtrace|stack overflow|"
                    r"segmentation fault", re.I)
 
-tmp = tempfile.mkdtemp(prefix="zap-fuzz-")
+tmp = tempfile.mkdtemp(prefix="zepa-fuzz-")
 proj = os.path.join(tmp, "proj"); os.makedirs(proj)
-with open(os.path.join(proj, "zap.toml"), "w") as f:
+with open(os.path.join(proj, "zepa.toml"), "w") as f:
     f.write('[package]\nname = "fuzz"\nversion = "0.1.0"\nmain = "main.zp"\n')
 main_zp = os.path.join(proj, "main.zp")
 
@@ -59,7 +59,7 @@ def check_once(source_bytes):
     with open(main_zp, "wb") as f:
         f.write(source_bytes)
     try:
-        p = subprocess.run([zap, "check", "--json", proj],
+        p = subprocess.run([zepa, "check", "--json", proj],
                            capture_output=True, timeout=timeout_s)
         return (p.returncode,
                 p.stdout.decode("utf-8", "replace").replace("\r\n", "\n"),
@@ -131,13 +131,13 @@ ACCEPT = {
     "hello": 'say "hello"\n',
     "no_final_newline": 'say "hello"',
     "crlf": 'let x = 1\r\nsay x\r\n',
-    "unicode_string": 'say "မင်္ဂလာပါ Zap"\n',
+    "unicode_string": 'say "မင်္ဂလာပါ Zepa"\n',
     "deep_paren_50": "say " + "(" * 50 + "1" + ")" * 50 + "\n",
     "multiline_list": "let xs = [\n    1,\n    2,\n]\nsay sum(xs)\n",
     "nested_fn": "fn outer(n):\n    fn inner(x):\n        return x + n\n"
                  "    return inner\nsay outer(1)(2)\n",
     "generic_fn": "fn identity<T>(value: T) -> T:\n    return value\n"
-                  'say identity("zap")\n',
+                  'say identity("zepa")\n',
 }
 for name, src in ACCEPT.items():
     run_case("accept", name, src, expect=True)
@@ -186,7 +186,7 @@ BASES = [
     "    return add\nlet add5 = make_adder(5)\nsay add5(10)\n",
     'class User:\n    fn init(self, name):\n        self.name = name\n'
     '    fn greet(self):\n        return "Hello, " + self.name\n'
-    'let user = new("User", "Zap")\nsay user.greet()\n',
+    'let user = new("User", "Zepa")\nsay user.greet()\n',
     "let xs = [1, 2, 3]\nlet m = {\"score\": 42}\n"
     "try:\n    raise \"boom\"\nexcept e:\n    say m[\"score\"]\n",
 ]

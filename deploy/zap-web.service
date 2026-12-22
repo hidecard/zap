@@ -1,24 +1,24 @@
 [Unit]
-Description=Zap Web application
+Description=Zepa Web application
 Wants=network-online.target
 After=network-online.target
-ConditionPathExists=/srv/zap/app/zap.toml
+ConditionPathExists=/srv/zepa/app/zepa.toml
 
 [Service]
 Type=simple
-User=zap
-Group=zap
-WorkingDirectory=/srv/zap/app
-EnvironmentFile=-/etc/zap/zap-web.env
-ExecStartPre=/usr/local/bin/zap build --locked /srv/zap/app
-ExecStartPre=/usr/local/bin/zap web check /srv/zap/app
-ExecStart=/usr/local/bin/zap dev /srv/zap/app
+User=zepa
+Group=zepa
+WorkingDirectory=/srv/zepa/app
+EnvironmentFile=-/etc/zepa/zepa-web.env
+ExecStartPre=/usr/local/bin/zepa build --locked /srv/zepa/app
+ExecStartPre=/usr/local/bin/zepa web check /srv/zepa/app
+ExecStart=/usr/local/bin/zepa dev /srv/zepa/app
 Restart=on-failure
 RestartSec=3s
 TimeoutStopSec=35s
 KillMode=control-group
 
-# Zap writes SQLite data only under the explicit application data directory.
+# Zepa writes SQLite data only under the explicit application data directory.
 NoNewPrivileges=yes
 PrivateTmp=yes
 PrivateDevices=yes
@@ -27,7 +27,7 @@ ProtectHome=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-ReadWritePaths=/srv/zap/app/data
+ReadWritePaths=/srv/zepa/app/data
 UMask=0077
 
 # The application listens on loopback; Nginx terminates public TLS.

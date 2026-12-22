@@ -1,4 +1,4 @@
-# Zap Time Standard Library
+# Zepa Time Standard Library
 
 `time` domain သည် UTC timestamp များနှင့် integer-millisecond duration helper များကို ပေးပါသည်။ လက်ရှိ release line တွင် ဤ API များကို direct builtin များအဖြစ် အသုံးပြုနိုင်ပါသည်။
 
@@ -19,7 +19,7 @@
 
 ## ဥပမာ
 
-```zap
+```zepa
 let now = utc_now()
 say now["unix_seconds"]
 say now["unix_millis"]

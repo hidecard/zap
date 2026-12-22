@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
 # Verify B2 type alias cycle / recursive expansion detection.
 # Confirms that type aliases which form a cycle (A = B; B = A) or self-recurse
-# (Node = option<map<text, Node>>) emit a clear ZAP-TYPE-011 diagnostic and
+# (Node = option<map<text, Node>>) emit a clear ZEPA-TYPE-011 diagnostic and
 # that the existing alias-of-alias case continues to typecheck.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
-if [ -x "$ROOT_DIR/native/target/release/zap" ]; then
-  ZAP_BIN="$ROOT_DIR/native/target/release/zap"
-elif [ -x "$ROOT_DIR/native/target/release/zap.exe" ]; then
-  ZAP_BIN="$ROOT_DIR/native/target/release/zap.exe"
+if [ -x "$ROOT_DIR/native/target/release/zepa" ]; then
+  ZEPA_BIN="$ROOT_DIR/native/target/release/zepa"
+elif [ -x "$ROOT_DIR/native/target/release/zepa.exe" ]; then
+  ZEPA_BIN="$ROOT_DIR/native/target/release/zepa.exe"
 else
-  ZAP_BIN="$ROOT_DIR/native/target/release/zap"
+  ZEPA_BIN="$ROOT_DIR/native/target/release/zepa"
 fi
 
-if [ ! -x "$ZAP_BIN" ]; then
-  printf 'missing zap binary: %s\n' "$ZAP_BIN" >&2
+if [ ! -x "$ZEPA_BIN" ]; then
+  printf 'missing zepa binary: %s\n' "$ZEPA_BIN" >&2
   exit 2
 fi
 
-runner=$(mktemp "$ROOT_DIR/.zap-b2-recursive-alias.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b2-recursive-alias.XXXXXX.zp")
 runner_rel=$(basename "$runner")
-output=$(mktemp "${TMPDIR:-/tmp}/zap-b2-recursive-alias.XXXXXX")
+output=$(mktemp "${TMPDIR:-/tmp}/zepa-b2-recursive-alias.XXXXXX")
 trap 'rm -f "$runner" "$output"' EXIT
 
 cat > "$runner" <<'ZP'
 import "bootstrap/b1/parser.zp"
 import "bootstrap/b2/typecheck.zp"
 
-# Case 1: direct mutual cycle A = B; B = A. Must fail and emit ZAP-TYPE-011.
+# Case 1: direct mutual cycle A = B; B = A. Must fail and emit ZEPA-TYPE-011.
 let cycle = from_json(check("type A = B" + "\n" + "type B = A" + "\n" + "let value: A = none", "cycle.zp"))
 say "case:cycle"
 say cycle["ok"]
@@ -41,12 +41,12 @@ while not done:
     if i >= len(cycle["diagnostics"]):
         done = true
     else:
-        if cycle["diagnostics"][i]["code"] == "ZAP-TYPE-011":
+        if cycle["diagnostics"][i]["code"] == "ZEPA-TYPE-011":
             has_cycle_code = true
         i = i + 1
 say has_cycle_code
 
-# Case 2: self-recursive Node = option<map<text, Node>>. Must fail with ZAP-TYPE-011.
+# Case 2: self-recursive Node = option<map<text, Node>>. Must fail with ZEPA-TYPE-011.
 let recursive = from_json(check("type Node = option<map<text, Node>>" + "\n" + "let tree: Node = none", "recursive.zp"))
 say "case:recursive"
 say recursive["ok"]
@@ -58,7 +58,7 @@ while not jdone:
     if j >= len(recursive["diagnostics"]):
         jdone = true
     else:
-        if recursive["diagnostics"][j]["code"] == "ZAP-TYPE-011":
+        if recursive["diagnostics"][j]["code"] == "ZEPA-TYPE-011":
             has_recursive_code = true
         j = j + 1
 say has_recursive_code
@@ -76,17 +76,17 @@ say generic["ok"]
 say len(generic["diagnostics"])
 ZP
 
-"$ZAP_BIN" "$runner_rel" > "$output"
+"$ZEPA_BIN" "$runner_rel" > "$output"
 
-# Case 1: A <-> B cycle produces ZAP-TYPE-011.
+# Case 1: A <-> B cycle produces ZEPA-TYPE-011.
 grep -q "^case:cycle$" "$output" || { printf 'FAIL: cycle case header missing\n' >&2; cat "$output" >&2; exit 1; }
 sed -n '/^case:cycle$/,/^case:recursive$/p' "$output" | grep -q "^false$" || { printf 'FAIL: cycle case did not report ok=false\n' >&2; exit 1; }
-sed -n '/^case:cycle$/,/^case:recursive$/p' "$output" | grep -q "^true$" || { printf 'FAIL: cycle case did not emit ZAP-TYPE-011\n' >&2; exit 1; }
+sed -n '/^case:cycle$/,/^case:recursive$/p' "$output" | grep -q "^true$" || { printf 'FAIL: cycle case did not emit ZEPA-TYPE-011\n' >&2; exit 1; }
 
-# Case 2: self-recursive Node produces ZAP-TYPE-011.
+# Case 2: self-recursive Node produces ZEPA-TYPE-011.
 grep -q "^case:recursive$" "$output" || { printf 'FAIL: recursive case header missing\n' >&2; cat "$output" >&2; exit 1; }
 sed -n '/^case:recursive$/,/^case:of-alias$/p' "$output" | grep -q "^false$" || { printf 'FAIL: recursive case did not report ok=false\n' >&2; exit 1; }
-sed -n '/^case:recursive$/,/^case:of-alias$/p' "$output" | grep -q "^true$" || { printf 'FAIL: recursive case did not emit ZAP-TYPE-011\n' >&2; exit 1; }
+sed -n '/^case:recursive$/,/^case:of-alias$/p' "$output" | grep -q "^true$" || { printf 'FAIL: recursive case did not emit ZEPA-TYPE-011\n' >&2; exit 1; }
 
 # Case 3: alias-of-alias still typechecks.
 grep -q "^case:of-alias$" "$output" || { printf 'FAIL: of-alias case header missing\n' >&2; cat "$output" >&2; exit 1; }
@@ -98,4 +98,4 @@ grep -q "^case:generic$" "$output" || { printf 'FAIL: generic case header missin
 sed -n '/^case:generic$/,$p' "$output" | grep -q "^true$" || { printf 'FAIL: generic alias regressed\n' >&2; exit 1; }
 sed -n '/^case:generic$/,$p' "$output" | grep -q "^0$" || { printf 'FAIL: generic alias should emit 0 diagnostics\n' >&2; exit 1; }
 
-printf 'B2 recursive alias gate passed: mutual cycle and self-recursive aliases emit ZAP-TYPE-011; alias-of-alias and generic aliases still typecheck\n'
+printf 'B2 recursive alias gate passed: mutual cycle and self-recursive aliases emit ZEPA-TYPE-011; alias-of-alias and generic aliases still typecheck\n'

@@ -1,13 +1,13 @@
 **Current release line:** v2.11.19
-# Zap Generic Type Syntax Decision Record
+# Zepa Generic Type Syntax Decision Record
 
-**Verified baseline:** Zap v2.11.16
+**Verified baseline:** Zepa v2.11.16
 
 **Decision:** TC-012 generic type syntax is accepted as an implemented baseline for the current v2.11.16 type-checking contract. No new parser or runtime change is required for this design gate.
 
 ## Scope
 
-Zap accepts nested generic annotations using angle brackets. The supported forms are `list<T>`, `map<K, V>`, `option<T>`, and `result<T>`, where each type argument must itself be an allowed primitive, wrapper, collection, or `any` annotation.
+Zepa accepts nested generic annotations using angle brackets. The supported forms are `list<T>`, `map<K, V>`, `option<T>`, and `result<T>`, where each type argument must itself be an allowed primitive, wrapper, collection, or `any` annotation.
 
 The existing parser splits nested type arguments deterministically and rejects empty arguments, unbalanced delimiters, unsupported generic bases, and incorrect arity. `map<K, V>` is intentionally limited to two arguments, and its key type is currently restricted to `text` or `any` by the annotation-matching contract.
 

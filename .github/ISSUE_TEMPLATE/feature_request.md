@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea for Zap
+about: Suggest an idea for Zepa
 title: '[FEATURE] '
 labels: enhancement
 assignees: ''

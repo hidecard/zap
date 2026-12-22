@@ -1,11 +1,11 @@
 **Current release line:** v2.11.19
 # Runtime State and Execution Context
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 
-**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZAP_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Memory model](MEMORY_MODEL_EN.md) · [Memory budget/ObjectStore](MEMORY_BUDGET_OBJECT_STORE_EN.md) · [Async/LSP guide](ASYNC_LSP_EN.md) · [Deployment boundaries](DEPLOYMENT_EN.md)
+**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZEPA_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Memory model](MEMORY_MODEL_EN.md) · [Memory budget/ObjectStore](MEMORY_BUDGET_OBJECT_STORE_EN.md) · [Async/LSP guide](ASYNC_LSP_EN.md) · [Deployment boundaries](DEPLOYMENT_EN.md)
 
-**Status:** Implemented migration foundation for Zap v2.4.0
+**Status:** Implemented migration foundation for Zepa v2.4.0
 
 This document defines the first explicit runtime-state boundary. It does not claim that every evaluator concern has already moved into one object; it records the state that has been migrated and the boundaries that remain deferred.
 
@@ -49,6 +49,6 @@ See the [English documentation navigation hub](DOCUMENTATION_NAVIGATION_EN.md), 
 
 ## References
 
-[1]: DOCUMENTATION_NAVIGATION_EN.md "Zap English documentation navigation"
-[2]: NEXT_TODO_PLAN_EN.md "Zap English next-step plan"
-[3]: LANGUAGE_SPEC_EN.md "Zap English language specification"
+[1]: DOCUMENTATION_NAVIGATION_EN.md "Zepa English documentation navigation"
+[2]: NEXT_TODO_PLAN_EN.md "Zepa English next-step plan"
+[3]: LANGUAGE_SPEC_EN.md "Zepa English language specification"

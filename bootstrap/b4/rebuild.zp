@@ -1,5 +1,5 @@
 # B4 rebuild orchestration contract. Execution is still provisional until a
-# native-independent Zap compiler runner consumes this plan.
+# native-independent Zepa compiler runner consumes this plan.
 
 export fn rebuild_stage(name, input_kind, output_kind, owner):
     return {"input_kind": input_kind, "name": name, "output_kind": output_kind, "owner": owner}
@@ -75,12 +75,12 @@ export fn rebuild_provenance_acceptance(plan, records):
     return {"chain_valid": rebuild_provenance_chain_valid(plan, records), "native_independent": false, "records": len(records), "status": "contract_only"}
 
 export fn rebuild_owner_policy(stages):
-    let zap_owned = true
+    let zepa_owned = true
     for stage in stages:
-        if stage["owner"] != "zap":
-            zap_owned = false
-    return {"all_zap_owned": zap_owned, "native_owner_allowed": false}
+        if stage["owner"] != "zepa":
+            zepa_owned = false
+    return {"all_zepa_owned": zepa_owned, "native_owner_allowed": false}
 
 export fn rebuild_acceptance(plan, expected_seed, expected_stage):
     let ownership = rebuild_owner_policy(plan["stages"])
-    return {"all_zap_owned": ownership["all_zap_owned"], "native_independent": false, "native_owner_allowed": ownership["native_owner_allowed"], "seed_matches": plan["seed"] == expected_seed, "stage_matches": plan["compiler_stage"] == expected_stage}
+    return {"all_zepa_owned": ownership["all_zepa_owned"], "native_independent": false, "native_owner_allowed": ownership["native_owner_allowed"], "seed_matches": plan["seed"] == expected_seed, "stage_matches": plan["compiler_stage"] == expected_stage}

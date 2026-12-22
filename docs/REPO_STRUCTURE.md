@@ -1,4 +1,4 @@
-# Zap Repository Ownership Structure
+# Zepa Repository Ownership Structure
 
 **Date:** 2026-09-17
 **Purpose:** Define clear ownership boundaries so contributors instantly know which code belongs to compiler, runtime, bootstrap, stdlib, tools, or ecosystem.
@@ -8,7 +8,7 @@
 ## Proposed Roadmap Structure
 
 ```text
-zap/
+zepa/
 │
 ├── compiler/          ← Lexer, Parser, AST, Typechecker, IR, Lowering, Codegen
 │   ├── lexer/
@@ -61,8 +61,8 @@ The repository currently organizes implementation code under `native/` (Rust) an
 | compiler/lowering | `native/src/evaluator.rs` (partial) | AST → typed IR lowering |
 | compiler/codegen | `native/src/bytecode.rs` (partial) | IR → native codegen |
 | compiler/lexical diagnostics | `native/src/diagnostics.rs` | Diagnostic model |
-| **host/zap-lexer-host/** | `host/zap-lexer-host/lexer.py` | Python host proof for lexer (B1 no-Rust evidence) |
-| **host/zap-parser-host/** | `host/zap-parser-host/parser.py` | Python host proof for parser (B1 no-Rust evidence) |
+| **host/zepa-lexer-host/** | `host/zepa-lexer-host/lexer.py` | Python host proof for lexer (B1 no-Rust evidence) |
+| **host/zepa-parser-host/** | `host/zepa-parser-host/parser.py` | Python host proof for parser (B1 no-Rust evidence) |
 
 ### runtime/ (Language Backend)
 
@@ -74,7 +74,7 @@ The repository currently organizes implementation code under `native/` (Rust) an
 | runtime/stdlib | `native/src/stdlib*.rs` | Standard library implementations |
 | runtime/state | `native/src/runtime_state.rs` | Runtime state management |
 | runtime/database | `native/src/database.rs` | SQLite and DB interfaces |
-| host/zap-vm-host/ | `host/zap-vm-host/` | Python host proof for VM |
+| host/zepa-vm-host/ | `host/zepa-vm-host/` | Python host proof for VM |
 
 ### tools/ (Developer Tools)
 
@@ -125,7 +125,7 @@ The repository currently organizes implementation code under `native/` (Rust) an
 
 | Area | Location |
 |---|---|
-| tests/ | `tests/` — Zap-level smoke tests |
+| tests/ | `tests/` — Zepa-level smoke tests |
 | native/tests/ | `native/tests/` — Rust unit/integration tests |
 | corpus/ | `corpus/` — property/fuzz corpus |
 | conformance/ | `conformance/` — conformance test suite |

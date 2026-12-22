@@ -6,11 +6,11 @@ import subprocess
 import sys
 
 ROOT_DIR = os.getcwd()
-ZAP_BIN = os.path.join(ROOT_DIR, "native", "target", "release", "zap.exe")
+ZEPA_BIN = os.path.join(ROOT_DIR, "native", "target", "release", "zepa.exe")
 
-def run_zap(*args):
+def run_zepa(*args):
     result = subprocess.run(
-        [ZAP_BIN] + list(args),
+        [ZEPA_BIN] + list(args),
         capture_output=True,
         text=True,
     )
@@ -25,8 +25,8 @@ def check_json(output, checks):
     
     for check in checks:
         if check == "ast":
-            if data.get("kind") != "zap.ast":
-                print(f"FAIL: kind is {data.get('kind')}, expected zap.ast")
+            if data.get("kind") != "zepa.ast":
+                print(f"FAIL: kind is {data.get('kind')}, expected zepa.ast")
                 return False
             if not isinstance(data.get("schema_version"), (int, float)):
                 print(f"FAIL: schema_version is not a number")
@@ -35,8 +35,8 @@ def check_json(output, checks):
                 print(f"FAIL: ast is not an object")
                 return False
         elif check == "diagnostics":
-            if data.get("kind") != "zap.diagnostics":
-                print(f"FAIL: kind is {data.get('kind')}, expected zap.diagnostics")
+            if data.get("kind") != "zepa.diagnostics":
+                print(f"FAIL: kind is {data.get('kind')}, expected zepa.diagnostics")
                 return False
             if not isinstance(data.get("schema_version"), (int, float)):
                 print(f"FAIL: schema_version is not a number")
@@ -45,8 +45,8 @@ def check_json(output, checks):
                 print(f"FAIL: diagnostics is not an array")
                 return False
         elif check == "typed_ir":
-            if data.get("kind") != "zap.typed_ir":
-                print(f"FAIL: kind is {data.get('kind')}, expected zap.typed_ir")
+            if data.get("kind") != "zepa.typed_ir":
+                print(f"FAIL: kind is {data.get('kind')}, expected zepa.typed_ir")
                 return False
             if not isinstance(data.get("schema_version"), (int, float)):
                 print(f"FAIL: schema_version is not a number")
@@ -108,8 +108,8 @@ failures = 0
 
 for fixture in parser_fixtures:
     base = os.path.basename(fixture)
-    out1 = run_zap("bootstrap", "ast", fixture)
-    out2 = run_zap("bootstrap", "ast", fixture)
+    out1 = run_zepa("bootstrap", "ast", fixture)
+    out2 = run_zepa("bootstrap", "ast", fixture)
     if out1 != out2:
         print(f"FAIL: {base} not deterministic")
         failures += 1
@@ -121,8 +121,8 @@ for fixture in parser_fixtures:
 
 for fixture in diagnostic_fixtures:
     base = os.path.basename(fixture)
-    out1 = run_zap("bootstrap", "diagnostics", fixture)
-    out2 = run_zap("bootstrap", "diagnostics", fixture)
+    out1 = run_zepa("bootstrap", "diagnostics", fixture)
+    out2 = run_zepa("bootstrap", "diagnostics", fixture)
     if out1 != out2:
         print(f"FAIL: {base} not deterministic")
         failures += 1
@@ -134,8 +134,8 @@ for fixture in diagnostic_fixtures:
 
 for fixture in typed_fixtures:
     base = os.path.basename(fixture)
-    out1 = run_zap("bootstrap", "typed-ir", fixture)
-    out2 = run_zap("bootstrap", "typed-ir", fixture)
+    out1 = run_zepa("bootstrap", "typed-ir", fixture)
+    out2 = run_zepa("bootstrap", "typed-ir", fixture)
     if out1 != out2:
         print(f"FAIL: {base} not deterministic")
         failures += 1

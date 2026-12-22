@@ -1,8 +1,8 @@
-# Zap Async Runtime and LSP Integration
+# Zepa Async Runtime and LSP Integration
 
 ## Status
 
-Zap P2 now includes a deterministic async language layer, a bounded threaded I/O adapter, and an editor protocol foundation. The deterministic executor remains stable-Rust compatible, while the language supports `async fn`, context-owned `ScheduledFuture` values, and `await` expressions. The LSP server provides JSON-RPC initialization, document synchronization, diagnostics, parser-backed hover, semantic rename edits, and context-aware completion. M3-LSP-01 keeps these editor surfaces aligned with the canonical AST, lexer spans, async facade, and standard-library catalog.
+Zepa P2 now includes a deterministic async language layer, a bounded threaded I/O adapter, and an editor protocol foundation. The deterministic executor remains stable-Rust compatible, while the language supports `async fn`, context-owned `ScheduledFuture` values, and `await` expressions. The LSP server provides JSON-RPC initialization, document synchronization, diagnostics, parser-backed hover, semantic rename edits, and context-aware completion. M3-LSP-01 keeps these editor surfaces aligned with the canonical AST, lexer spans, async facade, and standard-library catalog.
 
 The implementation separates deterministic language scheduling from production-oriented blocking adapters. An async call schedules its result in the caller's `RuntimeState` and returns a context-owned `ScheduledFuture`; `await` drives the executor and unwraps that value. `delay_ticks`, `yield_now`, poll budgets, and runtime task limits provide deterministic scheduling controls, while `CancellationToken`, `Cancellable`, and the language `task_cancel` API provide cooperative cancellation. `ThreadedRuntime` supplies a bounded fixed worker set for explicitly submitted blocking work and asynchronous file reads; it does not replace the deterministic language executor.
 
@@ -36,13 +36,13 @@ The deterministic executor has no external runtime dependency. `RuntimeLimits` b
 
 The native runtime exposes a bounded threaded adapter for blocking operations that must not run on the deterministic language executor. `ThreadedRuntime::new(ThreadRuntimeLimits { max_workers, max_tasks, max_read_bytes })` starts a fixed worker set. `spawn_blocking` admits only up to `max_tasks` active jobs and returns a `ThreadJoinHandle`; the handle is a `Future` that is woken when the worker finishes. A panic in a worker is converted to `WorkerPanicked` rather than crossing the runtime boundary.
 
-`read_file_async` is the regular-file production I/O facade. `tcp_exchange(address, request)` adds a bounded TCP request/response adapter: address resolution and connection are deadline-bounded, the stream is switched to non-blocking mode before I/O, writes and reads yield while the socket would block, and the response is rejected once `max_socket_bytes` is exceeded. `process_async(command, arguments)` runs a child on the worker set with null stdin, concurrently drained stdout/stderr, a hard deadline, and per-stream output caps. `process_async_cancellable(command, arguments, token)` additionally terminates the child through the platform process API when the cancellation token is triggered, then joins the reaped child and drains bounded output before resolving. Both APIs return an outer scheduler result and an inner adapter result so admission failures remain distinct from I/O or process failures. Forced cancellation is limited to Zap-owned child processes; arbitrary foreign blocking calls and OS-level sandboxing remain outside this adapter contract.
+`read_file_async` is the regular-file production I/O facade. `tcp_exchange(address, request)` adds a bounded TCP request/response adapter: address resolution and connection are deadline-bounded, the stream is switched to non-blocking mode before I/O, writes and reads yield while the socket would block, and the response is rejected once `max_socket_bytes` is exceeded. `process_async(command, arguments)` runs a child on the worker set with null stdin, concurrently drained stdout/stderr, a hard deadline, and per-stream output caps. `process_async_cancellable(command, arguments, token)` additionally terminates the child through the platform process API when the cancellation token is triggered, then joins the reaped child and drains bounded output before resolving. Both APIs return an outer scheduler result and an inner adapter result so admission failures remain distinct from I/O or process failures. Forced cancellation is limited to Zepa-owned child processes; arbitrary foreign blocking calls and OS-level sandboxing remain outside this adapter contract.
 
 ## Async Language Syntax
 
 Declare an asynchronous function by placing `async` before `fn`. The function call returns a context-owned `ScheduledFuture` rather than the plain result. Use `await` to drive the deterministic executor and obtain the completed result:
 
-```zap
+```zepa
 async fn load_version() -> number:
     return 7
 
@@ -55,7 +55,7 @@ An `async` function may use the same parameter and return-type annotations as an
 
 `await` is an expression and may be used in a declaration, assignment, return expression, or nested call where an expression is accepted:
 
-```zap
+```zepa
 async fn answer() -> number:
     return 42
 
@@ -65,7 +65,7 @@ say value + 1
 
 The current deterministic model has no background threads: a `ScheduledFuture` is a stable runtime value containing a per-run task ID, and `await` or `task_join` drives the context executor before consuming its result. `spawn(async_call())` preserves the scheduled handle, while `task_is_ready` checks readiness without consuming or polling it. `task_cancel` requests cooperative cancellation, and `task_join_timeout` bounds executor polling with a deterministic `TimedOut` failure. Awaiting or joining a non-Future value is rejected with a runtime error instead of silently changing the value.
 
-```zap
+```zepa
 async fn answer() -> number:
     return 42
 
@@ -80,14 +80,14 @@ say value
 Start the editor server with:
 
 ```bash
-zap lsp
+zepa lsp
 ```
 
 The server communicates over standard input and output using JSON-RPC messages framed with `Content-Length` headers. `initialize` advertises `textDocumentSync` with `openClose: true` and `change: 1`, meaning clients must send full-document changes through `params.contentChanges`; the server does not read a non-standard `textDocument.text` field from `didChange`.
 
 | Message | Behavior |
 |---|---|
-| `initialize` | Returns Zap server information and advertises text synchronization, completion, diagnostics, hover, definition, rename, and workspace-symbol capabilities. |
+| `initialize` | Returns Zepa server information and advertises text synchronization, completion, diagnostics, hover, definition, rename, and workspace-symbol capabilities. |
 | `shutdown` | Returns a successful null result. |
 | `textDocument/didOpen` | Stores the document text and optional monotonically increasing version, then publishes lint diagnostics with deterministic source ranges. |
 | `textDocument/didChange` | Uses the standard `params.contentChanges` payload for the advertised full-sync mode, replaces the stored document from the final full-text change, rejects stale/unversioned updates after a versioned open, and publishes diagnostics from the accepted text. Range-based incremental changes are rejected safely until a position-aware incremental mode is implemented. |
@@ -113,11 +113,11 @@ Workspace symbol indexing follows explicit local imports such as `import app.uti
 
 Rename uses a file-local lexical binding model rather than replacing every same-spelling token. Function, class, module, `let`, `for`, `catch`, parameter, and `import ... as alias` declarations receive binding identities; references resolve through nested scopes to the nearest visible declaration. A selected outer binding does not rename an inner shadow, and strings, comments, module-path segments, keywords, and builtins are excluded. Cross-file edits remain outside the current contract and return only edits for the active URI.
 
-Diagnostics continue to reuse Zap’s existing lint implementation. This keeps command-line and editor diagnostics aligned. Accepted document versions are monotonic within an LSP session; stale or unversioned changes after a versioned document are ignored without replacing the last known-good buffer. A full-sync change publishes diagnostics from the new `contentChanges` text, so completion, hover, definition, symbols, formatting, and rename observe the same accepted in-memory document. Incremental range edits are intentionally rejected rather than applied approximately. The server negotiates `utf-8`, `utf-16`, or `utf-32` from `initialize.params.capabilities.general.positionEncodings`, preferring the first supported encoding and defaulting to UTF-16; all inbound cursor positions and outbound diagnostic, symbol, formatting, and rename ranges use that encoding. URI handling percent-decodes safely, rejects malformed escapes, URI hosts, NUL bytes, and decoded traversal segments, and canonicalizes local paths before import containment checks. When a lint message reports a source line, the server maps it to a zero-based LSP range spanning that line’s encoded width; diagnostics without a parsed line use the first line as a deterministic fallback.
+Diagnostics continue to reuse Zepa’s existing lint implementation. This keeps command-line and editor diagnostics aligned. Accepted document versions are monotonic within an LSP session; stale or unversioned changes after a versioned document are ignored without replacing the last known-good buffer. A full-sync change publishes diagnostics from the new `contentChanges` text, so completion, hover, definition, symbols, formatting, and rename observe the same accepted in-memory document. Incremental range edits are intentionally rejected rather than applied approximately. The server negotiates `utf-8`, `utf-16`, or `utf-32` from `initialize.params.capabilities.general.positionEncodings`, preferring the first supported encoding and defaulting to UTF-16; all inbound cursor positions and outbound diagnostic, symbol, formatting, and rename ranges use that encoding. URI handling percent-decodes safely, rejects malformed escapes, URI hosts, NUL bytes, and decoded traversal segments, and canonicalizes local paths before import containment checks. When a lint message reports a source line, the server maps it to a zero-based LSP range spanning that line’s encoded width; diagnostics without a parsed line use the first line as a deterministic fallback.
 
 ## Tooling Synchronization
 
-The formatter and LSP now share the finalized async vocabulary. Completion advertises every cataloged public builtin with its domain as deterministic detail, including `spawn`, `task_join`, `task_is_ready`, `task_cancel`, and `task_join_timeout`. The VS Code TextMate grammar highlights the same catalog vocabulary as callable Zap functions. The editor parity validation script parses the grammar and rejects a package when any catalog builtin or async keyword is missing, preventing drift between the language facade, catalog, and editor assets.
+The formatter and LSP now share the finalized async vocabulary. Completion advertises every cataloged public builtin with its domain as deterministic detail, including `spawn`, `task_join`, `task_is_ready`, `task_cancel`, and `task_join_timeout`. The VS Code TextMate grammar highlights the same catalog vocabulary as callable Zepa functions. The editor parity validation script parses the grammar and rejects a package when any catalog builtin or async keyword is missing, preventing drift between the language facade, catalog, and editor assets.
 
 ## Production Deployment Boundaries
 

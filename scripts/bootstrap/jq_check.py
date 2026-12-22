@@ -23,29 +23,29 @@ def check(data, expr):
         return data.get('ok') is True
     if expr == '.ok == true and .code? == null':
         return data.get('ok') is True and data.get('code') is None
-    if expr == '.ok == false and .code == "ZAP-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 1':
+    if expr == '.ok == false and .code == "ZEPA-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 1':
         return (
             data.get('ok') is False
-            and data.get('code') == 'ZAP-SYNTAX-001'
+            and data.get('code') == 'ZEPA-SYNTAX-001'
             and data.get('kind') == 'SyntaxError'
             and data.get('severity') == 'error'
             and data.get('line') == 1
             and data.get('column') == 1
         )
-    if expr == '.ok == false and .code == "ZAP-TYPE-001" and .kind == "TypeError" and .severity == "error" and .line == 1 and .column == 1 and (.message | contains("expects number, got text"))':
+    if expr == '.ok == false and .code == "ZEPA-TYPE-001" and .kind == "TypeError" and .severity == "error" and .line == 1 and .column == 1 and (.message | contains("expects number, got text"))':
         return (
             data.get('ok') is False
-            and data.get('code') == 'ZAP-TYPE-001'
+            and data.get('code') == 'ZEPA-TYPE-001'
             and data.get('kind') == 'TypeError'
             and data.get('severity') == 'error'
             and data.get('line') == 1
             and data.get('column') == 1
             and 'expects number, got text' in data.get('message', '')
         )
-    if expr == '.ok == false and .code == "ZAP-TYPE-001" and .kind == "TypeError" and .severity == "error" and .line == 3 and .column == 22 and (.message | test("argument .* for .* expects number, got text"))':
+    if expr == '.ok == false and .code == "ZEPA-TYPE-001" and .kind == "TypeError" and .severity == "error" and .line == 3 and .column == 22 and (.message | test("argument .* for .* expects number, got text"))':
         return (
             data.get('ok') is False
-            and data.get('code') == 'ZAP-TYPE-001'
+            and data.get('code') == 'ZEPA-TYPE-001'
             and data.get('kind') == 'TypeError'
             and data.get('severity') == 'error'
             and data.get('line') == 3
@@ -104,20 +104,20 @@ def check(data, expr):
         return data.get('message') == 'duplicate generic type parameter: T'
     if expr == '(.message == "invalid generic type parameter \'t\'")':
         return data.get('message') == "invalid generic type parameter 't'"
-    if expr == '.kind == "zap.typed_ir" and .schema_version == 1 and .reference_only == true and .ir.nodes[0].annotation == "number" and .ir.nodes[0].inferred_type == "number"':
+    if expr == '.kind == "zepa.typed_ir" and .schema_version == 1 and .reference_only == true and .ir.nodes[0].annotation == "number" and .ir.nodes[0].inferred_type == "number"':
         nodes = data.get('ir', {}).get('nodes', [])
         return (
-            data.get('kind') == 'zap.typed_ir'
+            data.get('kind') == 'zepa.typed_ir'
             and data.get('schema_version') == 1
             and data.get('reference_only') is True
             and len(nodes) > 0
             and nodes[0].get('annotation') == 'number'
             and nodes[0].get('inferred_type') == 'number'
         )
-    if expr == '.kind == "zap.typed_ir" and .schema_version == 1 and .reference_only == true and .ir.nodes[0].kind == "function" and .ir.nodes[0].name == "identity" and .ir.nodes[0].type_params == ["T"] and .ir.nodes[1].inferred_type == "number" and .ir.nodes[2].inferred_type == "text"':
+    if expr == '.kind == "zepa.typed_ir" and .schema_version == 1 and .reference_only == true and .ir.nodes[0].kind == "function" and .ir.nodes[0].name == "identity" and .ir.nodes[0].type_params == ["T"] and .ir.nodes[1].inferred_type == "number" and .ir.nodes[2].inferred_type == "text"':
         nodes = data.get('ir', {}).get('nodes', [])
         return (
-            data.get('kind') == 'zap.typed_ir'
+            data.get('kind') == 'zepa.typed_ir'
             and data.get('schema_version') == 1
             and data.get('reference_only') is True
             and len(nodes) > 0
@@ -129,10 +129,10 @@ def check(data, expr):
             and len(nodes) > 2
             and nodes[2].get('inferred_type') == 'text'
         )
-    if expr == '.ok == false and .code == "ZAP-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 1 and (.message | contains("unexpected token after expression"))':
+    if expr == '.ok == false and .code == "ZEPA-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 1 and (.message | contains("unexpected token after expression"))':
         return (
             data.get('ok') is False
-            and data.get('code') == 'ZAP-SYNTAX-001'
+            and data.get('code') == 'ZEPA-SYNTAX-001'
             and data.get('kind') == 'SyntaxError'
             and data.get('severity') == 'error'
             and data.get('line') == 1

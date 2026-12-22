@@ -2,13 +2,13 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
@@ -17,7 +17,7 @@ run_zap() {
 
 echo "Testing imported aliases..."
 
-runner="$ROOT_DIR/.zap-imported-alias-runner.zp"
+runner="$ROOT_DIR/.zepa-imported-alias-runner.zp"
 runner_rel=$(basename "$runner")
 trap 'rm -f "$runner"' EXIT
 
@@ -56,11 +56,11 @@ if contains(nested_alias_names, "Inner"):
     say "C4_NESTED_ALIAS_FOUND"
 EOF
 
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [ -x "$ZAP_BIN" ]; then
-  out=$("$ZAP_BIN" "$runner_rel")
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [ -x "$ZEPA_BIN" ]; then
+  out=$("$ZEPA_BIN" "$runner_rel")
 else
-  out=$(run_zap "$runner_rel")
+  out=$(run_zepa "$runner_rel")
 fi
 
 echo "$out" | grep -q "C1_OK" || { echo "✗ Imported generic alias rejected"; exit 1; }

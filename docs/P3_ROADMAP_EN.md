@@ -1,8 +1,8 @@
-# Zap P3 Roadmap — Production Language and Tooling
+# Zepa P3 Roadmap — Production Language and Tooling
 
 ## Purpose
 
-Zap P3 continues after the verified `v2.0.1` maintenance release, which includes the completed P3.1 module/workspace architecture slice. The objective is to move Zap from a stable language and ecosystem foundation toward a production-ready development platform for web, AI, automation, and systems-oriented projects while preserving deterministic behavior and Rust 1.75 compatibility.
+Zepa P3 continues after the verified `v2.0.1` maintenance release, which includes the completed P3.1 module/workspace architecture slice. The objective is to move Zepa from a stable language and ecosystem foundation toward a production-ready development platform for web, AI, automation, and systems-oriented projects while preserving deterministic behavior and Rust 1.75 compatibility.
 
 ## Baseline
 
@@ -36,7 +36,7 @@ The P3.1 implementation defines an optional deterministic `[module]` manifest se
 
 ## Engineering rules
 
-Zap P3 must remain compatible with stable Rust 1.75, avoid Edition 2024-only dependencies, preserve deterministic ordering and diagnostics, and keep security-sensitive operations explicitly bounded. Every milestone requires focused regression tests, complete native tests, formatting, strict Clippy in GitHub Actions, and bilingual documentation updates.
+Zepa P3 must remain compatible with stable Rust 1.75, avoid Edition 2024-only dependencies, preserve deterministic ordering and diagnostics, and keep security-sensitive operations explicitly bounded. Every milestone requires focused regression tests, complete native tests, formatting, strict Clippy in GitHub Actions, and bilingual documentation updates.
 
 ## Release policy
 

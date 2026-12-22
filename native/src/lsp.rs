@@ -335,7 +335,7 @@ pub fn handle_message_with_state(message: &Value, state: &mut LspState) -> Optio
                         "documentSymbolProvider": true,
                         "documentFormattingProvider": true
                     },
-                    "serverInfo": {"name": "zap", "version": env!("CARGO_PKG_VERSION")},
+                    "serverInfo": {"name": "zepa", "version": env!("CARGO_PKG_VERSION")},
                     "positionEncoding": state.position_encoding.as_str()
                 }
             }))
@@ -724,7 +724,7 @@ fn signature_help_response(message: &Value, state: &LspState) -> Value {
             let label = trimmed.trim_end_matches(':').to_string();
             Some(json!({
                 "label": label,
-                "documentation": format!("Zap function `{callee}`"),
+                "documentation": format!("Zepa function `{callee}`"),
                 "parameters": parameters
             }))
         })
@@ -1430,7 +1430,16 @@ fn code_action_response(message: &Value, state: &LspState) -> Value {
         .unwrap_or_default();
     let mut actions = Vec::new();
     for diagnostic in diagnostics {
-        let code = diagnostic["code"].as_str().unwrap_or("");
+        let raw_code = diagnostic["code"].as_str().unwrap_or("");
+        // Dual-read: clients may still send pre-rename ZAP-* codes.
+        let normalized_code;
+        let code = match raw_code.strip_prefix("ZAP-") {
+            Some(rest) => {
+                normalized_code = format!("ZEPA-{rest}");
+                normalized_code.as_str()
+            }
+            None => raw_code,
+        };
         let range = diagnostic.get("range").cloned().unwrap_or_else(|| {
             json!({
                 "start": {"line": 0, "character": 0},
@@ -1443,7 +1452,7 @@ fn code_action_response(message: &Value, state: &LspState) -> Value {
             json!({"changes": changes})
         };
         match code {
-            "ZAP-STYLE-001" if code_action_allowed(params, "quickfix") => {
+            "ZEPA-STYLE-001" if code_action_allowed(params, "quickfix") => {
                 actions.push(json!({
                     "title": "Replace tab with spaces",
                     "kind": "quickfix",
@@ -1452,7 +1461,7 @@ fn code_action_response(message: &Value, state: &LspState) -> Value {
                     "edit": edit(vec![json!({"range": range, "newText": "    "})])
                 }));
             }
-            "ZAP-STYLE-002" if code_action_allowed(params, "quickfix") => {
+            "ZEPA-STYLE-002" if code_action_allowed(params, "quickfix") => {
                 actions.push(json!({
                     "title": "Remove trailing whitespace",
                     "kind": "quickfix",
@@ -1461,7 +1470,7 @@ fn code_action_response(message: &Value, state: &LspState) -> Value {
                     "edit": edit(vec![json!({"range": range, "newText": ""})])
                 }));
             }
-            "ZAP-SYNTAX-002" if code_action_allowed(params, "quickfix") => {
+            "ZEPA-SYNTAX-002" if code_action_allowed(params, "quickfix") => {
                 if let Some(line) = range["start"]["line"].as_u64() {
                     if let Some(insert) = insertion_edit_for_function_signature(
                         source,
@@ -1478,7 +1487,7 @@ fn code_action_response(message: &Value, state: &LspState) -> Value {
                     }
                 }
             }
-            "ZAP-SYNTAX-001" if code_action_allowed(params, "quickfix") => {
+            "ZEPA-SYNTAX-001" if code_action_allowed(params, "quickfix") => {
                 if let Some(closing) = unmatched_closing_delimiter(source) {
                     let line = range["end"]["line"].as_u64().unwrap_or(0);
                     let character = range["end"]["character"].as_u64().unwrap_or(0);
@@ -1497,7 +1506,7 @@ fn code_action_response(message: &Value, state: &LspState) -> Value {
                     }));
                 }
             }
-            "ZAP-SYNTAX-003" if code_action_allowed(params, "quickfix") => {
+            "ZEPA-SYNTAX-003" if code_action_allowed(params, "quickfix") => {
                 let closing = diagnostic["data"]["expectedDelimiter"]
                     .as_str()
                     .unwrap_or("");
@@ -1931,11 +1940,15 @@ fn quoted_token(message: &str) -> Option<&str> {
 }
 
 fn diagnostic_fix_ids(code: &str) -> Vec<&'static str> {
+    // Dual-read: accept pre-rename ZAP-* diagnostic codes.
+    if let Some(rest) = code.strip_prefix("ZAP-") {
+        return diagnostic_fix_ids(&format!("ZEPA-{rest}"));
+    }
     match code {
-        "ZAP-STYLE-001" => vec!["zap.replace-tabs"],
-        "ZAP-STYLE-002" => vec!["zap.remove-trailing-whitespace"],
-        "ZAP-SYNTAX-002" => vec!["zap.add-parentheses"],
-        "ZAP-SYNTAX-003" => vec!["zap.close-delimiter"],
+        "ZEPA-STYLE-001" => vec!["zepa.replace-tabs"],
+        "ZEPA-STYLE-002" => vec!["zepa.remove-trailing-whitespace"],
+        "ZEPA-SYNTAX-002" => vec!["zepa.add-parentheses"],
+        "ZEPA-SYNTAX-003" => vec!["zepa.close-delimiter"],
         _ => Vec::new(),
     }
 }
@@ -1943,7 +1956,7 @@ fn diagnostic_fix_ids(code: &str) -> Vec<&'static str> {
 fn diagnostic_range(
     source: &str,
     raw: &str,
-    diagnostic: &crate::diagnostics::ZapError,
+    diagnostic: &crate::diagnostics::ZepaError,
     line_number: usize,
     column_number: usize,
     encoding: PositionEncoding,
@@ -1989,7 +2002,7 @@ fn diagnostic_items(uri: &str, source: &str, encoding: PositionEncoding) -> Vec<
     crate::source_diagnostics(source, &file)
         .into_iter()
         .map(|raw| {
-            let diagnostic = crate::diagnostics::ZapError::from_message(raw.clone());
+            let diagnostic = crate::diagnostics::ZepaError::from_message(raw.clone());
             let (_, _, parsed_line, parsed_column) = diagnostic.parts();
             let line_number = if parsed_line == 0 {
                 diagnostic_line(&raw).unwrap_or(1)
@@ -1998,11 +2011,11 @@ fn diagnostic_items(uri: &str, source: &str, encoding: PositionEncoding) -> Vec<
             };
             let column_number = if parsed_column == 0 { 1 } else { parsed_column };
             let (code, severity, severity_name) = if raw.starts_with("line ") && raw.contains("tabs are not allowed") {
-                ("ZAP-STYLE-001", 2, "warning")
+                ("ZEPA-STYLE-001", 2, "warning")
             } else if raw.starts_with("line ") && raw.contains("trailing whitespace") {
-                ("ZAP-STYLE-002", 2, "warning")
+                ("ZEPA-STYLE-002", 2, "warning")
             } else if raw.starts_with("line ") && raw.contains("line exceeds 120 characters") {
-                ("ZAP-STYLE-003", 2, "warning")
+                ("ZEPA-STYLE-003", 2, "warning")
             } else {
                 (diagnostic.code(), 1, diagnostic.severity())
             };
@@ -2010,7 +2023,7 @@ fn diagnostic_items(uri: &str, source: &str, encoding: PositionEncoding) -> Vec<
             json!({
                 "range": diagnostic_range(source, &raw, &diagnostic, line_number, column_number, encoding),
                 "severity": severity,
-                "source": "zap",
+                "source": "zepa",
                 "code": code,
                 "message": diagnostic.message(),
                 "data": {
@@ -2112,9 +2125,9 @@ mod tests {
         }))
         .unwrap();
         let diagnostic = &response["params"]["diagnostics"][0];
-        assert_eq!(diagnostic["code"], "ZAP-TYPE-001");
+        assert_eq!(diagnostic["code"], "ZEPA-TYPE-001");
         assert_eq!(diagnostic["severity"], 1);
-        assert_eq!(diagnostic["data"]["code"], "ZAP-TYPE-001");
+        assert_eq!(diagnostic["data"]["code"], "ZEPA-TYPE-001");
         assert_eq!(diagnostic["data"]["kind"], "TypeError");
         assert_eq!(diagnostic["data"]["severity"], "error");
         assert_eq!(
@@ -2145,7 +2158,7 @@ mod tests {
         assert_eq!(style_response["params"]["diagnostics"][0]["severity"], 2);
         assert_eq!(
             style_response["params"]["diagnostics"][0]["code"],
-            "ZAP-STYLE-001"
+            "ZEPA-STYLE-001"
         );
         assert_eq!(
             style_response["params"]["diagnostics"][0]["range"]["start"]["character"],
@@ -2182,7 +2195,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             signature_response["params"]["diagnostics"][0]["code"],
-            "ZAP-SYNTAX-002"
+            "ZEPA-SYNTAX-002"
         );
         let signature_actions = handle_message(&json!({
             "jsonrpc": "2.0",
@@ -2490,7 +2503,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root = std::env::temp_dir().join(format!("zap-lsp-index-{suffix}"));
+        let root = std::env::temp_dir().join(format!("zepa-lsp-index-{suffix}"));
         fs::create_dir_all(root.join("app")).unwrap();
         let main = root.join("main.zp");
         fs::write(
@@ -2943,7 +2956,7 @@ mod tests {
             &mut state,
         )
         .unwrap();
-        assert_eq!(change["params"]["diagnostics"][0]["code"], "ZAP-TYPE-001");
+        assert_eq!(change["params"]["diagnostics"][0]["code"], "ZEPA-TYPE-001");
     }
 
     #[test]
@@ -3090,10 +3103,10 @@ mod tests {
     #[test]
     fn file_uri_path_decodes_safe_paths_and_rejects_unsafe_forms() {
         assert_eq!(
-            file_uri_path("file:///tmp/Zap%20source.zp")
+            file_uri_path("file:///tmp/Zepa%20source.zp")
                 .unwrap()
                 .to_string_lossy(),
-            "/tmp/Zap source.zp"
+            "/tmp/Zepa source.zp"
         );
         assert!(file_uri_path("file:///tmp/%2E%2E/secret.zp").is_none());
         assert!(file_uri_path("file://host/tmp/source.zp").is_none());
@@ -3186,7 +3199,7 @@ mod tests {
         let response = handle_message(&json!({
             "jsonrpc": "2.0",
             "id": 99,
-            "method": "zap/unknown",
+            "method": "zepa/unknown",
             "params": {}
         }))
         .expect("request errors must produce a response");
@@ -3194,7 +3207,7 @@ mod tests {
         assert_eq!(response["error"]["message"], "Method not found");
         assert!(handle_message(&json!({
             "jsonrpc": "2.0",
-            "method": "zap/unknown"
+            "method": "zepa/unknown"
         }))
         .is_none());
     }
@@ -3326,7 +3339,7 @@ mod tests {
         let response =
             handle_message(&json!({"jsonrpc":"2.0","id":7,"method":"initialize"})).unwrap();
         assert_eq!(response["id"], 7);
-        assert_eq!(response["result"]["serverInfo"]["name"], "zap");
+        assert_eq!(response["result"]["serverInfo"]["name"], "zepa");
         assert_eq!(
             response["result"]["capabilities"]["textDocumentSync"]["change"],
             2

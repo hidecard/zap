@@ -5,14 +5,14 @@ IFS=$'\n\t'
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT_DIR"
 
-ZAP_BIN="${ZAP_BIN:-$ROOT_DIR/native/target/release/zap}"
-work_root=$(mktemp -d "${TMPDIR:-/tmp}/zap-malformed-source.XXXXXX")
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/native/target/release/zepa}}"
+work_root=$(mktemp -d "${TMPDIR:-/tmp}/zepa-malformed-source.XXXXXX")
 trap 'rm -rf "$work_root"' EXIT
 
-if [[ ! -x "$ZAP_BIN" ]]; then
-  cargo build --quiet --release --locked --manifest-path native/Cargo.toml --bin zap
+if [[ ! -x "$ZEPA_BIN" ]]; then
+  cargo build --quiet --release --locked --manifest-path native/Cargo.toml --bin zepa
 fi
-[[ -x "$ZAP_BIN" ]] || { printf 'malformed-source safety: missing executable: %s\n' "$ZAP_BIN" >&2; exit 2; }
+[[ -x "$ZEPA_BIN" ]] || { printf 'malformed-source safety: missing executable: %s\n' "$ZEPA_BIN" >&2; exit 2; }
 
 cases=(
   malformed_generic
@@ -24,7 +24,7 @@ write_case() {
   local name="$1"
   local project="$work_root/$name"
   mkdir -p "$project"
-  printf '[package]\nname = "%s"\nversion = "0.1.0"\nmain = "main.zp"\n' "$name" > "$project/zap.toml"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nmain = "main.zp"\n' "$name" > "$project/zepa.toml"
   case "$name" in
     malformed_generic)
       printf 'let values: list<number = [1]\n' > "$project/main.zp"
@@ -47,7 +47,7 @@ for name in "${cases[@]}"; do
   project="$work_root/$name"
   output="$work_root/$name.output"
   set +e
-  timeout 30s "$ZAP_BIN" check --json "$project" >"$output" 2>&1
+  timeout 30s "$ZEPA_BIN" check --json "$project" >"$output" 2>&1
   status=$?
   set -e
   if [[ "$status" -eq 0 ]]; then

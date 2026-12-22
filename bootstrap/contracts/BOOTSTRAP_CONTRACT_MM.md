@@ -1,20 +1,20 @@
-# Zap Bootstrap Contract
+# Zepa Bootstrap Contract
 
-**အခြေအနေ:** Zap v2.11.17 အတွက် B0 normative contract
+**အခြေအနေ:** Zepa v2.11.17 အတွက် B0 normative contract
 
-ဤ contract သည် လက်ရှိ Rust reference implementation မှ Zap-only self-hosted ecosystem သို့ သွားမည့် အဆင့်လိုက်လမ်းကြောင်းကို သတ်မှတ်သည်။ Zap သည် လက်ရှိတွင် self-hosted ဖြစ်ပြီးဟု မဆိုလိုပါ။ Operating-system loader၊ executable format၊ filesystem နှင့် document လုပ်ထားသော platform seed များသည် အဆင့်တိုင်း၏ platform boundary အဖြစ် ဆက်လက်ရှိမည်။
+ဤ contract သည် လက်ရှိ Rust reference implementation မှ Zepa-only self-hosted ecosystem သို့ သွားမည့် အဆင့်လိုက်လမ်းကြောင်းကို သတ်မှတ်သည်။ Zepa သည် လက်ရှိတွင် self-hosted ဖြစ်ပြီးဟု မဆိုလိုပါ။ Operating-system loader၊ executable format၊ filesystem နှင့် document လုပ်ထားသော platform seed များသည် အဆင့်တိုင်း၏ platform boundary အဖြစ် ဆက်လက်ရှိမည်။
 
 ## Bootstrap stages
 
 | အဆင့် | ပြည့်ရမည့်အရာ | Rust/Cargo အခြေအနေ | Release wording |
 |---|---|---|---|
 | B0 | Rust implementation က reference behavior နှင့် canonical fixtures ကို ပိုင်ဆိုင်ရမည် | လိုအပ် | Rust reference/native implementation |
-| B1 | Zap-owned lexer နှင့် parser က B0 token/AST contract များကို ပြန်ထုတ်ရမည် | B0 seed က candidate ကို build ပေးနိုင် | Zap bootstrap compiler foundation |
-| B2 | Zap-owned diagnostics နှင့် type checker က B0 accept/reject behavior ကို ပြန်ထုတ်ရမည် | B0/B1 bridge ကျန်နိုင် | Zap bootstrap compiler foundation |
-| B3 | Zap-owned stdlib၊ typed IR၊ package resolver နှင့် test runner က deterministic offline artifacts ထုတ်ရမည် | B0 bridge အနည်းငယ် ကျန်နိုင် | Zap-owned compiler pipeline in transition |
-| B4 | Zap compiler က documented platform seed ဖြင့် မိမိ source ကို ပြန် build ရမည် | Compiler path တွင် မလို | Fully Zap-only self-hosted compiler |
+| B1 | Zepa-owned lexer နှင့် parser က B0 token/AST contract များကို ပြန်ထုတ်ရမည် | B0 seed က candidate ကို build ပေးနိုင် | Zepa bootstrap compiler foundation |
+| B2 | Zepa-owned diagnostics နှင့် type checker က B0 accept/reject behavior ကို ပြန်ထုတ်ရမည် | B0/B1 bridge ကျန်နိုင် | Zepa bootstrap compiler foundation |
+| B3 | Zepa-owned stdlib၊ typed IR၊ package resolver နှင့် test runner က deterministic offline artifacts ထုတ်ရမည် | B0 bridge အနည်းငယ် ကျန်နိုင် | Zepa-owned compiler pipeline in transition |
+| B4 | Zepa compiler က documented platform seed ဖြင့် မိမိ source ကို ပြန် build ရမည် | Compiler path တွင် မလို | Fully Zepa-only self-hosted compiler |
 
-B4 မအောင်မြင်သေးသရွေ့ documentation နှင့် release notes များတွင် Zap ကို fully self-hosted သို့မဟုတ် fully Zap-only ဟု မဖော်ပြရ။
+B4 မအောင်မြင်သေးသရွေ့ documentation နှင့် release notes များတွင် Zepa ကို fully self-hosted သို့မဟုတ် fully Zepa-only ဟု မဖော်ပြရ။
 
 ## Ownership rules
 
@@ -48,15 +48,15 @@ Language version၊ compiler version၊ standard-library version နှင့်
 
 ## လက်ရှိအခြေအနေ
 
-Zap v2.11.17 သည် **B0** ဖြစ်သည်။ လက်ရှိ native Rust lexer၊ parser၊ evaluator၊ standard library၊ registry နှင့် host boundary များသည် reference owner များဖြစ်သည်။ Bootstrap directory များသည် B1 အတွက် လိုအပ်သော contract နှင့် corpus ကို စတင်တည်ဆောက်ပေးခြင်းသာဖြစ်ပြီး native implementation ကို အစားမထိုးသေးပါ။
+Zepa v2.11.17 သည် **B0** ဖြစ်သည်။ လက်ရှိ native Rust lexer၊ parser၊ evaluator၊ standard library၊ registry နှင့် host boundary များသည် reference owner များဖြစ်သည်။ Bootstrap directory များသည် B1 အတွက် လိုအပ်သော contract နှင့် corpus ကို စတင်တည်ဆောက်ပေးခြင်းသာဖြစ်ပြီး native implementation ကို အစားမထိုးသေးပါ။
 
 ## Canonical inspection commands
 
-Canonical inspection commands များသည် B0 artifact များကို ထုတ်လုပ်ခြင်းအတွက် စတင်သတ်မှတ်ထားသော CLI command များဖြစ်သည်။ `zap bootstrap tokens`၊ `zap bootstrap ast`၊ `zap bootstrap typed-ir` နှင့် `zap bootstrap diagnostics` များသည် canonical artifact များကို JSON အဖြစ်ထုတ်ပေးသည်။
+Canonical inspection commands များသည် B0 artifact များကို ထုတ်လုပ်ခြင်းအတွက် စတင်သတ်မှတ်ထားသော CLI command များဖြစ်သည်။ `zepa bootstrap tokens`၊ `zepa bootstrap ast`၊ `zepa bootstrap typed-ir` နှင့် `zepa bootstrap diagnostics` များသည် canonical artifact များကို JSON အဖြစ်ထုတ်ပေးသည်။
 
 ## B1 candidate status
 
-B1 candidate status သည် Zap-owned lexer နှင့် parser က B0 token/AST contract များကို reproduce လုပ်နိုင်ကြောင်းကို သတ်မှတ်သည်။ B0 seed က candidate ကို build ပေးနိုင်လျှင် B1 မှ တက်ရောက်သည်။
+B1 candidate status သည် Zepa-owned lexer နှင့် parser က B0 token/AST contract များကို reproduce လုပ်နိုင်ကြောင်းကို သတ်မှတ်သည်။ B0 seed က candidate ကို build ပေးနိုင်လျှင် B1 မှ တက်ရောက်သည်။
 
 ## Self-rebuild acceptance gates
 

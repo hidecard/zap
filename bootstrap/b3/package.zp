@@ -275,25 +275,25 @@ export fn graph_resolve_node(required, registry, visiting, resolved, errors):
     let requirement = required["version"]
     let checksum = required["checksum"]
     if not semver_requirement_valid(requirement):
-        return {"errors": graph_error(errors, "ZAP-PKG-VERSION-INVALID-001", name, requirement, "invalid version requirement '" + requirement + "' for '" + name + "'"), "resolved": resolved}
+        return {"errors": graph_error(errors, "ZEPA-PKG-VERSION-INVALID-001", name, requirement, "invalid version requirement '" + requirement + "' for '" + name + "'"), "resolved": resolved}
     let existing = graph_find_resolved(resolved, name)
     let package = graph_find_registry(registry, name, requirement)
     if package == none:
         if existing != none and not semver_satisfies(existing["version"], requirement):
-            return {"errors": graph_error(errors, "ZAP-PKG-VERSION-001", name, requirement, "version conflict for '" + name + "': selected " + existing["version"] + " does not satisfy " + requirement), "resolved": resolved}
-        return {"errors": graph_error(errors, "ZAP-PKG-MISSING-001", name, requirement, "missing registry package '" + name + "' satisfying " + requirement), "resolved": resolved}
+            return {"errors": graph_error(errors, "ZEPA-PKG-VERSION-001", name, requirement, "version conflict for '" + name + "': selected " + existing["version"] + " does not satisfy " + requirement), "resolved": resolved}
+        return {"errors": graph_error(errors, "ZEPA-PKG-MISSING-001", name, requirement, "missing registry package '" + name + "' satisfying " + requirement), "resolved": resolved}
     let version = package["version"]
     let key = graph_package_key(name, version)
     if contains(visiting, key):
-        return {"errors": graph_error(errors, "ZAP-PKG-CYCLE-001", name, version, "dependency cycle detected at " + key), "resolved": resolved}
+        return {"errors": graph_error(errors, "ZEPA-PKG-CYCLE-001", name, version, "dependency cycle detected at " + key), "resolved": resolved}
     if existing != none:
         if not semver_satisfies(existing["version"], requirement):
-            return {"errors": graph_error(errors, "ZAP-PKG-VERSION-001", name, requirement, "version conflict for '" + name + "': selected " + existing["version"] + " does not satisfy " + requirement), "resolved": resolved}
+            return {"errors": graph_error(errors, "ZEPA-PKG-VERSION-001", name, requirement, "version conflict for '" + name + "': selected " + existing["version"] + " does not satisfy " + requirement), "resolved": resolved}
         if checksum != "" and existing["checksum"] != checksum:
-            return {"errors": graph_error(errors, "ZAP-PKG-CHECKSUM-001", name, requirement, "checksum conflict for '" + name + "' version " + existing["version"]), "resolved": resolved}
+            return {"errors": graph_error(errors, "ZEPA-PKG-CHECKSUM-001", name, requirement, "checksum conflict for '" + name + "' version " + existing["version"]), "resolved": resolved}
         return {"errors": errors, "resolved": resolved}
     if checksum != "" and package["checksum"] != checksum:
-        return {"errors": graph_error(errors, "ZAP-PKG-CHECKSUM-001", name, version, "checksum mismatch for '" + name + "' version " + version), "resolved": resolved}
+        return {"errors": graph_error(errors, "ZEPA-PKG-CHECKSUM-001", name, version, "checksum mismatch for '" + name + "' version " + version), "resolved": resolved}
     let next_resolved = append(resolved, {"checksum": package["checksum"], "name": name, "source": package["source"], "version": version})
     let next_visiting = append(visiting, key)
     let next_errors = errors

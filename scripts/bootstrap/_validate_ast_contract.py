@@ -29,8 +29,8 @@ def validate_ast_file(path):
         if field not in data:
             errors.append(f"missing required envelope field: {field}")
     
-    if data.get("kind") != "zap.ast":
-        errors.append(f"kind should be 'zap.ast', got {data.get('kind')}")
+    if data.get("kind") != "zepa.ast":
+        errors.append(f"kind should be 'zepa.ast', got {data.get('kind')}")
     
     if data.get("schema_version") != 1:
         errors.append(f"schema_version should be 1, got {data.get('schema_version')}")
@@ -87,8 +87,8 @@ def main():
             if field not in data:
                 errors.append(f"missing required field: {field}")
         
-        if data.get("kind") != "zap.diagnostics":
-            errors.append(f"kind should be 'zap.diagnostics', got {data.get('kind')}")
+        if data.get("kind") != "zepa.diagnostics":
+            errors.append(f"kind should be 'zepa.diagnostics', got {data.get('kind')}")
         
         if data.get("schema_version") != 1:
             errors.append(f"schema_version should be 1, got {data.get('schema_version')}")

@@ -1,7 +1,7 @@
 **လက်ရှိ release line:** v2.11.19
 # Standard-Library Stability Policy
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
 ## အခြေအနေနှင့် အကျုံးဝင်မှု
 

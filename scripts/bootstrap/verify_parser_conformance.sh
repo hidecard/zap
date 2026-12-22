@@ -3,21 +3,21 @@
 # Valid corpus: programs must run and print expected stdout.
 # Invalid corpus: programs must fail nonzero with a diagnostic mentioning
 # a location (line:col) or an error keyword; never crash silently.
-# Requires ZAP_BIN (CI quality job sets it); SKIP-exits only when unset
+# Requires ZEPA_BIN (CI quality job sets it); SKIP-exits only when unset
 # AND no default binary exists, mirroring other bootstrap gates.
 set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-[ -x "$ZAP_BIN" ] || ZAP_BIN="$ZAP_BIN.exe"
-if [ ! -x "$ZAP_BIN" ]; then echo "SKIP: no Zap binary"; exit 0; fi
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+[ -x "$ZEPA_BIN" ] || ZEPA_BIN="$ZEPA_BIN.exe"
+if [ ! -x "$ZEPA_BIN" ]; then echo "SKIP: no Zepa binary"; exit 0; fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pass=0; fail=0
 valid() { # name expected_stdout ; program on stdin
   local name="$1" expected="$2"
   cat > "$TMP/$name.zp"
   local out
-  if out="$("$ZAP_BIN" run "$TMP/$name.zp" 2>"$TMP/$name.err")" && [ "$out" = "$expected" ]; then
+  if out="$("$ZEPA_BIN" run "$TMP/$name.zp" 2>"$TMP/$name.err")" && [ "$out" = "$expected" ]; then
     pass=$((pass+1)); echo "PASS valid:$name"
   else
     fail=$((fail+1)); echo "FAIL valid:$name expected=[$expected] got=[$out] err=[$(cat "$TMP/$name.err")]"
@@ -27,7 +27,7 @@ invalid() { # name ; program on stdin
   local name="$1"
   cat > "$TMP/$name.zp"
   local out
-  if out="$("$ZAP_BIN" run "$TMP/$name.zp" 2>&1)"; then
+  if out="$("$ZEPA_BIN" run "$TMP/$name.zp" 2>&1)"; then
     fail=$((fail+1)); echo "FAIL invalid:$name unexpectedly succeeded out=[$out]"
   elif echo "$out" | grep -qiE '[0-9]+:[0-9]+|error|invalid|unexpected|expected'; then
     pass=$((pass+1)); echo "PASS invalid:$name"
@@ -63,13 +63,13 @@ for i in range(3):
 say len(fns)
 EOF
 
-valid class_method_field "Hello, Zap" <<'EOF'
+valid class_method_field "Hello, Zepa" <<'EOF'
 class User:
     fn init(self, name):
         self.name = name
     fn greet(self):
         return "Hello, " + self.name
-let user = new("User", "Zap")
+let user = new("User", "Zepa")
 say user.greet()
 EOF
 
@@ -84,10 +84,10 @@ let dog = new("Dog")
 say dog.speak()
 EOF
 
-valid generic_fn "zap" <<'EOF'
+valid generic_fn "zepa" <<'EOF'
 fn identity<T>(value: T) -> T:
     return value
-say identity("zap")
+say identity("zepa")
 EOF
 
 valid multiline_list "6" <<'EOF'
@@ -111,7 +111,7 @@ EOF
 valid multiline_map "42" <<'EOF'
 let m = {
     "score": 42,
-    "name": "zap",
+    "name": "zepa",
 }
 say m["score"]
 EOF

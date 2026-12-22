@@ -1,15 +1,17 @@
-# Zap Changelog
+# Zepa Changelog
+
+> **Rename note:** Zap was renamed to **Zepa** (`.zp` extension unchanged). Entries below describe releases under the current name; pre-rename artifacts, `zap.toml`/`zap.lock`, `ZAP_*` environment variables, `zap.*` schema ids, `ZAP-*` diagnostic codes, and `X-Zap-Package-*` headers remain readable as legacy fallbacks.
 
 ## [Unreleased]
 
 ### Self-hosting (Step 5)
-- Migrated Zap-owned builtin call dispatch for 24 builtins into `bootstrap/b4/c_backend.zp`, with structure-gate and emitted-C fixtures.
-- Migrated the remaining 5 builtins (`json`, `read_file`, `write_file`, `exists`, `diagnostic`) into the Zap-owned backend; the builtin manifest now covers 31/31 entries of the Python reference `_BUILTIN_SPECS` table, with file/JSON/diagnostic runtime helpers and structure-gate plus emitted-C fixtures.
+- Migrated Zepa-owned builtin call dispatch for 24 builtins into `bootstrap/b4/c_backend.zp`, with structure-gate and emitted-C fixtures.
+- Migrated the remaining 5 builtins (`json`, `read_file`, `write_file`, `exists`, `diagnostic`) into the Zepa-owned backend; the builtin manifest now covers 31/31 entries of the Python reference `_BUILTIN_SPECS` table, with file/JSON/diagnostic runtime helpers and structure-gate plus emitted-C fixtures.
 - Fixed the C3 MRO gate: `run_case` now uses a bare basename expanded to `"$TMPDIR_GATE/case_*.zp"`.
 - Fixed the break/payload gate: stderr is separated from compared output (`2> "$out.err"`), so Rust toolchain notices no longer pollute comparisons.
 
 ### Security
-- Remediated RustSec advisories RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659 (serde_json 1.0.154 → 1.0.157) and RUSTSEC-2026-0592 (url 2.5.8 → 2.5.9, with form_urlencoded 1.2.2 → 1.2.3) by regenerating both `native/Cargo.lock` and `host/zap-host/Cargo.lock` with `cargo update`.
+- Remediated RustSec advisories RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659 (serde_json 1.0.154 → 1.0.157) and RUSTSEC-2026-0592 (url 2.5.8 → 2.5.9, with form_urlencoded 1.2.2 → 1.2.3) by regenerating both `native/Cargo.lock` and `host/zepa-host/Cargo.lock` with `cargo update`.
 
 ### Documentation (Step 12 verification, 2026-12-09)
 - Standard-library index baseline corrected from the v2.11.7 development line to v2.11.18; `web_serve` added to the network domain row (it is in the machine-readable catalog but was missing from the index).
@@ -21,16 +23,16 @@
 - Added `scripts/bootstrap/assert_clean_repo_root.sh` CI assertion that runs a representative subset of bootstrap verifiers (success path and forced-failure path) and fails nonzero if any `$ROOT_DIR` scratch artifact remains after EXIT. This closes the TODO.md "temporary file cleanup via trap + CI assertion" P0 follow-up and gives a deterministic regression gate for the missing-trap class of bugs.
 - Added the `bootstrap-clean-repo-test` Makefile target and wired it into `make test`.
 - Hardened `scripts/bootstrap/verify_b1_lexer.sh`, `verify_b1_general_parser.sh`, and `verify_b1_token_native_indentation.sh` so every `$ROOT_DIR` `mktemp` scratch file is cleaned on both success and abnormal exit paths.
-- Extended `scripts/test_validate_release_version.sh` with a binary-lag regression block that fails the test if `ZAP_CLI_BINARY` reports an older version than `native/Cargo.toml` (and that still passes when the binary matches). Closes the failure mode where a committed `bin/zap` lags behind the Cargo source version.
-- Extended `scripts/bootstrap/assert_clean_repo_root.sh` with a secondary subset that exercises B1/B3/B4 verifiers refactored to use the `run_zap()` helper, keeping the in-flight portability refactor cleanup-safe end-to-end before commit.
-- Added `scripts/bootstrap/run_zap_refactor_smoke.sh` that runs the full 150-script `run_zap()` refactor through three phases (bash -n parse check, end-to-end smoke run with 60s timeout per script, before/after repo-root diff to separate script-induced leaks from pre-existing LSP-created artifacts). Wired into `make test` as `bootstrap-refactor-smoke-test`. Discovered that `zap lsp` was actively creating `.zap-*.zp` files in the workspace root, explaining previously-anomalous reports and motivating the before/after snapshot design.
-- Rewrote `scripts/bootstrap/assert_clean_repo_root.sh` to use the same before/after diff: snapshots `.zap-*` files at run start, executes the primary+secondary subsets and the forced-failure path, and only flags files appearing in the AFTER snapshot but not in the BEFORE snapshot. The gate now stays correct in environments where `zap lsp` creates its own scratch files. A mid-run planted-file negative test confirmed the gate still detects real leaks and exits nonzero.
-- Wired the two new P0 release-hygiene gates (`scripts/bootstrap/assert_clean_repo_root.sh` and `scripts/bootstrap/run_zap_refactor_smoke.sh`) into `.github/workflows/ci.yml` so they run on every push and PR alongside `scripts/test_validate_release_version.sh`.
+- Extended `scripts/test_validate_release_version.sh` with a binary-lag regression block that fails the test if `ZEPA_CLI_BINARY` reports an older version than `native/Cargo.toml` (and that still passes when the binary matches). Closes the failure mode where a committed `bin/zepa` lags behind the Cargo source version.
+- Extended `scripts/bootstrap/assert_clean_repo_root.sh` with a secondary subset that exercises B1/B3/B4 verifiers refactored to use the `run_zepa()` helper, keeping the in-flight portability refactor cleanup-safe end-to-end before commit.
+- Added `scripts/bootstrap/run_zepa_refactor_smoke.sh` that runs the full 150-script `run_zepa()` refactor through three phases (bash -n parse check, end-to-end smoke run with 60s timeout per script, before/after repo-root diff to separate script-induced leaks from pre-existing LSP-created artifacts). Wired into `make test` as `bootstrap-refactor-smoke-test`. Discovered that `zepa lsp` was actively creating `.zepa-*.zp` files in the workspace root, explaining previously-anomalous reports and motivating the before/after snapshot design.
+- Rewrote `scripts/bootstrap/assert_clean_repo_root.sh` to use the same before/after diff: snapshots `.zepa-*` files at run start, executes the primary+secondary subsets and the forced-failure path, and only flags files appearing in the AFTER snapshot but not in the BEFORE snapshot. The gate now stays correct in environments where `zepa lsp` creates its own scratch files. A mid-run planted-file negative test confirmed the gate still detects real leaks and exits nonzero.
+- Wired the two new P0 release-hygiene gates (`scripts/bootstrap/assert_clean_repo_root.sh` and `scripts/bootstrap/run_zepa_refactor_smoke.sh`) into `.github/workflows/ci.yml` so they run on every push and PR alongside `scripts/test_validate_release_version.sh`.
 
 ## [2.11.19] - 2026-12-19
 
 ### B4 certification
-- Genuine Zap-produced-seed evidence passed on Linux x86_64, Windows x86_64, and macOS ARM64 in CI run 50457457324. B4 acceptance contract certified; `certification_ready=true` for Zap-produced seeds only; Rust remains reference owner.
+- Genuine Zepa-produced-seed evidence passed on Linux x86_64, Windows x86_64, and macOS ARM64 in CI run 50457457324. B4 acceptance contract certified; `certification_ready=true` for Zepa-produced seeds only; Rust remains reference owner.
 
 ## [2.11.18] - 2026-09-03
 
@@ -97,40 +99,40 @@
 ## [2.11.5] — 2026-08-24
 
 ### Release-gate and developer validation
-- Made Windows release smoke tests cover `zap.exe --version`, help, examples, `zap new`, `zap check`, `zap build --locked`, and `zap test` as required fail-closed operations.
+- Made Windows release smoke tests cover `zepa.exe --version`, help, examples, `zepa new`, `zepa check`, `zepa build --locked`, and `zepa test` as required fail-closed operations.
 - Added bilingual canonical current-status pages, signed-provenance documentation, and `make doctor` with regression coverage. Bootstrap remains B0 and Rust remains the reference owner.
 
 ## [2.11.4] — 2026-08-24
 
 ### B2 bootstrap conformance
-- Added a provisional list-element inference path and a negative collection-element fixture with deterministic native and Zap-candidate diagnostics. Rust remains the reference owner and the bootstrap stage remains B0.
+- Added a provisional list-element inference path and a negative collection-element fixture with deterministic native and Zepa-candidate diagnostics. Rust remains the reference owner and the bootstrap stage remains B0.
 
 ## [2.11.3] — 2026-08-24
 
-### Zap-only bootstrap and release engineering
-- Expanded the provisional Zap-owned type-checker candidate with one annotated function, return propagation, and deterministic incompatible function-call diagnostics. Complete type checking and typed IR remain native-owned and the stage remains B0.
+### Zepa-only bootstrap and release engineering
+- Expanded the provisional Zepa-owned type-checker candidate with one annotated function, return propagation, and deterministic incompatible function-call diagnostics. Complete type checking and typed IR remain native-owned and the stage remains B0.
 - Added a single fail-closed retry to target-native tests after an isolated macOS ARM64 first-attempt failure; the existing v2.11.2 tag was not rewritten.
 
 ## [2.11.2] — 2026-08-24
 
-### Zap-only bootstrap foundations
-- Expanded the provisional Zap-owned type-checker candidate with one annotated function, return propagation, and deterministic incompatible function-call diagnostics. Complete type checking and typed IR remain native-owned and the stage remains B0.
+### Zepa-only bootstrap foundations
+- Expanded the provisional Zepa-owned type-checker candidate with one annotated function, return propagation, and deterministic incompatible function-call diagnostics. Complete type checking and typed IR remain native-owned and the stage remains B0.
 
 ## [2.11.1] — 2026-08-24
 
-### Zap-only bootstrap foundations
-- Added the first provisional Zap-owned type-checker candidate for annotated declarations, compatible conditional expressions, and incompatible number annotations, with deterministic CI and release-preflight coverage.
-- Added a candidate-only Zap typed-IR producer for the annotated declaration fixture and compared its owned node fields with the native reference artifact. Complete type checking and typed IR remain native-owned and the stage remains B0.
+### Zepa-only bootstrap foundations
+- Added the first provisional Zepa-owned type-checker candidate for annotated declarations, compatible conditional expressions, and incompatible number annotations, with deterministic CI and release-preflight coverage.
+- Added a candidate-only Zepa typed-IR producer for the annotated declaration fixture and compared its owned node fields with the native reference artifact. Complete type checking and typed IR remain native-owned and the stage remains B0.
 
 ## [2.11.0] — 2026-08-24
 
 ### Release engineering
-- Added inspect-only zap explain route output with bounded path validation, parameter and wildcard extraction, JSON automation output, and bilingual framework smoke coverage.
+- Added inspect-only zepa explain route output with bounded path validation, parameter and wildcard extraction, JSON automation output, and bilingual framework smoke coverage.
 
 ## [2.10.1] — 2026-08-24
 
-### Zap-only bootstrap foundations
-- Added canonical reference parser AST and syntax-diagnostic differential fixtures, plus a provisional Zap-written parser candidate covering arithmetic and compound corpus cases with byte-for-byte CI and release-preflight checks.
+### Zepa-only bootstrap foundations
+- Added canonical reference parser AST and syntax-diagnostic differential fixtures, plus a provisional Zepa-written parser candidate covering arithmetic and compound corpus cases with byte-for-byte CI and release-preflight checks.
 - Replaced the parser candidate’s substring-based bracket check with token-driven delimiter diagnostics covering missing and unexpected closing brackets.
 - Added B2 typed-IR reproducibility and type-check acceptance/rejection fixtures while keeping typed IR and type checking explicitly native-owned.
 - Reconciled bootstrap identities with upstream v2.10.0, preserved B0/non-self-hosted wording, and retained the historical v2.9.2 freeze as immutable evidence.
@@ -154,7 +156,7 @@
 ## [2.9.0] — 2026-08-24
 
 ### Release engineering
-- Reject duplicate method/path Web route registrations during zap web check and zap web routes, with shared validation and bilingual documentation.
+- Reject duplicate method/path Web route registrations during zepa web check and zepa web routes, with shared validation and bilingual documentation.
 
 ## [2.8.0] — 2026-08-24
 
@@ -194,14 +196,14 @@
 
 - Remediated the six RustSec advisories present on the Framework branch by updating the native dependency graph to the clean v2.2.6 security baseline.
 - Updated the Framework branch to Rust 1.88.0, added native/host RustSec CI gates, and fixed rcgen 0.13 TLS test compatibility.
-- Added the Zap-native Framework starter validation and synchronized release-facing documentation.
+- Added the Zepa-native Framework starter validation and synchronized release-facing documentation.
 
 ## [2.2.6] — 2026-08-23
 
 ### Release engineering
 - Hardens filesystem confinement, locked-build validation, bounded builtins, URL parsing, test discovery, registry-test isolation, and cross-platform compatibility without adding framework work.
 - Updates the authorized remediation branch to `ureq 2.12.1`, `url 2.5.8`, `idna 1.1.0`, `rustls 0.23.40`, `rustls-webpki 0.103.15`, `rcgen 0.13.2`, and development-only `time 0.3.47`; strict `cargo-audit 0.22.2` reports zero unresolved advisories across 87 locked crate dependencies.
-- Pins Rust 1.88.0 for the released source and CI quality job because `time 0.3.47` requires it; v2.2.6 was published only after clean-commit, GitHub CI, final preflight, and signed-artifact verification gates passed. See the [published release](https://github.com/hidecard/zap/releases/tag/v2.2.6) and [release workflow run](https://github.com/hidecard/zap/actions/runs/32638479414).
+- Pins Rust 1.88.0 for the released source and CI quality job because `time 0.3.47` requires it; v2.2.6 was published only after clean-commit, GitHub CI, final preflight, and signed-artifact verification gates passed. See the [published release](https://github.com/hidecard/zepa/releases/tag/v2.2.6) and [release workflow run](https://github.com/hidecard/zepa/actions/runs/32638479414).
 
 ## [2.2.5] — 2026-08-23
 
@@ -226,7 +228,7 @@
 ### Post-v2.2.0 corrective cycle
 - Completed LSP-SYNC-01, LSP-REN-01, LSP-INTEROP-01, and EXT-201 on `master`: standard full-document synchronization with versioned state, file-local scope-aware rename, negotiated UTF-8/UTF-16/UTF-32 positions, strict file URIs, bounded workspace indexing, and canonical VS Code packaging. Incremental range changes and cross-file rename remain unsupported.
 - Completed API-301 on post-release `master`: added schema-2 `determinism_class` values (`pure`, `input-deterministic`, `runtime-dependent`, and `external-io`) with explicit domain/builtin coverage and a compatibility-preserving legacy `deterministic` boolean.
-- DOC-401 records the provenance boundary: v2.2.0 remains immutable at tag commit [`7a2269b`](https://github.com/hidecard/zap/commit/7a2269bfb70863608156484453576cbbe4376deb), and the corrected behavior is planned for the new v2.2.1 patch. See [`POST_V2.2.0_REMEDIATION_EN.md`](docs/POST_V2.2.0_REMEDIATION_EN.md).
+- DOC-401 records the provenance boundary: v2.2.0 remains immutable at tag commit [`7a2269b`](https://github.com/hidecard/zepa/commit/7a2269bfb70863608156484453576cbbe4376deb), and the corrected behavior is planned for the new v2.2.1 patch. See [`POST_V2.2.0_REMEDIATION_EN.md`](docs/POST_V2.2.0_REMEDIATION_EN.md).
 
 ## [2.2.1] — 2026-08-22
 
@@ -283,16 +285,16 @@
 - Added `scripts/validate_documentation_consistency.sh` with section-parity, code-fence-parity, stale-version, required-file, and navigation-link checks, plus a positive/negative regression harness.
 
 ### Benchmark regression protection
-- Extended benchmark aggregation with a deterministic p95 column and added configurable warm-up iterations through `ZAP_BENCH_WARMUPS`.
+- Extended benchmark aggregation with a deterministic p95 column and added configurable warm-up iterations through `ZEPA_BENCH_WARMUPS`.
 - Added mean/p95 threshold comparison through `scripts/check_benchmark_regression.sh`, with CI and release-preflight enforcement and checked-in `benchmark-results/native-summary.csv` evidence.
 
 ## [2.1.9] — 2026-08-21
 
 ### Release engineering
-- Added panic-free object borrow diagnostics with checked field access and stable ZAP-BORROW-001 errors.
+- Added panic-free object borrow diagnostics with checked field access and stable ZEPA-BORROW-001 errors.
 
 ### Memory borrow safety
-- Added checked object-field `try_borrow`/`try_borrow_mut` accessors and fail-closed `BorrowError` handling with stable `ZAP-BORROW-001` diagnostics instead of `RefCell` panics.
+- Added checked object-field `try_borrow`/`try_borrow_mut` accessors and fail-closed `BorrowError` handling with stable `ZEPA-BORROW-001` diagnostics instead of `RefCell` panics.
 - Added recursive JSON error propagation and regressions for conflicting object borrows, structured diagnostics, and safe object-field access.
 
 ## [2.1.8] — 2026-08-21
@@ -326,7 +328,7 @@
 - Added bilingual `docs/P001_PARITY_MATRIX_EN.md` and `docs/P001_PARITY_MATRIX_MM.md` documentation.
 
 ### Replayable verification hardening
-- Added fixed-seed `ZAP_CORPUS_SEED` replay for parser, JSON, lockfile, registry, memory, and async boundaries.
+- Added fixed-seed `ZEPA_CORPUS_SEED` replay for parser, JSON, lockfile, registry, memory, and async boundaries.
 - Added 21 durable failure fixtures, deterministic replay ordering, SHA-256/base64 input evidence in `target/p105-replay.log`, and a CI artifact gate through `scripts/test_p105_layers.sh`.
 - Added bilingual `docs/P105_REPLAY_EN.md` and `docs/P105_REPLAY_MM.md` documentation defining seed, fixture ownership, replay evidence, and deferred fuzz scope.
 
@@ -342,7 +344,7 @@
 - Kept public weak references and tracing collection explicitly unsupported/deferred and documented the single-threaded ownership boundary.
 
 ### Structured diagnostics hardening
-- Added a stable structured diagnostic contract shared by CLI JSON and LSP output, including stable `ZAP-*` codes, severity, deterministic notes, optional help, source locations, and regression assertions for TypeError parity.
+- Added a stable structured diagnostic contract shared by CLI JSON and LSP output, including stable `ZEPA-*` codes, severity, deterministic notes, optional help, source locations, and regression assertions for TypeError parity.
 - Added bilingual `docs/DIAGNOSTIC_MODEL_EN.md` and `docs/DIAGNOSTIC_MODEL_MM.md` documentation for diagnostic fields and compatibility rules.
 
 ## [2.1.6] — 2026-08-21
@@ -370,7 +372,7 @@
 ## [2.1.3] — 2026-08-21
 
 ### Release engineering
-- Corrected deterministic Windows archive-root packaging so ZIP contents match the documented zap/ release layout.
+- Corrected deterministic Windows archive-root packaging so ZIP contents match the documented zepa/ release layout.
 
 ## [2.1.2] — 2026-08-21
 
@@ -384,13 +386,13 @@
 
 ### Package reliability
 
-- Added the explicit `zap lock-migrate [dir]` command for conservative legacy lockfile migration.
+- Added the explicit `zepa lock-migrate [dir]` command for conservative legacy lockfile migration.
 - Preserved v1 lockfile compatibility; migration refuses to invent registry versions or checksums and requires verified registry metadata for registry-backed projects.
-- Updated `zap install` to report the complete resolved registry graph, including transitive packages, with deterministic `name@version` ordering while preserving the established dependency-count prefix.
+- Updated `zepa install` to report the complete resolved registry graph, including transitive packages, with deterministic `name@version` ordering while preserving the established dependency-count prefix.
 - Added offline nested-registry integration fixtures covering transitive resolution, cache verification, stable install output, missing transitive artifacts, cached checksum mismatches, and incomplete v2 lockfiles with deterministic diagnostics.
-- Added `zap registry gc [--dry-run] [dir]`, which derives keep entries from the canonical project lockfile, preserves referenced artifacts, reports stale and temporary candidates without mutation in dry-run mode, and deletes candidates in deterministic lexical order.
+- Added `zepa registry gc [--dry-run] [dir]`, which derives keep entries from the canonical project lockfile, preserves referenced artifacts, reports stale and temporary candidates without mutation in dry-run mode, and deletes candidates in deterministic lexical order.
 - Added transport and registry-service failure coverage: insecure HTTP rejection, malformed remote-index diagnostics, and deterministic HTTP-status errors for non-2xx fetch and publish responses.
-- Completed the v2.1-B trusted-registry enforcement slice with canonical origin normalization, a bounded deterministic allowlist, persistent `zap registry trust list|add|remove` commands, origin-scoped bearer credentials, bounded `zap registry credential list|set|remove` management, token validation/redaction, stable `ZAP-REG-AUTH-001`/`002`/`003` diagnostics, credential-aware remote index loading, effective-policy checks across dependency resolution and registry fetch/cache/publish paths, and a Rust 1.75-compatible local TLS fixture covering successful authenticated HTTPS fetch/publish. Final v2.1.0 release integration is complete.
+- Completed the v2.1-B trusted-registry enforcement slice with canonical origin normalization, a bounded deterministic allowlist, persistent `zepa registry trust list|add|remove` commands, origin-scoped bearer credentials, bounded `zepa registry credential list|set|remove` management, token validation/redaction, stable `ZEPA-REG-AUTH-001`/`002`/`003` diagnostics, credential-aware remote index loading, effective-policy checks across dependency resolution and registry fetch/cache/publish paths, and a Rust 1.75-compatible local TLS fixture covering successful authenticated HTTPS fetch/publish. Final v2.1.0 release integration is complete.
 
 ### Type checking and conformance
 
@@ -400,7 +402,7 @@
 - Added loop-boundary narrowing for guarded `while` bodies. The narrowed payload is available inside the loop, while the original wrapper type is restored after the loop so reassignment and post-loop use remain sound.
 - Added permanent TC-006 conformance coverage for in-loop option payload access and post-loop wrapper restoration.
 - Added control-flow expression typing for `if ... then ... else ...` expressions. Conditions must be `bool`, both branch result types must agree, and incompatible branches produce a structured `TypeError`.
-- Added permanent TC-009 conformance fixtures covering compatible branches, incompatible branch results, and non-boolean conditions through `zap check --json`, plus an L3 regression asserting stable `ok`, `kind`, `file`, `line`, `column`, `message`, and `error` fields for conditional type errors.
+- Added permanent TC-009 conformance fixtures covering compatible branches, incompatible branch results, and non-boolean conditions through `zepa check --json`, plus an L3 regression asserting stable `ok`, `kind`, `file`, `line`, `column`, `message`, and `error` fields for conditional type errors.
 - Added permanent TC-010 alias-narrowing fixtures for `option<T>` and `result<T>`, including wrapper preservation through alias assignment and invalidation after reassignment.
 - Updated the bilingual type-checking conformance matrices to record TC-006 loop-boundary coverage and TC-012 generic syntax as implemented baseline evidence; future generic declarations and advanced inference remain deferred.
 - Added an L4 LSP diagnostic regression and shared source-diagnostic bridge so CLI and LSP type errors use the same `TypeError` code, source-location semantics, and normalized message.
@@ -427,7 +429,7 @@
 - Added module-aware workspace-symbol indexing for explicit local imports. The indexer safely canonicalizes and bounds imported files, rejects traversal-like paths, deduplicates nested modules, and returns deterministic symbols from unopened local package files; regression coverage verifies safe discovery and traversal exclusion.
 - Added the bounded `ThreadedRuntime` standard-library adapter for production-oriented blocking work: fixed worker scheduling, task admission limits, wakeable cross-thread joins, panic-to-error conversion, and capped asynchronous regular-file reads. Regression coverage verifies parallel execution, admission bounds, wake-up behavior, panic propagation, and file-size limits; the bilingual async/LSP guide documents the security contract.
 - Added bounded non-blocking TCP request/response exchange and asynchronous process execution on `ThreadedRuntime`. Socket operations use deadlines, non-blocking polling, and response caps; process operations use null stdin, separately drained stdout/stderr, hard deadlines, output caps, and structured status reporting. Regression coverage verifies socket round trips, oversized responses, cross-platform process output, capped output, and deadline failures. Forced cancellation of arbitrary blocking system calls remains explicitly outside this adapter contract.
-- Added cancellation-aware child-process execution that terminates the child on cancellation or deadline, drains bounded output, and resolves with deterministic status/error results without claiming arbitrary foreign blocking-call interruption. Added a controlled authenticated loopback registry service with `zap registry serve`, bounded HTTP parsing, safe in-root paths, atomic signed-index persistence, managed shutdown, and deterministic unauthorized, traversal, malformed, and oversized-request rejection. Public deployment controls such as TLS termination, ingress policy, external supervision, sandboxing, quotas, and egress controls remain explicit boundaries.
+- Added cancellation-aware child-process execution that terminates the child on cancellation or deadline, drains bounded output, and resolves with deterministic status/error results without claiming arbitrary foreign blocking-call interruption. Added a controlled authenticated loopback registry service with `zepa registry serve`, bounded HTTP parsing, safe in-root paths, atomic signed-index persistence, managed shutdown, and deterministic unauthorized, traversal, malformed, and oversized-request rejection. Public deployment controls such as TLS termination, ingress policy, external supervision, sandboxing, quotas, and egress controls remain explicit boundaries.
 
 - Added deterministic `AsyncRuntime::spawn_joinable(future)` task submission with `JoinHandle<T>::is_ready()` and future-based output joining.
 - Propagated `SpawnError::TaskLimitReached` from joinable task admission, preserving runtime task order, poll budgets, Rust 1.75 compatibility, and the no-worker-thread execution model.
@@ -456,12 +458,12 @@
 ### Package reliability
 
 - Extended registry-backed lockfiles to version 2 with deterministic `[resolved]` entries for selected package versions, sources, and SHA-256 checksums.
-- Made `zap lock` and `zap update` record resolved transitive packages, while `zap install` re-resolves and verifies the complete pinned graph.
+- Made `zepa lock` and `zepa update` record resolved transitive packages, while `zepa install` re-resolves and verifies the complete pinned graph.
 - Preserved compatibility with existing v1 lockfiles and added integration coverage for offline cache reuse and checksum-pinned installs.
 
 ### Security audit remediation
 
-- Added `ZAP_UNTRUSTED=1` restricted mode that denies filesystem, environment, process, network, local HTTP serving, and local registry-source capabilities by default.
+- Added `ZEPA_UNTRUSTED=1` restricted mode that denies filesystem, environment, process, network, local HTTP serving, and local registry-source capabilities by default.
 - Added SSRF defenses for loopback, private, link-local, unspecified, broadcast, IPv6 unique-local, and IPv6 link-local destinations; automatic HTTP redirects are disabled in restricted mode.
 - Added bounded HTTP request bodies, hard child-process deadlines with termination, and regression tests for capability denial, private destinations, and oversized request bodies.
 - Documented the remaining requirement for OS-level sandboxing, least-privilege deployment, resource quotas, and network egress controls.
@@ -473,7 +475,7 @@
 
 ## [2.0.3] — 2026-08-20
 
-Zap 2.0.3 completes the P3.3 Production Standard Library milestone.
+Zepa 2.0.3 completes the P3.3 Production Standard Library milestone.
 
 ### Added
 
@@ -484,7 +486,7 @@ Zap 2.0.3 completes the P3.3 Production Standard Library milestone.
 - Bounded `http_serve_once` local server that binds to loopback, serves one request, and enforces request, response, and wait limits.
 - Deterministic standard-library catalog entries and bilingual documentation for the new APIs.
 - Initial `vscode-extension` folder with `.zp` registration, TextMate syntax highlighting, snippets, completion, CLI-backed diagnostics, workspace checking, and run-current-file commands.
-- Native and VS Code LSP signature help for Zap function calls, including active-parameter tracking after `(` and `,`.
+- Native and VS Code LSP signature help for Zepa function calls, including active-parameter tracking after `(` and `,`.
 - LSP-backed document formatting with normalized line endings, four-space indentation, and trailing-whitespace cleanup.
 
 ### Verification
@@ -496,7 +498,7 @@ Zap 2.0.3 completes the P3.3 Production Standard Library milestone.
 
 ## [2.0.1] — 2026-08-20
 
-Zap v2.0.1 is a production-quality maintenance release following the P2 Ecosystem foundation. It completes the P3.1 module/workspace architecture slice and closes the remaining v2 audit findings.
+Zepa v2.0.1 is a production-quality maintenance release following the P2 Ecosystem foundation. It completes the P3.1 module/workspace architecture slice and closes the remaining v2 audit findings.
 
 ### Added and fixed
 
@@ -520,7 +522,7 @@ Zap v2.0.1 is a production-quality maintenance release following the P2 Ecosyste
 
 ## [2.0.0] — 2026-08-20
 
-Zap P2 completes the Ecosystem milestone for the native runtime, deterministic package registry, async foundation, and editor integration.
+Zepa P2 completes the Ecosystem milestone for the native runtime, deterministic package registry, async foundation, and editor integration.
 
 ### Added
 
@@ -564,7 +566,7 @@ Zap P2 completes the Ecosystem milestone for the native runtime, deterministic p
 
 ## [1.0.0] — 2026-08-20
 
-Zap P1 establishes the first complete Language Core milestone for the standalone native runtime. This release focuses on predictable language semantics, direct AST execution, safe diagnostics, and a stable foundation for future ecosystem work.
+Zepa P1 establishes the first complete Language Core milestone for the standalone native runtime. This release focuses on predictable language semantics, direct AST execution, safe diagnostics, and a stable foundation for future ecosystem work.
 
 ### Added
 
@@ -576,7 +578,7 @@ Zap P1 establishes the first complete Language Core milestone for the standalone
 - Constructor visibility, field default initialization, explicit `super.init()` delegation, and single implicit parent-constructor delegation.
 - Stabilized text, math, collection, filesystem, JSON, environment, path, and time standard-library APIs.
 - Deterministic public standard-library domain catalog and bilingual API indexes.
-- Canonical `zap.lock` generation, sorted dependency entries, missing/stale lockfile rejection, and deterministic local dependency validation.
+- Canonical `zepa.lock` generation, sorted dependency entries, missing/stale lockfile rejection, and deterministic local dependency validation.
 - Structured diagnostics, JSON diagnostics, source locations, secret redaction, and runtime resource limits.
 - Cross-platform CI smoke checks for Linux, macOS, and Windows CLI version, help, and example execution.
 

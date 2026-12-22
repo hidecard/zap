@@ -1,11 +1,11 @@
 **Current release line:** v2.11.19
-# Zap Native Benchmark Harness
+# Zepa Native Benchmark Harness
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 
-**Status:** Repeatable benchmark baseline and regression gate for Zap v2.4.0
+**Status:** Repeatable benchmark baseline and regression gate for Zepa v2.4.0
 
-The repository now includes `scripts/benchmark_native.sh`, a dependency-free benchmark runner for the native interpreter. It builds `native/target/release/zap` with the locked dependency graph when necessary, creates temporary source fixtures, runs each fixture a configurable number of times, and writes stable raw CSV columns: `suite`, `iteration`, and `elapsed_seconds`. M2-BENCH-01 also writes a provenance sidecar, `ZAP_BENCH_PROVENANCE` (defaulting to the raw CSV basename with `.provenance.tsv`), containing the run status, UTC timestamp, commit, target triple, operating-system/kernel/architecture, CPU description when available, Rust/Cargo versions, binary and benchmark-script SHA-256 digests, repeat/warm-up counts, suite list, and raw-observation path.
+The repository now includes `scripts/benchmark_native.sh`, a dependency-free benchmark runner for the native interpreter. It builds `native/target/release/zepa` with the locked dependency graph when necessary, creates temporary source fixtures, runs each fixture a configurable number of times, and writes stable raw CSV columns: `suite`, `iteration`, and `elapsed_seconds`. M2-BENCH-01 also writes a provenance sidecar, `ZEPA_BENCH_PROVENANCE` (defaulting to the raw CSV basename with `.provenance.tsv`), containing the run status, UTC timestamp, commit, target triple, operating-system/kernel/architecture, CPU description when available, Rust/Cargo versions, binary and benchmark-script SHA-256 digests, repeat/warm-up counts, suite list, and raw-observation path.
 
 ## Current benchmark suites
 
@@ -19,13 +19,13 @@ The repository now includes `scripts/benchmark_native.sh`, a dependency-free ben
 | `async` | Spawn, readiness check, and join of a deterministic async task. | Establish task scheduling and completion baseline. |
 | `imports` | Explicit module/import dispatch fixture with a deterministic helper call. | Establish module loading and dispatch coverage without external dependencies. |
 
-The fixtures are generated in a temporary directory and do not modify the repository. The output is written to `benchmark-results/native.csv` by default. Set `ZAP_BENCH_REPEATS` to a positive integer to control measured repetitions, `ZAP_BENCH_WARMUPS` to a non-negative warm-up count per suite, and `ZAP_BENCH_OUTPUT` to choose another CSV path. For example:
+The fixtures are generated in a temporary directory and do not modify the repository. The output is written to `benchmark-results/native.csv` by default. Set `ZEPA_BENCH_REPEATS` to a positive integer to control measured repetitions, `ZEPA_BENCH_WARMUPS` to a non-negative warm-up count per suite, and `ZEPA_BENCH_OUTPUT` to choose another CSV path. For example:
 
 ```sh
-ZAP_BENCH_REPEATS=10 scripts/benchmark_native.sh
+ZEPA_BENCH_REPEATS=10 scripts/benchmark_native.sh
 ```
 
-The harness uses Bash's built-in `time` facility rather than an optional external timing package, so it remains usable in the minimal CI environment. `ZAP_BENCH_REPEATS` must be between 1 and 64, and `ZAP_BENCH_WARMUPS` must be between 0 and 16; these caps keep CI and release-preflight work bounded. Measurements are wall-clock process times and are intended for regression comparison on the same machine and toolchain, not for cross-machine performance claims.
+The harness uses Bash's built-in `time` facility rather than an optional external timing package, so it remains usable in the minimal CI environment. `ZEPA_BENCH_REPEATS` must be between 1 and 64, and `ZEPA_BENCH_WARMUPS` must be between 0 and 16; these caps keep CI and release-preflight work bounded. Measurements are wall-clock process times and are intended for regression comparison on the same machine and toolchain, not for cross-machine performance claims.
 
 ## Interpretation and limits
 
@@ -59,16 +59,16 @@ The runner is a deterministic regression gate, not a timing benchmark and not a 
 - **Provenance sidecar.** Default `<output>.provenance.tsv` with the same field set as the native M2-BENCH-01 sidecar: `schema_version`, `status`, `timestamp_utc`, `git_commit`, `target_triple`, `os`, `kernel`, `arch`, `rust_version`, `cargo_version`, `binary_sha256`, `script_sha256`, `repeats`, `warmups`, `suites`, `time_backend`, `raw_csv`.
 - **Cross-platform baseline table.** Default `benchmark-results/b2-typed-ir.baseline.tsv` accumulates one row per `(target_triple, suite)` pair with the run's min/mean/max elapsed seconds, peak RSS min/max, commit, binary SHA-256, and UTC timestamp. This is per-target evidence that the runner executed on each platform; it is NOT a portability or speed claim.
 - **Aggregator.** `scripts/aggregate_b2_typed_ir.sh` consumes the raw CSV and emits a deterministic per-suite summary CSV with min/mean/p95/max seconds, population standard deviation, population variance, coefficient of variation, and peak RSS min/mean/max.
-- **Windows compatibility.** The binary lookup also accepts `native/target/release/zap.exe` so the same script runs on Windows runners without a separate copy.
+- **Windows compatibility.** The binary lookup also accepts `native/target/release/zepa.exe` so the same script runs on Windows runners without a separate copy.
 
-`scripts/test_b2_typed_ir_benchmark.sh` validates the raw CSV contract, the provenance sidecar schema, the cross-platform baseline table header and row count, and the `time_backend` value. `scripts/test_aggregate_b2_typed_ir.sh` validates the aggregator's deterministic per-suite mean. CI runs both regression tests, executes the benchmark with five repeats and one warm-up, aggregates the summary, and uploads the raw CSV, provenance, summary, and baseline as `zap-b2-typed-ir-baseline-<sha>` artifacts.
+`scripts/test_b2_typed_ir_benchmark.sh` validates the raw CSV contract, the provenance sidecar schema, the cross-platform baseline table header and row count, and the `time_backend` value. `scripts/test_aggregate_b2_typed_ir.sh` validates the aggregator's deterministic per-suite mean. CI runs both regression tests, executes the benchmark with five repeats and one warm-up, aggregates the summary, and uploads the raw CSV, provenance, summary, and baseline as `zepa-b2-typed-ir-baseline-<sha>` artifacts.
 
 The baseline is intentionally machine-dependent. It is intended for repeated measurement on the same runner with the same toolchain. Cross-target comparison is recorded as evidence the runner executed on each platform; performance portability is not claimed.
 
 ## References
 
 [1]: ../scripts/test_p105_layers.sh "P1-05 deterministic test-layer runner"
-[2]: ../.github/workflows/ci.yml "Zap CI quality and cross-platform build matrix"
+[2]: ../.github/workflows/ci.yml "Zepa CI quality and cross-platform build matrix"
 [3]: ../scripts/benchmark_native.sh "Native benchmark runner and provenance sidecar"
 [4]: ../scripts/aggregate_benchmark.sh "Deterministic benchmark aggregation with variance fields"
 [5]: ../scripts/check_benchmark_regression.sh "Mean and p95 benchmark regression comparator"

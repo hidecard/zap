@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-REPORT="${ZAP_B2_MILESTONE_REPORT:-$ROOT_DIR/target/b2-milestone-report.tsv}"
+REPORT="${ZEPA_B2_MILESTONE_REPORT:-${ZAP_B2_MILESTONE_REPORT:-$ROOT_DIR/target/b2-milestone-report.tsv}}"
 mkdir -p "$(dirname "$REPORT")"
 printf 'gate\tcommand\tstatus\tresult\n' > "$REPORT"
 
@@ -23,7 +23,7 @@ failures=0
 for entry in "${gates[@]}"; do
   gate="${entry%%|*}"
   command="${entry#*|}"
-  log="$(mktemp "${TMPDIR:-/tmp}/zap-b2-${gate}.XXXXXX.log")"
+  log="$(mktemp "${TMPDIR:-/tmp}/zepa-b2-${gate}.XXXXXX.log")"
   set +e
   bash "$command" >"$log" 2>&1
   status=$?

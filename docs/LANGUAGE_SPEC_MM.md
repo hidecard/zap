@@ -1,16 +1,16 @@
 **လက်ရှိ release line:** v2.11.19
-# Zap Language Specification
+# Zepa Language Specification
 
-**ရည်ရွယ်ချက်:** Zap ၏ syntax၊ typing၊ runtime behavior၊ diagnostics၊ compatibility နှင့် version decision များအတွက် canonical normative owner ဖြစ်သည်။
-**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZAP_MM.md) · [Syntax reference](SYNTAX_GUIDE.md) · [Stdlib reference](STDLIB_INDEX_MM.md) · [Package author guide](PACKAGE.md) · [Runtime state](RUNTIME_STATE_MM.md) · [Deployment boundaries](DEPLOYMENT_MM.md)
+**ရည်ရွယ်ချက်:** Zepa ၏ syntax၊ typing၊ runtime behavior၊ diagnostics၊ compatibility နှင့် version decision များအတွက် canonical normative owner ဖြစ်သည်။
+**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZEPA_MM.md) · [Syntax reference](SYNTAX_GUIDE.md) · [Stdlib reference](STDLIB_INDEX_MM.md) · [Package author guide](PACKAGE.md) · [Runtime state](RUNTIME_STATE_MM.md) · [Deployment boundaries](DEPLOYMENT_MM.md)
 
-**Specification အခြေအနေ:** Zap v2.11.18 အတွက် normative foundation
+**Specification အခြေအနေ:** Zepa v2.11.18 အတွက် normative foundation
 
 ဤစာတမ်းသည် language semantics များအတွက် canonical index ဖြစ်သည်။ အဟောင်း guide တစ်ခုခုသည် ဤစာတမ်းနှင့် မကိုက်ညီပါက specification နှင့် ကိုက်ညီအောင် implementation/test များကို ပြင်ရမည်။ Legacy behavior ကို အလိုအလျောက် normative အဖြစ် မယူဆဘဲ compatibility exception အဖြစ် အတိအကျ မှတ်တမ်းတင်ရမည်။
 
 ## ၁။ Source နှင့် execution model
 
-Zap program သည် `.zp` extension ပါသော UTF-8 source file ဖြစ်သည်။ Canonical native pipeline သည် **source → lexer → AST parser → evaluator** ဖြစ်သည်။ Evaluator သည် parse လုပ်ပြီးသား AST ကို တိုက်ရိုက် execute လုပ်ပြီး function/method body များကို source line ပြန်တည်ဆောက်ခြင်း မပြုပါ။ Source file ကို `zap <file.zp>` သို့မဟုတ် `zap run <file.zp>` ဖြင့် run နိုင်သည်။
+Zepa program သည် `.zp` extension ပါသော UTF-8 source file ဖြစ်သည်။ Canonical native pipeline သည် **source → lexer → AST parser → evaluator** ဖြစ်သည်။ Evaluator သည် parse လုပ်ပြီးသား AST ကို တိုက်ရိုက် execute လုပ်ပြီး function/method body များကို source line ပြန်တည်ဆောက်ခြင်း မပြုပါ။ Source file ကို `zepa <file.zp>` သို့မဟုတ် `zepa run <file.zp>` ဖြင့် run နိုင်သည်။
 
 Indentation သည် block များကို သတ်မှတ်သည်။ Statement များတွင် declaration၊ assignment၊ expression statement၊ `say`၊ `return`၊ conditional၊ loop၊ function၊ class နှင့် explicit module/import form များ ပါဝင်သည်။ Parser သည် malformed structure ကို panic မဖြစ်စေဘဲ structured diagnostic ဖြင့် reject ရမည်။
 
@@ -38,7 +38,7 @@ Static check များသည် declared annotation၊ collection element exp
 
 ## ၄။ Functions၊ calls နှင့် closures
 
-Function တစ်ခုတွင် name၊ ordered parameter များ၊ optional annotation များ၊ optional default expression များ၊ optional return annotation နှင့် AST body ပါဝင်သည်။ Declared function name ကို first-class callable value အဖြစ် evaluate လုပ်ပြီး ထို value ကို assign လုပ်ခြင်း၊ argument အဖြစ်ပေးခြင်း၊ return ပြန်ခြင်းနှင့် callable expression တစ်ခုခုမှ invoke လုပ်ခြင်းတို့ ပြုလုပ်နိုင်သည်။ Call contract အရ positional သို့မဟုတ် named argument သုံးနိုင်သည်။ Argument မပေးထားသည့်အခါ default ကို evaluate လုပ်သည်။ Duplicate၊ unknown၊ တစ်ကြိမ်ထက်ပိုပေးသော argument သို့မဟုတ် callable မဟုတ်သည့် value ကို invoke လုပ်ခြင်းတို့သည် error ဖြစ်ပြီး arity/type failure များသည် deterministic runtime message သုံးသည်။ Closure သည် implementation က သတ်မှတ်ထားသော lexical environment ကို capture လုပ်ပြီး ownership/cycle behavior သည် memory contract အတိုင်း ဖြစ်ရမည်။ Callable value ကို `<callable>` ဟု ပြသပြီး deterministic `{"__zap_variant":"callable"}` marker အဖြစ် serialize လုပ်သည်။ Executable code မပါသောကြောင့် ထို marker ကို deserialize ပြန်မလုပ်နိုင်ပါ။
+Function တစ်ခုတွင် name၊ ordered parameter များ၊ optional annotation များ၊ optional default expression များ၊ optional return annotation နှင့် AST body ပါဝင်သည်။ Declared function name ကို first-class callable value အဖြစ် evaluate လုပ်ပြီး ထို value ကို assign လုပ်ခြင်း၊ argument အဖြစ်ပေးခြင်း၊ return ပြန်ခြင်းနှင့် callable expression တစ်ခုခုမှ invoke လုပ်ခြင်းတို့ ပြုလုပ်နိုင်သည်။ Call contract အရ positional သို့မဟုတ် named argument သုံးနိုင်သည်။ Argument မပေးထားသည့်အခါ default ကို evaluate လုပ်သည်။ Duplicate၊ unknown၊ တစ်ကြိမ်ထက်ပိုပေးသော argument သို့မဟုတ် callable မဟုတ်သည့် value ကို invoke လုပ်ခြင်းတို့သည် error ဖြစ်ပြီး arity/type failure များသည် deterministic runtime message သုံးသည်။ Closure သည် implementation က သတ်မှတ်ထားသော lexical environment ကို capture လုပ်ပြီး ownership/cycle behavior သည် memory contract အတိုင်း ဖြစ်ရမည်။ Callable value ကို `<callable>` ဟု ပြသပြီး deterministic `{"__zepa_variant":"callable"}` marker အဖြစ် serialize လုပ်သည်။ Executable code မပါသောကြောင့် ထို marker ကို deserialize ပြန်မလုပ်နိုင်ပါ။
 
 ## ၅။ Control flow နှင့် modules
 

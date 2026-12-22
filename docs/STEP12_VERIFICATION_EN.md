@@ -2,7 +2,7 @@
 
 **Baseline:** master `8611bc42`, release line v2.11.18 (`native/Cargo.toml` — authoritative version source)
 **Date:** 2026-12-09
-**Method:** static read-only comparison of repo docs against the native implementation. No gates, cargo, or Zap scripts were run. Nothing in this note was pushed.
+**Method:** static read-only comparison of repo docs against the native implementation. No gates, cargo, or Zepa scripts were run. Nothing in this note was pushed.
 
 ## Summary
 
@@ -21,7 +21,7 @@
 
 ### Drift 1 — index baseline stale (FIXED in prepared file)
 
-`docs/STDLIB_INDEX_EN.md` said "Verified baseline: Zap v2.11.7 development line" and "cataloged as stable for the v2.11.7 development line". The release line is v2.11.18. Fixed in the prepared `docs/STDLIB_INDEX_EN.md` (both occurrences → v2.11.18). Same staleness in `docs/STDLIB_INDEX_MM.md` — fixed mechanically (version strings only, no Burmese prose touched).
+`docs/STDLIB_INDEX_EN.md` said "Verified baseline: Zepa v2.11.7 development line" and "cataloged as stable for the v2.11.7 development line". The release line is v2.11.18. Fixed in the prepared `docs/STDLIB_INDEX_EN.md` (both occurrences → v2.11.18). Same staleness in `docs/STDLIB_INDEX_MM.md` — fixed mechanically (version strings only, no Burmese prose touched).
 
 ### Drift 2 — index missing a cataloged builtin (FIXED in prepared file)
 
@@ -45,7 +45,7 @@ Prepared fix: `native/stdlib_catalog.patch` adds the three `stable_builtin!` ent
 
 ### Bootstrap builtins are a separate namespace — not drift
 
-The Python reference `_BUILTIN_SPECS` in `host/zap-bootstrap/c_backend.py` has 31 entries (`str`, `int`, `json`, `len_str`, `keys`, `values`, `has_key`, `contains`, `push`, `reverse`, `argv`, `argc`, `read_file`, `write_file`, `exists`, `is_error`, `error`, `error_message`, `unwrap`, `some`, `none`, `option_is_some`, `is_some`, `option_is_none`, `is_none`, `option_unwrap_or`, `async`, `await`, `join`, `diagnostic`, `equal`). These are bootstrap-layer names, not the public stdlib catalog (68 entries). `read_file`, `write_file`, and `diagnostic` exist only in the bootstrap layer — they are not native public builtins and correctly do not appear in the catalog or index. `exists` appears in both namespaces with different implementations (bootstrap `file_exists` helper vs native confined-path `exists`); the name collision is noted for the Step 5 owners, not changed here.
+The Python reference `_BUILTIN_SPECS` in `host/zepa-bootstrap/c_backend.py` has 31 entries (`str`, `int`, `json`, `len_str`, `keys`, `values`, `has_key`, `contains`, `push`, `reverse`, `argv`, `argc`, `read_file`, `write_file`, `exists`, `is_error`, `error`, `error_message`, `unwrap`, `some`, `none`, `option_is_some`, `is_some`, `option_is_none`, `is_none`, `option_unwrap_or`, `async`, `await`, `join`, `diagnostic`, `equal`). These are bootstrap-layer names, not the public stdlib catalog (68 entries). `read_file`, `write_file`, and `diagnostic` exist only in the bootstrap layer — they are not native public builtins and correctly do not appear in the catalog or index. `exists` appears in both namespaces with different implementations (bootstrap `file_exists` helper vs native confined-path `exists`); the name collision is noted for the Step 5 owners, not changed here.
 
 ## M3-LSP-01 — findings
 
@@ -62,12 +62,12 @@ In `docs/DOCUMENTATION_NAVIGATION_EN.md` and `docs/DOCUMENTATION_NAVIGATION_MM.m
 
 ### Drift 6 — roadmap / current-status CI evidence stale (FIXED in prepared ROADMAP_EN.md)
 
-`docs/ROADMAP_EN.md` and `docs/CURRENT_STATUS_EN.md` cited "master `b5b5fa1`" and CI run `42849365359` (which failed the `run_zap()` smoke). The prepared `docs/ROADMAP_EN.md` updates the evidence paragraph to master `8611bc42` and the smoke-success runs 48195734317 / 48198429451 / 48201179181, with run 48203479329 noted as in progress at check time. `CURRENT_STATUS_EN.md` was read but not prepared — it is a 19 KB status page whose CI paragraph needs the same refresh by its owner at push time (listed in PUSH_NOTES.md as remaining work).
+`docs/ROADMAP_EN.md` and `docs/CURRENT_STATUS_EN.md` cited "master `b5b5fa1`" and CI run `42849365359` (which failed the `run_zepa()` smoke). The prepared `docs/ROADMAP_EN.md` updates the evidence paragraph to master `8611bc42` and the smoke-success runs 48195734317 / 48198429451 / 48201179181, with run 48203479329 noted as in progress at check time. `CURRENT_STATUS_EN.md` was read but not prepared — it is a 19 KB status page whose CI paragraph needs the same refresh by its owner at push time (listed in PUSH_NOTES.md as remaining work).
 
 ### In sync (verified)
 
 - `README.md`: release line and download links all v2.11.18.
-- `docs/DOCUMENTATION_NAVIGATION_EN.md` header: "Verified baseline: Zap v2.11.18".
+- `docs/DOCUMENTATION_NAVIGATION_EN.md` header: "Verified baseline: Zepa v2.11.18".
 - `docs/STDLIB_POLICY_EN.md` header/baseline: v2.11.18 (only the release-decision line was stale).
 
 ## What was NOT verified (needs execution, out of scope)

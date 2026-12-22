@@ -1,7 +1,7 @@
 **လက်ရှိ release line:** v2.11.19
 # v2.4.0 နောက်ပိုင်း ပြင်ဆင်ချက်နှင့် Provenance မှတ်တမ်း
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
 **မှတ်တမ်းအခြေအနေ:** လက်ရှိ master ၏ follow-up record; v2.4.0 သည် immutable ဖြစ်သည်
 
@@ -9,7 +9,7 @@
 
 ## Provenance boundary
 
-Publish လုပ်ပြီးသော [`v2.4.0` release](https://github.com/hidecard/zap/releases/tag/v2.4.0) နှင့် annotated tag များသည် immutable ဖြစ်သည်။ v2.4.0 ကို install လုပ်သော user သည် ထို tag နှင့် သက်ဆိုင်သော binary၊ checksum၊ signature၊ provenance metadata နှင့် documentation များကိုသာ ရရှိမည်ဖြစ်သည်။ နောက်ပိုင်း `master` commit များသည် သီးခြား version decision နှင့် release validation လိုအပ်သည်။
+Publish လုပ်ပြီးသော [`v2.4.0` release](https://github.com/hidecard/zepa/releases/tag/v2.4.0) နှင့် annotated tag များသည် immutable ဖြစ်သည်။ v2.4.0 ကို install လုပ်သော user သည် ထို tag နှင့် သက်ဆိုင်သော binary၊ checksum၊ signature၊ provenance metadata နှင့် documentation များကိုသာ ရရှိမည်ဖြစ်သည်။ နောက်ပိုင်း `master` commit များသည် သီးခြား version decision နှင့် release validation လိုအပ်သည်။
 
 | Boundary | အဓိပ္ပာယ် |
 |---|---|
@@ -33,7 +33,7 @@ Branch သို့မဟုတ် pull request တစ်ခုတွင် ရ�
 
 ## ကိုးကားချက်များ
 
-1. [Zap v2.4.0 release](https://github.com/hidecard/zap/releases/tag/v2.4.0)။
+1. [Zepa v2.4.0 release](https://github.com/hidecard/zepa/releases/tag/v2.4.0)။
 2. [Normative language specification](LANGUAGE_SPEC_MM.md)။
 3. [Framework Foundation boundary](FRAMEWORK_MM.md)။
 4. [Documentation navigation](DOCUMENTATION_NAVIGATION_MM.md)။

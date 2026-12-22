@@ -345,25 +345,25 @@ fn value_to_json_inner(
             result
         }
         Value::ResultOk(value) => Ok(serde_json::json!({
-            "__zap_variant":"ok",
+            "__zepa_variant":"ok",
             "value":value_to_json_inner(value, depth + 1, state)?
         })),
         Value::ResultErr(value) => Ok(serde_json::json!({
-            "__zap_variant":"err",
+            "__zepa_variant":"err",
             "value":value_to_json_inner(value, depth + 1, state)?
         })),
         Value::OptionSome(value) => Ok(serde_json::json!({
-            "__zap_variant":"some",
+            "__zepa_variant":"some",
             "value":value_to_json_inner(value, depth + 1, state)?
         })),
-        Value::OptionNone => Ok(serde_json::json!({"__zap_variant":"none"})),
-        Value::Callable(_) => Ok(serde_json::json!({"__zap_variant":"callable"})),
+        Value::OptionNone => Ok(serde_json::json!({"__zepa_variant":"none"})),
+        Value::Callable(_) => Ok(serde_json::json!({"__zepa_variant":"callable"})),
         Value::Future(value) => Ok(serde_json::json!({
-            "__zap_variant":"future",
+            "__zepa_variant":"future",
             "value":value_to_json_inner(value, depth + 1, state)?
         })),
         Value::ScheduledFuture(id) => Ok(serde_json::json!({
-            "__zap_variant":"future",
+            "__zepa_variant":"future",
             "state":"scheduled",
             "task_id":id
         })),
@@ -377,14 +377,17 @@ pub fn json_to_value(v: serde_json::Value) -> Result<Value, String> {
         serde_json::Value::Number(x) => x
             .as_i64()
             .map(Value::Number)
-            .ok_or_else(|| "JSON number is outside Zap's integer range".to_string()),
+            .ok_or_else(|| "JSON number is outside Zepa's integer range".to_string()),
         serde_json::Value::String(x) => Ok(Value::Text(x)),
         serde_json::Value::Array(xs) => xs
             .into_iter()
             .map(json_to_value)
             .collect::<Result<Vec<_>, _>>()
             .map(Value::List),
-        serde_json::Value::Object(mut m) => match m.remove("__zap_variant") {
+        serde_json::Value::Object(mut m) => match m
+            .remove("__zepa_variant")
+            .or_else(|| m.remove("__zap_variant"))
+        {
             Some(serde_json::Value::String(tag)) => match tag.as_str() {
                 "ok" | "err" | "some" => {
                     let value = m
@@ -408,9 +411,9 @@ pub fn json_to_value(v: serde_json::Value) -> Result<Value, String> {
                         .ok_or_else(|| "JSON future variant is missing its value".to_string())?;
                     Ok(Value::Future(Box::new(json_to_value(value)?)))
                 }
-                _ => Err(format!("unknown Zap JSON variant: {tag}")),
+                _ => Err(format!("unknown Zepa JSON variant: {tag}")),
             },
-            Some(other) => Err(format!("Zap JSON variant must be text, got {other}")),
+            Some(other) => Err(format!("Zepa JSON variant must be text, got {other}")),
             None => m
                 .into_iter()
                 .map(|(k, value)| json_to_value(value).map(|value| (k, value)))
@@ -1197,7 +1200,7 @@ fn direct_builtin_with_context_inner(
                 // slot delta. Charging full logical size for copies made
                 // append-built lists quadratic in the budget: building a
                 // 1000-element list charged ~500x its logical size, so
-                // legitimate programs (e.g. the Zap-owned seed lowering
+                // legitimate programs (e.g. the Zepa-owned seed lowering
                 // gate) exhausted even the maximum configured budget.
                 // Every element and slot is still charged exactly once,
                 // so the budget still trips on genuine blowup.
@@ -1223,7 +1226,7 @@ fn direct_builtin_with_context_inner(
 }
 
 fn untrusted_mode() -> bool {
-    std::env::var("ZAP_UNTRUSTED").as_deref() == Ok("1")
+    crate::env_compat::env_var("ZEPA_UNTRUSTED").as_deref() == Ok("1")
 }
 
 fn require_capability(capability: &str) -> Result<(), String> {
@@ -1297,7 +1300,7 @@ fn atomic_write_with_context(
         })
         .unwrap_or_else(|| ATOMIC_WRITE_COUNTER_FALLBACK.fetch_add(1, Ordering::Relaxed));
     let temporary = parent.join(format!(
-        ".{file_name}.zap-tmp-{}-{counter}",
+        ".{file_name}.zepa-tmp-{}-{counter}",
         std::process::id()
     ));
     let result = (|| {
@@ -1517,9 +1520,13 @@ fn direct_system_builtin_with_context(
                 return Err(format!("{name} expects a text key"));
             };
             if name == "env" {
-                Ok(Some(Value::Text(std::env::var(key).unwrap_or_default())))
+                Ok(Some(Value::Text(
+                    crate::env_compat::env_var(key).unwrap_or_default(),
+                )))
             } else {
-                Ok(Some(Value::Bool(std::env::var_os(key).is_some())))
+                Ok(Some(Value::Bool(
+                    crate::env_compat::env_var_os(key).is_some(),
+                )))
             }
         }
         "env_get" => {
@@ -1530,7 +1537,7 @@ fn direct_system_builtin_with_context(
                 return Err("env_get expects two text arguments".into());
             };
             Ok(Some(Value::Text(
-                std::env::var(key).unwrap_or_else(|_| default.clone()),
+                crate::env_compat::env_var(key).unwrap_or_else(|_| default.clone()),
             )))
         }
         "config_dir" => {
@@ -1858,7 +1865,7 @@ fn web_request_id(headers: &HashMap<String, String>, context: Option<&ExecutionC
                 .fetch_add(1, Ordering::Relaxed)
         })
         .unwrap_or_else(|| WEB_REQUEST_IDS_FALLBACK.fetch_add(1, Ordering::Relaxed));
-    format!("zap-{id}")
+    format!("zepa-{id}")
 }
 
 fn web_http_reason(status: i64) -> &'static str {
@@ -3426,17 +3433,19 @@ pub(crate) fn check_field_visibility(
     if metadata.visibility == "public" {
         return Ok(());
     }
-    let caller = vars.get("__zap_owner_class").and_then(|value| match value {
-        Value::Text(class) => Some(class.as_str()),
-        _ => None,
-    });
-    let caller_module = vars.get("__zap_module").and_then(|value| match value {
+    let caller = vars
+        .get("__zepa_owner_class")
+        .and_then(|value| match value {
+            Value::Text(class) => Some(class.as_str()),
+            _ => None,
+        });
+    let caller_module = vars.get("__zepa_module").and_then(|value| match value {
         Value::Text(module) => Some(module.as_str()),
         _ => None,
     });
     let owner_module = metadata
         .closure
-        .get("__zap_module")
+        .get("__zepa_module")
         .and_then(|value| match value {
             Value::Text(module) => Some(module.clone()),
             _ => None,
@@ -3621,7 +3630,7 @@ pub(crate) fn initialize_object_fields(
         let mut local = caller_vars.clone();
         local.insert("self".into(), object.clone());
         local.insert(
-            "__zap_owner_class".into(),
+            "__zepa_owner_class".into(),
             Value::Text(class_name.to_string()),
         );
         let evaluated = ast_expression_with_context(value, &local, funcs, context)?;
@@ -3639,7 +3648,7 @@ pub(crate) fn check_method_visibility(
     if function.visibility == "public" {
         return Ok(());
     }
-    let caller = match vars.get("__zap_owner_class") {
+    let caller = match vars.get("__zepa_owner_class") {
         Some(Value::Text(class)) => class.as_str(),
         _ => {
             return Err(format!(
@@ -4273,7 +4282,7 @@ fn call_method_with_arguments(
     if let Some(frame) = &ast_frame {
         frame.try_insert_local("self".into(), self_value)?;
     }
-    if let Some(Value::Text(owner_class)) = local.get("__zap_owner_class").cloned() {
+    if let Some(Value::Text(owner_class)) = local.get("__zepa_owner_class").cloned() {
         if let Some(Value::Text(parent_class)) = funcs
             .get(&format!("{owner_class}.__parent__"))
             .and_then(|parent| parent.body.first())
@@ -4826,7 +4835,7 @@ fn register_ast_function(
     });
     insert_ast_function_with_charge(spec.name.to_string(), function.clone(), funcs, context)?;
     if spec.exported {
-        funcs.insert(format!("__zap_export_fn__:{}", spec.name), function);
+        funcs.insert(format!("__zepa_export_fn__:{}", spec.name), function);
     }
     Ok(())
 }
@@ -4947,7 +4956,7 @@ fn register_ast_class(
             }
             let method_closure = EnvFrame::child(Rc::clone(frame));
             method_closure
-                .try_insert_local("__zap_owner_class".into(), Value::Text(name.to_string()))?;
+                .try_insert_local("__zepa_owner_class".into(), Value::Text(name.to_string()))?;
             insert_ast_function_with_charge(
                 format!("{name}.{method}"),
                 Rc::new(Function {
@@ -5195,7 +5204,7 @@ fn execute_ast_program_with_frame(
                 };
                 frame.try_insert_local(name.clone(), evaluated)?;
                 if *exported {
-                    frame.try_insert_local(format!("__zap_export_var__:{name}"), Value::None)?;
+                    frame.try_insert_local(format!("__zepa_export_var__:{name}"), Value::None)?;
                 }
                 Flow::Continue
             }
@@ -5379,7 +5388,7 @@ fn attach_module_function_scope(
     let visible = module_funcs
         .iter()
         .filter_map(|(key, function)| {
-            if key.starts_with("__zap_export_fn__:") {
+            if key.starts_with("__zepa_export_fn__:") {
                 None
             } else {
                 Some((key.clone(), function.clone()))
@@ -5443,7 +5452,7 @@ fn load_module_with_context(
         if explicit {
             let exported_vars = module_vars
                 .keys()
-                .filter_map(|key| key.strip_prefix("__zap_export_var__:").map(str::to_string))
+                .filter_map(|key| key.strip_prefix("__zepa_export_var__:").map(str::to_string))
                 .collect::<Vec<_>>();
             for name in exported_vars {
                 if let Some(value) = module_vars.get(&name).cloned() {
@@ -5452,7 +5461,7 @@ fn load_module_with_context(
             }
             let exported_funcs = module_funcs
                 .keys()
-                .filter_map(|key| key.strip_prefix("__zap_export_fn__:").map(str::to_string))
+                .filter_map(|key| key.strip_prefix("__zepa_export_fn__:").map(str::to_string))
                 .collect::<Vec<_>>();
             for name in exported_funcs {
                 if let Some(function) = module_funcs.get(&name).cloned() {
@@ -5461,12 +5470,12 @@ fn load_module_with_context(
             }
         } else {
             for (key, value) in module_vars {
-                if !key.starts_with("__zap_export_var__:") {
+                if !key.starts_with("__zepa_export_var__:") {
                     vars.insert(key, value);
                 }
             }
             for (key, function) in module_funcs {
-                if !key.starts_with("__zap_export_fn__:") {
+                if !key.starts_with("__zepa_export_fn__:") {
                     funcs.insert(key, function);
                 }
             }
@@ -5511,7 +5520,7 @@ fn load_module_with_context(
     };
     let mut module_vars = HashMap::new();
     module_vars.insert(
-        "__zap_module".into(),
+        "__zepa_module".into(),
         Value::Text(canonical.display().to_string()),
     );
     let mut module_funcs = HashMap::new();
@@ -5535,7 +5544,7 @@ fn load_module_with_context(
     if explicit {
         let exported_vars = module_vars
             .keys()
-            .filter_map(|key| key.strip_prefix("__zap_export_var__:").map(str::to_string))
+            .filter_map(|key| key.strip_prefix("__zepa_export_var__:").map(str::to_string))
             .collect::<Vec<_>>();
         for name in exported_vars {
             if let Some(value) = module_vars.get(&name).cloned() {
@@ -5544,7 +5553,7 @@ fn load_module_with_context(
         }
         let exported_funcs = module_funcs
             .keys()
-            .filter_map(|key| key.strip_prefix("__zap_export_fn__:").map(str::to_string))
+            .filter_map(|key| key.strip_prefix("__zepa_export_fn__:").map(str::to_string))
             .collect::<Vec<_>>();
         for name in exported_funcs {
             if let Some(function) = module_funcs.get(&name).cloned() {
@@ -5553,12 +5562,12 @@ fn load_module_with_context(
         }
     } else {
         for (key, value) in module_vars {
-            if !key.starts_with("__zap_export_var__:") && key != "__zap_module" {
+            if !key.starts_with("__zepa_export_var__:") && key != "__zepa_module" {
                 vars.insert(key, value);
             }
         }
         for (key, function) in module_funcs {
-            if !key.starts_with("__zap_export_fn__:") {
+            if !key.starts_with("__zepa_export_fn__:") {
                 funcs.insert(key, function);
             }
         }
@@ -5696,7 +5705,7 @@ pub(crate) fn execute_lines_with_context(
                     let (method_body, method_end) = indented(&body, j + 1);
                     let mut method_closure = vars.clone();
                     method_closure
-                        .insert("__zap_owner_class".into(), Value::Text(class_name.clone()));
+                        .insert("__zepa_owner_class".into(), Value::Text(class_name.clone()));
                     funcs.insert(
                         format!("{class_name}.{}", method_name.trim()),
                         Rc::new(Function {
@@ -5761,7 +5770,7 @@ pub(crate) fn execute_lines_with_context(
             );
             if is_export {
                 funcs.insert(
-                    format!("__zap_export_fn__:{name}"),
+                    format!("__zepa_export_fn__:{name}"),
                     Rc::new(Function {
                         visibility: "public".into(),
                         params: Vec::new(),
@@ -5904,7 +5913,7 @@ pub(crate) fn execute_lines_with_context(
                     flow => return Ok(flow),
                 }
             } else {
-                println!("[Zap native] module declared: {spec}");
+                println!("[Zepa native] module declared: {spec}");
             }
             i += 1;
             continue;
@@ -5930,7 +5939,7 @@ pub(crate) fn execute_lines_with_context(
             let name = name.to_string();
             vars.insert(name.clone(), value);
             if is_export {
-                vars.insert(format!("__zap_export_var__:{name}"), Value::None);
+                vars.insert(format!("__zepa_export_var__:{name}"), Value::None);
             }
             i += 1;
             continue;
@@ -6081,7 +6090,7 @@ mod tests {
     #[test]
     fn imports_modules_through_the_canonical_ast_executor() {
         let root = std::env::temp_dir().join(format!(
-            "zap-ast-module-{}-{}",
+            "zepa-ast-module-{}-{}",
             std::process::id(),
             super::ATOMIC_WRITE_COUNTER_FALLBACK.fetch_add(1, Ordering::Relaxed)
         ));
@@ -6097,8 +6106,8 @@ mod tests {
         let mut funcs = HashMap::<String, Rc<Function>>::new();
         execute_ast_program(&program, &mut vars, &mut funcs, &root)
             .expect("module import should use the AST executor");
-        assert_eq!(vars.get("result"), Some(&Value::Text("Zap!".into())));
-        assert!(!vars.contains_key("__zap_export_var__:suffix"));
+        assert_eq!(vars.get("result"), Some(&Value::Text("Zepa!".into())));
+        assert!(!vars.contains_key("__zepa_export_var__:suffix"));
         assert!(funcs
             .get("greet")
             .is_some_and(|function| function.ast_body.is_some()));
@@ -6108,7 +6117,7 @@ mod tests {
     #[test]
     fn function_calls_preserve_module_base_for_nested_relative_imports() {
         let root = std::env::temp_dir().join(format!(
-            "zap-nested-module-{}-{}",
+            "zepa-nested-module-{}-{}",
             std::process::id(),
             super::ATOMIC_WRITE_COUNTER_FALLBACK.fetch_add(1, Ordering::Relaxed)
         ));
@@ -6127,14 +6136,14 @@ mod tests {
         let mut funcs = HashMap::<String, Rc<Function>>::new();
         execute_ast_program(&program, &mut vars, &mut funcs, &root)
             .expect("nested relative import should use the defining module base");
-        assert_eq!(vars.get("result"), Some(&Value::Text("Zap!".into())));
+        assert_eq!(vars.get("result"), Some(&Value::Text("Zepa!".into())));
         let _ = fs::remove_dir_all(root);
     }
 
     #[test]
     fn repeated_module_execution_reuses_cache_until_context_reset() {
         let root = std::env::temp_dir().join(format!(
-            "zap-module-reset-{}-{}",
+            "zepa-module-reset-{}-{}",
             std::process::id(),
             super::ATOMIC_WRITE_COUNTER_FALLBACK.fetch_add(1, Ordering::Relaxed)
         ));
@@ -6226,7 +6235,7 @@ mod tests {
         );
         assert_eq!(
             vars.get("encoded"),
-            Some(&Value::Text("{\"__zap_variant\":\"callable\"}".into()))
+            Some(&Value::Text("{\"__zepa_variant\":\"callable\"}".into()))
         );
     }
 
@@ -6505,7 +6514,7 @@ mod tests {
         let mut vars = HashMap::<String, Value>::new();
         let mut funcs = HashMap::<String, Rc<Function>>::new();
         execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
-            .expect("async_capabilities should execute from Zap source");
+            .expect("async_capabilities should execute from Zepa source");
         let Value::Map(boundary) = vars.get("boundary").expect("capability result") else {
             panic!("async_capabilities should return a map");
         };
@@ -6691,7 +6700,7 @@ mod tests {
     #[test]
     fn line_builtins_reject_oversized_results_before_unbounded_growth() {
         let path =
-            std::env::temp_dir().join(format!("zap-read-lines-limit-{}.txt", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-read-lines-limit-{}.txt", std::process::id()));
         let content = "x\n".repeat(MAX_RUNTIME_COLLECTION_ITEMS + 1);
         fs::write(&path, content).expect("line fixture should be written");
         let read_error = direct_io_builtin(
@@ -6947,7 +6956,7 @@ mod tests {
     }
 
     #[test]
-    fn append_built_list_fits_a_modest_budget_from_zap_source() {
+    fn append_built_list_fits_a_modest_budget_from_zepa_source() {
         let program = parse_program(
             "let xs = []\nlet i = 0\nwhile i < 2000:\n    xs = append(xs, {\"op\": \"load\", \"name\": \"x\"})\n    i = i + 1\n",
         )
@@ -7100,7 +7109,7 @@ mod tests {
         let mut vars = HashMap::<String, Value>::new();
         let mut funcs = HashMap::<String, Rc<Function>>::new();
         execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
-            .expect("memory_stats should execute from Zap source");
+            .expect("memory_stats should execute from Zepa source");
         let Value::Map(stats) = vars.get("stats").expect("memory_stats result") else {
             panic!("memory_stats should return a map");
         };
@@ -7178,12 +7187,12 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
     #[test]
     fn filesystem_metadata_and_atomic_write_are_deterministic() {
         let path = std::env::temp_dir().join(format!(
-            "zap-atomic-write-{}-{}.txt",
+            "zepa-atomic-write-{}-{}.txt",
             std::process::id(),
             super::ATOMIC_WRITE_COUNTER_FALLBACK.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
         let _ = fs::remove_file(&path);
-        super::atomic_write(&path, "hello Zap").expect("atomic write should create a file");
+        super::atomic_write(&path, "hello Zepa").expect("atomic write should create a file");
         let Value::Map(metadata) =
             super::file_metadata(&path).expect("metadata should be readable")
         else {
@@ -7196,7 +7205,7 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
         super::atomic_write(&path, "updated").expect("atomic write should replace a file");
         assert_eq!(fs::read_to_string(&path).expect("updated file"), "updated");
         let parent = path.parent().expect("temporary directory parent");
-        let prefix = format!(".{}.zap-tmp-", path.file_name().unwrap().to_string_lossy());
+        let prefix = format!(".{}.zepa-tmp-", path.file_name().unwrap().to_string_lossy());
         assert!(!fs::read_dir(parent)
             .expect("temporary directory listing")
             .flatten()
@@ -7207,17 +7216,18 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
     #[test]
     fn web_static_assets_are_typed_and_confined() {
         let root = std::env::temp_dir().join(format!(
-            "zap-web-assets-{}-{}",
+            "zepa-web-assets-{}-{}",
             std::process::id(),
             super::ATOMIC_WRITE_COUNTER_FALLBACK.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
         let assets = root.join("assets");
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&assets).expect("asset fixture directory should be created");
-        fs::write(root.join("index.html"), "<h1>Zap</h1>").expect("HTML fixture should be written");
+        fs::write(root.join("index.html"), "<h1>Zepa</h1>")
+            .expect("HTML fixture should be written");
         fs::write(assets.join("app.css"), ".app { color: blue; }")
             .expect("CSS fixture should be written");
-        fs::write(assets.join("app.js"), "console.log('Zap');")
+        fs::write(assets.join("app.js"), "console.log('Zepa');")
             .expect("JavaScript fixture should be written");
         fs::write(assets.join("secret.bin"), [0_u8, 1_u8, 2_u8])
             .expect("unsupported fixture should be written");
@@ -7241,7 +7251,10 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
             index.get("content_type"),
             Some(&Value::Text("text/html; charset=utf-8".into()))
         );
-        assert_eq!(index.get("body"), Some(&Value::Text("<h1>Zap</h1>".into())));
+        assert_eq!(
+            index.get("body"),
+            Some(&Value::Text("<h1>Zepa</h1>".into()))
+        );
 
         let css = direct_io_builtin(
             "web_static",
@@ -7299,7 +7312,7 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
             panic!("SPA response must be a map");
         };
         assert_eq!(spa.get("status"), Some(&Value::Number(200)));
-        assert_eq!(spa.get("body"), Some(&Value::Text("<h1>Zap</h1>".into())));
+        assert_eq!(spa.get("body"), Some(&Value::Text("<h1>Zepa</h1>".into())));
 
         let missing = direct_io_builtin(
             "web_static",
@@ -7350,7 +7363,7 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
     #[test]
     fn evaluates_configuration_builtins_from_native_ast() {
         let program = parse_program(
-            "let fallback: text = env_get(\"ZAP_TEST_MISSING_ENV\", \"fallback\")\nlet directory: text = config_dir()\nlet file: text = config_path(\"settings.json\")\n",
+            "let fallback: text = env_get(\"ZEPA_TEST_MISSING_ENV\", \"fallback\")\nlet directory: text = config_dir()\nlet file: text = config_path(\"settings.json\")\n",
         )
         .expect("valid configuration built-in AST program");
         let mut vars = HashMap::<String, Value>::new();
@@ -7677,7 +7690,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         // that exact observed response once; a second failure remains fatal.
         let root_retried = cfg!(target_os = "macos")
             && first_root.starts_with("HTTP/1.1 400 Bad Request\r\n")
-            && first_root.contains(r#""request_id":"zap-1""#);
+            && first_root.contains(r#""request_id":"zepa-1""#);
         let root = if root_retried {
             request("GET / HTTP/1.1\r\nHost: localhost\r\nX-Request-Id: test-request\r\n\r\n")
         } else {
@@ -7738,7 +7751,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
     #[test]
     fn evaluates_json_builtins_from_native_ast() {
         let program = parse_program(
-            "let encoded: text = json(range(1, 3))\nlet decoded = from_json(\"{\\\"name\\\":\\\"Zap\\\",\\\"version\\\":1}\")\nlet name: text = decoded[\"name\"]\n",
+            "let encoded: text = json(range(1, 3))\nlet decoded = from_json(\"{\\\"name\\\":\\\"Zepa\\\",\\\"version\\\":1}\")\nlet name: text = decoded[\"name\"]\n",
         )
         .expect("valid JSON built-in AST program");
         let mut vars = HashMap::<String, Value>::new();
@@ -7749,7 +7762,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         assert_eq!(vars.get("name"), Some(&Value::Text("Zap".into())));
 
         let invalid = parse_program("let value = from_json(\"{invalid}\")\n")
-            .expect("invalid JSON remains syntactically valid Zap");
+            .expect("invalid JSON remains syntactically valid Zepa");
         let result = execute_ast_program(
             &invalid,
             &mut HashMap::<String, Value>::new(),
@@ -7768,7 +7781,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
             serde_json::json!({"__zap_variant": "unknown", "value": 1}),
             serde_json::json!({"__zap_variant": "ok"}),
             serde_json::json!({"__zap_variant": "future"}),
-            serde_json::json!({"__zap_variant": 7}),
+            serde_json::json!({"__zepa_variant": 7}),
             serde_json::json!({"__zap_variant": "none", "extra": [1, {"x": true}]}),
             serde_json::json!([null, true, {"nested": [1, 2, 3]}]),
             serde_json::json!(9007199254740992i64),
@@ -7850,7 +7863,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
     #[test]
     fn evaluates_file_builtins_from_native_ast() {
         let workspace =
-            std::env::temp_dir().join(format!("zap-direct-io-workspace-{}", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-direct-io-workspace-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(&workspace).expect("temporary workspace should be created");
         let path = workspace.join("output.txt");
@@ -7881,8 +7894,8 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
             .duration_since(std::time::UNIX_EPOCH)
             .expect("clock should be after epoch")
             .as_nanos();
-        let first_root = std::env::temp_dir().join(format!("zap-workspace-first-{suffix}"));
-        let second_root = std::env::temp_dir().join(format!("zap-workspace-second-{suffix}"));
+        let first_root = std::env::temp_dir().join(format!("zepa-workspace-first-{suffix}"));
+        let second_root = std::env::temp_dir().join(format!("zepa-workspace-second-{suffix}"));
         fs::create_dir_all(&first_root).expect("first workspace");
         fs::create_dir_all(&second_root).expect("second workspace");
         fs::write(first_root.join("marker.txt"), "first").expect("first marker");
@@ -7911,15 +7924,15 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
     #[test]
     fn filesystem_builtins_cannot_escape_workspace() {
         let workspace =
-            std::env::temp_dir().join(format!("zap-confined-workspace-{}", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-confined-workspace-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(&workspace).expect("workspace should be created");
         let outside = workspace
             .parent()
             .expect("temporary directory parent")
-            .join("zap-confined-escape.txt");
+            .join("zepa-confined-escape.txt");
         let _ = std::fs::remove_file(&outside);
-        let source = "write_text(\"../zap-confined-escape.txt\", \"secret\")\n";
+        let source = "write_text(\"../zepa-confined-escape.txt\", \"secret\")\n";
         let program = parse_program(source).expect("valid traversal program");
         let error = match execute_ast_program(
             &program,
@@ -7940,13 +7953,13 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
     fn filesystem_builtins_reject_symlinks_outside_workspace() {
         use std::os::unix::fs::symlink;
         let workspace =
-            std::env::temp_dir().join(format!("zap-symlink-workspace-{}", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-symlink-workspace-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(&workspace).expect("workspace should be created");
         let outside = workspace
             .parent()
             .expect("temporary directory parent")
-            .join("zap-symlink-secret.txt");
+            .join("zepa-symlink-secret.txt");
         std::fs::write(&outside, "secret").expect("outside fixture should be written");
         symlink(&outside, workspace.join("link.txt")).expect("symlink fixture should be created");
         let program = parse_program("read_text(\"link.txt\")\n").expect("valid symlink program");
@@ -8288,7 +8301,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
                     direct_io_builtin(
                         "atomic_write",
                         &[
-                            Value::Text("/tmp/zap-stdlib-corpus.txt".into()),
+                            Value::Text("/tmp/zepa-stdlib-corpus.txt".into()),
                             Value::Text("x".repeat(super::MAX_FILE_BYTES as usize + 1)),
                         ],
                     )
@@ -8336,13 +8349,13 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
     #[test]
     fn line_file_builtins_use_workspace_confinement() {
         let workspace =
-            std::env::temp_dir().join(format!("zap-line-io-workspace-{}", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-line-io-workspace-{}", std::process::id()));
         let _ = fs::remove_dir_all(&workspace);
         fs::create_dir_all(&workspace).expect("workspace should be created");
         let outside = workspace
             .parent()
             .expect("temporary directory parent")
-            .join("zap-line-io-secret.txt");
+            .join("zepa-line-io-secret.txt");
         let _ = fs::remove_file(&outside);
         fs::write(&outside, "secret\n").expect("outside fixture");
         let mut context = ExecutionContext::new();
@@ -8350,7 +8363,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         let write_error = super::direct_io_builtin_with_context(
             "write_lines",
             &[
-                Value::Text("../zap-line-io-escape.txt".into()),
+                Value::Text("../zepa-line-io-escape.txt".into()),
                 Value::List(vec![Value::Text("blocked".into())]),
             ],
             Some(&context),
@@ -8359,7 +8372,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         assert!(write_error.contains("write_lines failed: path escapes the workspace"));
         let read_error = super::direct_io_builtin_with_context(
             "read_lines",
-            &[Value::Text("../zap-line-io-secret.txt".into())],
+            &[Value::Text("../zepa-line-io-secret.txt".into())],
             Some(&context),
         )
         .expect_err("read_lines traversal must fail");
@@ -8367,7 +8380,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         assert!(!workspace
             .parent()
             .unwrap()
-            .join("zap-line-io-escape.txt")
+            .join("zepa-line-io-escape.txt")
             .exists());
         let _ = fs::remove_file(outside);
         let _ = fs::remove_dir_all(workspace);

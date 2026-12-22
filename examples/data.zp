@@ -1,4 +1,4 @@
-let profile = {"name": "Zap", "targets": ["web", "mobile", "ai", "iot"]}
+let profile = {"name": "Zepa", "targets": ["web", "mobile", "ai", "iot"]}
 
 let encoded = json(profile)
 write_text("profile.json", encoded)

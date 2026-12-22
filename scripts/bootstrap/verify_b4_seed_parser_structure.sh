@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Verify the Zap-owned seed-frontend parser slice.
+# Verify the Zepa-owned seed-frontend parser slice.
 #
 # Static part: the module must exist, export the parser and its ownership
 # record, keep the explicit bounded slice status, name the Python reference
 # owner, import only the slice-1 tokenizer, and stay free of Rust toolchain
-# references. Dynamic part: run the parser under a verified Zap seed over
+# references. Dynamic part: run the parser under a verified Zepa seed over
 # the differential fixtures and compare its JSON output byte-for-byte with
 # the values computed from the Python reference
-# (`host/zap-bootstrap/compile.py` `_ExprParser`). No emitted-C check
+# (`host/zepa-bootstrap/compile.py` `_ExprParser`). No emitted-C check
 # applies: this slice parses expressions into AST nodes and does not emit
 # C. That proof belongs to the later lowering slice, which feeds this
 # parser's output into `bootstrap/b4/c_backend.zp`.
@@ -25,7 +25,7 @@ for required in \
     'export fn seed_parse_expr(' \
     'export fn seed_parse_expr_tokens(' \
     'export fn seed_parser_ownership(' \
-    '"status": "zap_owned_seed_parser_slice"' \
+    '"status": "zepa_owned_seed_parser_slice"' \
     '"reference_owner": "python_compile"' \
     'import "bootstrap/b4/seed_frontend.zp"'; do
     if ! grep -Fq "$required" "$MODULE"; then
@@ -41,18 +41,18 @@ if grep -n -E '\b(cargo|rustc|rustup)\b' "$MODULE"; then
     fail "seed parser contains a forbidden Rust/native fallback"
 fi
 
-echo "PASS: Zap seed frontend parser structure present"
+echo "PASS: Zepa seed frontend parser structure present"
 
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-if [ ! -x "$ZAP_BIN" ] && [ -x "$ZAP_BIN.exe" ]; then
-    ZAP_BIN="$ZAP_BIN.exe"
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+if [ ! -x "$ZEPA_BIN" ] && [ -x "$ZEPA_BIN.exe" ]; then
+    ZEPA_BIN="$ZEPA_BIN.exe"
 fi
-if [ ! -x "$ZAP_BIN" ]; then
-    echo "SKIP: No Zap binary available for parser differential test"
+if [ ! -x "$ZEPA_BIN" ]; then
+    echo "SKIP: No Zepa binary available for parser differential test"
     exit 0
 fi
 
-TEST_FILE=$(mktemp ".zap-seed-parser.XXXXXX.zp")
+TEST_FILE=$(mktemp ".zepa-seed-parser.XXXXXX.zp")
 OUTPUT=$(mktemp)
 trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected"' EXIT
 
@@ -84,10 +84,10 @@ say json(seed_parse_expr("{}"))
 say json(seed_parse_expr("xs[0][1]"))
 EOF
 
-"$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
+"$ZEPA_BIN" "$TEST_FILE" > "$OUTPUT"
 
 cat > "${OUTPUT}.expected" <<'EOF'
-zap_owned_seed_parser_slice
+zepa_owned_seed_parser_slice
 {"kind":"binop","left":{"kind":"num","value":1},"op":"+","right":{"kind":"num","value":2}}
 {"kind":"binop","left":{"kind":"var","name":"a"},"op":"+","right":{"kind":"var","name":"b"}}
 {"args":[{"kind":"num","value":2},{"kind":"num","value":3}],"kind":"call","name":"add"}
@@ -113,5 +113,5 @@ zap_owned_seed_parser_slice
 EOF
 
 cmp "$OUTPUT" "${OUTPUT}.expected" || fail "seed frontend parser output changed"
-echo "PASS: Zap seed frontend parser matches the Python reference on 22 fixtures"
-echo "Zap-owned seed frontend structure verification passed"
+echo "PASS: Zepa seed frontend parser matches the Python reference on 22 fixtures"
+echo "Zepa-owned seed frontend structure verification passed"

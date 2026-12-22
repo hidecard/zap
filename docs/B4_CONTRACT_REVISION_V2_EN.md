@@ -7,18 +7,18 @@
 
 ## Overview
 
-The B4 Rust-Free Full-Language Contract has been revised to Schema v2 to provide a practical path to B4 certification through alternative seed provenance mechanisms. This revision addresses the fundamental blocker that prevented Zap from achieving "Zap-produced seed" status without requiring a complete Zap-written native code generator.
+The B4 Rust-Free Full-Language Contract has been revised to Schema v2 to provide a practical path to B4 certification through alternative seed provenance mechanisms. This revision addresses the fundamental blocker that prevented Zepa from achieving "Zepa-produced seed" status without requiring a complete Zepa-written native code generator.
 
 ## Key Changes
 
 ### 1. Acceptable Seed Provenance Definition
 
 **Previous Constraint (v1):**
-- Only allowed seeds produced by a Zap-written compiler without any external dependencies
-- Effectively required a complete Zap→native code generator written entirely in Zap
+- Only allowed seeds produced by a Zepa-written compiler without any external dependencies
+- Effectively required a complete Zepa→native code generator written entirely in Zepa
 
 **New Definition (v2):**
-- "Zap-produced seed" is defined as a binary produced through a compilation pipeline where the compiler logic is entirely owned by Zap source code
+- "Zepa-produced seed" is defined as a binary produced through a compilation pipeline where the compiler logic is entirely owned by Zepa source code
 - Platform primitives (system C compilers, Python for reference implementation) are explicitly exempted from Rust fallback restrictions
 
 ### 2. Acceptable Provenance Mechanisms
@@ -26,13 +26,13 @@ The B4 Rust-Free Full-Language Contract has been revised to Schema v2 to provide
 **Schema v2 accepts two seed production paths:**
 
 1. **Python seed compiler + C backend**
-   - Python seed compiler (`host/zap-bootstrap/compile.py`) as reference implementation
-   - C backend (`host/zap-bootstrap/c_backend.py`) emits native code
+   - Python seed compiler (`host/zepa-bootstrap/compile.py`) as reference implementation
+   - C backend (`host/zepa-bootstrap/c_backend.py`) emits native code
    - System C compiler (gcc/clang) compiles to native binary
-   - Compiler logic (lexer, parser, typechecker, lowering) is in Zap source
+   - Compiler logic (lexer, parser, typechecker, lowering) is in Zepa source
 
-2. **Zap-written compiler + C backend**
-   - Full compiler pipeline written in Zap (`bootstrap/b1/b2/b3/b4/`)
+2. **Zepa-written compiler + C backend**
+   - Full compiler pipeline written in Zepa (`bootstrap/b1/b2/b3/b4/`)
    - C backend for native code generation
    - System C compiler as platform primitive
 
@@ -43,7 +43,7 @@ The following tools are **NOT** considered Rust fallbacks:
 - `gcc`/`clang` (system C compiler for code generation)
 - `make` (build orchestration)
 
-This explicitly allows the Zap→C→native compilation path while maintaining the Rust-free requirement.
+This explicitly allows the Zepa→C→native compilation path while maintaining the Rust-free requirement.
 
 ## Contract Changes
 
@@ -52,17 +52,17 @@ This explicitly allows the Zap→C→native compilation path while maintaining t
 **New Section:**
 ```toml
 [acceptable_seed_provenance]
-# A "Zap-produced seed" is defined as a binary produced through a compilation
-# pipeline where the compiler logic is entirely owned by Zap source code, even
+# A "Zepa-produced seed" is defined as a binary produced through a compilation
+# pipeline where the compiler logic is entirely owned by Zepa source code, even
 # if platform primitives (like system C compilers) are used for code generation.
 # 
 # The following provenance mechanisms are acceptable:
-# 1. Python seed compiler (host/zap-bootstrap/compile.py) + C backend (host/zap-bootstrap/c_backend.py)
+# 1. Python seed compiler (host/zepa-bootstrap/compile.py) + C backend (host/zepa-bootstrap/c_backend.py)
 #    - Python is used as a reference implementation for the seed compiler
 #    - C backend emits native code compiled by system C compiler (gcc/clang)
-#    - The compiler logic (lexer, parser, typechecker, lowering) is in Zap source
-# 2. Zap-written compiler (bootstrap/b1/b2/b3/b4/) + C backend
-#    - Full compiler pipeline written in Zap
+#    - The compiler logic (lexer, parser, typechecker, lowering) is in Zepa source
+# 2. Zepa-written compiler (bootstrap/b1/b2/b3/b4/) + C backend
+#    - Full compiler pipeline written in Zepa
 #    - C backend for native code generation
 #    - System C compiler as platform primitive
 
@@ -74,7 +74,7 @@ This explicitly allows the Zap→C→native compilation path while maintaining t
 
 **New Evidence Requirement:**
 ```toml
-seed_provenance = "host/zap-bootstrap/c_backend.py"
+seed_provenance = "host/zepa-bootstrap/c_backend.py"
 ```
 
 ### File: `bootstrap/contracts/B4_ACCEPTANCE.tsv`
@@ -84,14 +84,14 @@ seed_provenance = "host/zap-bootstrap/c_backend.py"
 
 **New Row:**
 ```
-B4-FULL-019	seed-provenance	host/zap-bootstrap/c_backend.py	host/zap-bootstrap/c_backend.py	c_backend_artifact	pass
+B4-FULL-019	seed-provenance	host/zepa-bootstrap/c_backend.py	host/zepa-bootstrap/c_backend.py	c_backend_artifact	pass
 ```
 
 ## Implementation Changes
 
 ### 1. C Backend Implementation
 
-**File:** `host/zap-bootstrap/c_backend.py`
+**File:** `host/zepa-bootstrap/c_backend.py`
 
 - Added tagged list, map, Result/Option, task, and module runtime values
 - Added deterministic dynamic collection operations and map key/value enumeration
@@ -102,7 +102,7 @@ B4-FULL-019	seed-provenance	host/zap-bootstrap/c_backend.py	host/zap-bootstrap/c
 
 ### 2. Seed Compiler Lowering
 
-**File:** `host/zap-bootstrap/compile.py`
+**File:** `host/zepa-bootstrap/compile.py`
 
 - Preserves absolute jump bases while lowering nested expressions
 - Emits short-circuit control flow without evaluating the RHS of `and`/`or`
@@ -111,7 +111,7 @@ B4-FULL-019	seed-provenance	host/zap-bootstrap/c_backend.py	host/zap-bootstrap/c
 
 ### 3. C Backend Verification
 
-**Files:** `host/zap-bootstrap/verify_c_backend.py`, `host/zap-bootstrap/verify_b4_c_backend_acceptance.py`
+**Files:** `host/zepa-bootstrap/verify_c_backend.py`, `host/zepa-bootstrap/verify_b4_c_backend_acceptance.py`
 
 - The regression verifier passes 10 representative programs
 - The B4 verifier passes B4-FULL-013..018 on the local Windows/MSVC toolchain
@@ -152,14 +152,14 @@ B4-FULL-019	seed-provenance	host/zap-bootstrap/c_backend.py	host/zap-bootstrap/c
 ### Path to Certification
 
 **Before Schema v2:**
-- Required complete Zap-written native code generator
-- Blocked by lack of Zap→native compilation path
+- Required complete Zepa-written native code generator
+- Blocked by lack of Zepa→native compilation path
 - All 6 provisional rows (B4-FULL-013..018) remained blocked
 
 **After Schema v2:**
 - Acceptable provenance through C backend provides practical path
 - C backend is implemented and verified
-- Contract explicitly allows Zap→C→native compilation
+- Contract explicitly allows Zepa→C→native compilation
 - B4-FULL-013..018 pass locally through executable C backend fixtures
 
 ### Remaining Certification Work
@@ -172,7 +172,7 @@ While the contract revision removes the fundamental native-code-generation block
    - Native executable hashes remain target-specific
 
 2. **Migrate the production compiler path**
-   - Move the reference Python lowering behavior into the Zap-owned B1..B4 pipeline
+   - Move the reference Python lowering behavior into the Zepa-owned B1..B4 pipeline
    - Preserve short-circuit, postfix indexing, tagged data structures, and async behavior
    - Keep the C backend as the platform primitive
 
@@ -190,7 +190,7 @@ The contract revision can be verified by running:
 scripts/bootstrap/verify_b4_rust_free_contract.sh
 
 # C backend regression and B4 acceptance
-python3 host/zap-bootstrap/verify_c_backend.py
+python3 host/zepa-bootstrap/verify_c_backend.py
 scripts/bootstrap/verify_b4_c_backend_acceptance.sh
 
 # Cross-platform comparison is performed by the CI aggregator
@@ -198,4 +198,4 @@ scripts/bootstrap/verify_b4_c_backend_acceptance.sh
 
 ## Conclusion
 
-Schema v2 represents a significant milestone in the path to B4 certification by providing a practical and achievable seed production mechanism. The Zap→C→native path satisfies the Rust-free requirement while leveraging system primitives that are explicitly exempted from the forbidden fallback list. This removes the fundamental blocker and provides a clear path forward for completing the remaining B4 certification requirements.
+Schema v2 represents a significant milestone in the path to B4 certification by providing a practical and achievable seed production mechanism. The Zepa→C→native path satisfies the Rust-free requirement while leveraging system primitives that are explicitly exempted from the forbidden fallback list. This removes the fundamental blocker and provides a clear path forward for completing the remaining B4 certification requirements.

@@ -2,36 +2,36 @@
 # Diagnostics parity gate (compiler maturity P0/P2).
 # Same fixture through four surfaces must agree on the stable contract:
 # code + kind + severity + 1-based line (JSON/human) == 0-based line (LSP).
-#   1. human   : zap check <dir>            (exit 1, kind + :line: in text)
-#   2. JSON    : zap check --json <dir>     (exit 1, ok=false, flattened
+#   1. human   : zepa check <dir>            (exit 1, kind + :line: in text)
+#   2. JSON    : zepa check --json <dir>     (exit 1, ok=false, flattened
 #                diagnostic; diagnostics[]/schema_version mirrored when the
 #                schema-v1 increment is present, so this gate is order-free
-#                vs zap-cli-json)
+#                vs zepa-cli-json)
 #   3. LSP     : textDocument/didOpen -> publishDiagnostics (severity 1,
 #                code, data{kind,code,severity,notes,help})
-#   4. bootstrap: zap bootstrap diagnostics <file> (syntax fixture only;
-#                versioned zap.diagnostics dialect, non-empty diagnostics[])
+#   4. bootstrap: zepa bootstrap diagnostics <file> (syntax fixture only;
+#                versioned zepa.diagnostics dialect, non-empty diagnostics[])
 # Plus: valid program is clean on 1-3, JSON output is deterministic across
 # two runs, LSP items are deterministic across two opens, and the known
-# style-warning divergence is pinned (LSP ZAP-STYLE-* warning while
-# `zap check --json` stays ok) so fixing it forces a deliberate gate update.
+# style-warning divergence is pinned (LSP ZEPA-STYLE-* warning while
+# `zepa check --json` stays ok) so fixing it forces a deliberate gate update.
 # Message text is required non-empty on every surface but NOT byte-equal:
 # CLI validate_project and LSP source_diagnostics are different producers;
 # exact-message parity is the next tightening step (see AUDIT.md).
 # Column parity is likewise not asserted: LSP range points at the token,
 # JSON column is producer-reported. Line parity is asserted.
-# Requires ZAP_BIN (CI quality job sets it); SKIP only when no binary.
+# Requires ZEPA_BIN (CI quality job sets it); SKIP only when no binary.
 set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-[ -x "$ZAP_BIN" ] || ZAP_BIN="$ZAP_BIN.exe"
-if [ ! -x "$ZAP_BIN" ]; then echo "SKIP: no Zap binary"; exit 0; fi
-python3 - "$ZAP_BIN" <<'PY'
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+[ -x "$ZEPA_BIN" ] || ZEPA_BIN="$ZEPA_BIN.exe"
+if [ ! -x "$ZEPA_BIN" ]; then echo "SKIP: no Zepa binary"; exit 0; fi
+python3 - "$ZEPA_BIN" <<'PY'
 import json, os, subprocess, sys, tempfile
 
-zap = sys.argv[1]
-tmp = tempfile.mkdtemp(prefix="zap-diag-")
+zepa = sys.argv[1]
+tmp = tempfile.mkdtemp(prefix="zepa-diag-")
 passed = failed = 0
 
 def report(ok, name, detail=""):
@@ -43,18 +43,18 @@ def report(ok, name, detail=""):
 
 def project(name, source):
     d = os.path.join(tmp, name); os.makedirs(d)
-    with open(os.path.join(d, "zap.toml"), "w") as f:
+    with open(os.path.join(d, "zepa.toml"), "w") as f:
         f.write(f'[package]\nname = "{name}"\nversion = "0.1.0"\nmain = "main.zp"\n')
     with open(os.path.join(d, "main.zp"), "w") as f:
         f.write(source)
     return d
 
 def run(args):
-    p = subprocess.run([zap] + args, capture_output=True, text=True)
+    p = subprocess.run([zepa] + args, capture_output=True, text=True)
     return p.returncode, p.stdout.replace("\r\n", "\n"), p.stderr.replace("\r\n", "\n")
 
 # --- LSP client (publishDiagnostics only; base has no exit contract) ---
-lsp = subprocess.Popen([zap, "lsp"], stdin=subprocess.PIPE,
+lsp = subprocess.Popen([zepa, "lsp"], stdin=subprocess.PIPE,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 def lsp_send(msg):
     body = json.dumps(msg, separators=(",", ":")).encode()
@@ -88,19 +88,19 @@ INVALID = [
     # LSP unit-test grounded: conditional branches type mismatch, line 1.
     ("type_conditional",
      'let value: number = if true then 1 else "bad"\n',
-     "ZAP-TYPE-001", "TypeError", 1),
+     "ZEPA-TYPE-001", "TypeError", 1),
     # Type-conformance grounded; error on line 2 pins line parity.
     ("type_annotation_line2",
      'let ok: number = 1\nlet value: number = "two"\n',
-     "ZAP-TYPE-001", "TypeError", 2),
+     "ZEPA-TYPE-001", "TypeError", 2),
     # CLI-JSON gate grounded: unknown type in signature.
     ("type_unknown_signature",
      "fn bad(value: unknown_type) -> number:\n    return 1\n",
-     "ZAP-TYPE-001", "TypeError", 1),
+     "ZEPA-TYPE-001", "TypeError", 1),
     # Parser-conformance grounded: missing block colon.
     ("syntax_missing_colon",
      'if true\n    say "x"\n',
-     None, "SyntaxError", None),  # code ZAP-SYNTAX-* family, line producer-set
+     None, "SyntaxError", None),  # code ZEPA-SYNTAX-* family, line producer-set
 ]
 
 for name, source, code, kind, line in INVALID:
@@ -122,7 +122,7 @@ for name, source, code, kind, line in INVALID:
     report(jout1 == jout2 and rc1 == rc2, f"{name}:json-deterministic")
     jcode, jkind = doc.get("code", ""), doc.get("kind", "")
     jline, jcol = doc.get("line", 0), doc.get("column", 0)
-    report(jkind == kind and (code is None and jcode.startswith("ZAP-SYNTAX-")
+    report(jkind == kind and (code is None and jcode.startswith("ZEPA-SYNTAX-")
                               or jcode == code),
            f"{name}:json-code-kind", f"code={jcode} kind={jkind}")
     report(doc.get("severity") == "error" and bool(doc.get("message"))
@@ -164,7 +164,7 @@ d = project("bootstrap_syntax", 'if true\n    say "x"\n')
 rc, out, err = run(["bootstrap", "diagnostics", os.path.join(d, "main.zp")])
 try:
     doc = json.loads(out)
-    report(doc.get("kind") == "zap.diagnostics"
+    report(doc.get("kind") == "zepa.diagnostics"
            and doc.get("schema_version") == 1
            and bool(doc.get("diagnostics")),
            "bootstrap:diagnostics-dialect", f"rc={rc} out={out[:200]!r} err={err[:200]!r}")
@@ -192,7 +192,7 @@ src = "let value: number = 1   \nsay value\n"  # trailing whitespace
 d = project("style_divergence", src)
 rc, out, _ = run(["check", "--json", d])
 items = lsp_diagnostics("style_divergence", src)
-style = [i for i in items if str(i.get("code", "")).startswith("ZAP-STYLE-")]
+style = [i for i in items if str(i.get("code", "")).startswith("ZEPA-STYLE-")]
 try:
     ok = json.loads(out).get("ok") is True
 except Exception:

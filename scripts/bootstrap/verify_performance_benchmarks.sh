@@ -5,30 +5,30 @@
 # list append/sort, map, JSON, closure, nested loop. Every run must
 # print the exact hand-derived checksum (CRLF-normalized) or FAIL --
 # a faster-but-wrong change cannot pass. Timing is median wall-clock
-# ms over ZAP_BENCH_RUNS runs (default 3) after 1 warmup.
+# ms over ZEPA_BENCH_RUNS runs (default 3) after 1 warmup.
 #
 # Output: BENCH lines + one JSON summary line
-#   {"schema":"zap.bench","schema_version":1,"results":[...]}
-# Optional regression gate: ZAP_BENCH_BASELINE=<previous summary
-# .json> fails any bench slower than baseline * ZAP_BENCH_MAX_RATIO
+#   {"schema":"zepa.bench","schema_version":1,"results":[...]}
+# Optional regression gate: ZEPA_BENCH_BASELINE=<previous summary
+# .json> fails any bench slower than baseline * ZEPA_BENCH_MAX_RATIO
 # (default 2.0, loose for shared CI runners). No baseline = report
 # only, never an invented threshold pass.
-# Optional ZAP_SEED_BIN: same benches on the Zap-produced seed,
+# Optional ZEPA_SEED_BIN: same benches on the Zepa-produced seed,
 # checksum must match; timings reported as bench-seed (data, not a
-# threshold). Requires ZAP_BIN; SKIP-exits only when no binary
-# exists -- CI wiring must guard test -x "$ZAP_BIN" (false-green).
+# threshold). Requires ZEPA_BIN; SKIP-exits only when no binary
+# exists -- CI wiring must guard test -x "$ZEPA_BIN" (false-green).
 # This suite measures; it certifies nothing. self_hosted=false.
 set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-[ -x "$ZAP_BIN" ] || ZAP_BIN="$ZAP_BIN.exe"
-if [ ! -x "$ZAP_BIN" ]; then echo "SKIP: no Zap binary"; exit 0; fi
-SEED_BIN="${ZAP_SEED_BIN:-}"
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+[ -x "$ZEPA_BIN" ] || ZEPA_BIN="$ZEPA_BIN.exe"
+if [ ! -x "$ZEPA_BIN" ]; then echo "SKIP: no Zepa binary"; exit 0; fi
+SEED_BIN="${ZEPA_SEED_BIN:-${ZAP_SEED_BIN:-}}"
 if [ -n "$SEED_BIN" ] && [ ! -x "$SEED_BIN" ]; then
-  echo "FAIL: ZAP_SEED_BIN set but not executable: $SEED_BIN"; exit 1
+  echo "FAIL: ZEPA_SEED_BIN set but not executable: $SEED_BIN"; exit 1
 fi
-RUNS="${ZAP_BENCH_RUNS:-3}"
+RUNS="${ZEPA_BENCH_RUNS:-${ZAP_BENCH_RUNS:-3}}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pass=0; fail=0
 RESULTS="$TMP/results.tsv"; : > "$RESULTS"
@@ -47,7 +47,7 @@ bench() { # name expected ; program on stdin
   cat > "$TMP/$name.zp"
   local label bin
   for label in ref seed; do
-    bin="$ZAP_BIN"; [ "$label" = seed ] && bin="$SEED_BIN"
+    bin="$ZEPA_BIN"; [ "$label" = seed ] && bin="$SEED_BIN"
     [ "$label" = seed ] && [ -z "$SEED_BIN" ] && continue
     local times="" ok=1 i start end out code
     for i in $(seq 0 "$RUNS"); do  # i=0 is warmup, untimed
@@ -104,7 +104,7 @@ EOF
 bench json_roundtrip "124750" <<'EOF'
 let total = 0
 for i in range(500):
-    let restored = from_json(json({"name": "zap", "n": i}))
+    let restored = from_json(json({"name": "zepa", "n": i}))
     total = total + restored["n"]
 say total
 EOF
@@ -148,27 +148,27 @@ EOF
 bench string_concat "3000" <<'EOF'
 let s = ""
 for i in range(1000):
-    s = s + "zap"
+    s = s + "zepa"
 say len(s)
 EOF
 
-# JSON summary (schema zap.bench v1) for CI artifacts / agents.
+# JSON summary (schema zepa.bench v1) for CI artifacts / agents.
 SUMMARY=$(python3 - "$RESULTS" <<'PYEOF'
 import json, sys
 rows = []
 for line in open(sys.argv[1]):
     name, ms = line.rstrip("\n").split("\t")
     rows.append({"name": name, "median_ms": int(ms)})
-print(json.dumps({"schema": "zap.bench", "schema_version": 1,
+print(json.dumps({"schema": "zepa.bench", "schema_version": 1,
                   "results": rows}, separators=(",", ":")))
 PYEOF
 )
 echo "$SUMMARY"
-[ -n "${ZAP_BENCH_OUT:-}" ] && echo "$SUMMARY" > "$ZAP_BENCH_OUT"
+[ -n "${ZEPA_BENCH_OUT:-${ZAP_BENCH_OUT:-}}" ] && echo "$SUMMARY" > "$ZEPA_BENCH_OUT"
 
 # Optional regression gate against a previous summary.
-if [ -n "${ZAP_BENCH_BASELINE:-}" ]; then
-  if python3 - "$ZAP_BENCH_BASELINE" "$RESULTS" "${ZAP_BENCH_MAX_RATIO:-2.0}" <<'PYEOF'
+if [ -n "${ZEPA_BENCH_BASELINE:-${ZAP_BENCH_BASELINE:-}}" ]; then
+  if python3 - "$ZEPA_BENCH_BASELINE" "$RESULTS" "${ZEPA_BENCH_MAX_RATIO:-${ZAP_BENCH_MAX_RATIO:-2.0}}" <<'PYEOF'
 import json, sys
 base = {r["name"]: r["median_ms"] for r in json.load(open(sys.argv[1]))["results"]}
 ratio = float(sys.argv[3]); bad = 0
@@ -179,7 +179,7 @@ for line in open(sys.argv[2]):
         bad += 1
 sys.exit(1 if bad else 0)
 PYEOF
-  then echo "PASS regression (ratio <= ${ZAP_BENCH_MAX_RATIO:-2.0})"; pass=$((pass+1))
+  then echo "PASS regression (ratio <= ${ZEPA_BENCH_MAX_RATIO:-${ZAP_BENCH_MAX_RATIO:-2.0}})"; pass=$((pass+1))
   else fail=$((fail+1)); fi
 fi
 

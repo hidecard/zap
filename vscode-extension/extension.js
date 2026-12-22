@@ -1,9 +1,9 @@
 const vscode = require('vscode');
 const cp = require('child_process');
 const path = require('path');
-const { ZapLspClient } = require('./lsp-client');
+const { ZepaLspClient } = require('./lsp-client');
 
-const diagnosticCollection = vscode.languages.createDiagnosticCollection('zap');
+const diagnosticCollection = vscode.languages.createDiagnosticCollection('zepa');
 let diagnosticTimer;
 let lspClient;
 
@@ -22,8 +22,21 @@ const BUILTINS = [
   'process_run'
 ];
 
+// Settings moved zap.* -> zepa.* with the rename. Read the new section
+// first; fall back to an explicitly-set legacy zap.* value so existing
+// user/workspace settings keep working for one cycle.
+function getSetting(key, fallback) {
+  const current = vscode.workspace.getConfiguration('zepa').inspect(key);
+  const explicit = current && (current.workspaceFolderValue ?? current.workspaceValue ?? current.globalValue);
+  if (explicit !== undefined) return explicit;
+  const legacy = vscode.workspace.getConfiguration('zap').inspect(key);
+  const legacyExplicit = legacy && (legacy.workspaceFolderValue ?? legacy.workspaceValue ?? legacy.globalValue);
+  if (legacyExplicit !== undefined) return legacyExplicit;
+  return current && current.defaultValue !== undefined ? current.defaultValue : fallback;
+}
+
 function executable() {
-  return vscode.workspace.getConfiguration('zap').get('executable', 'zap');
+  return getSetting('executable', 'zepa');
 }
 
 function workspaceRoot() {
@@ -41,7 +54,7 @@ function parseJsonDiagnostic(stdout, stderr, cwd) {
     value = JSON.parse(stdout.trim());
   } catch (_) {
     return [{
-      message: (stderr || stdout || 'Zap check failed').trim(),
+      message: (stderr || stdout || 'Zepa check failed').trim(),
       file: undefined,
       line: 1,
       column: 1,
@@ -50,7 +63,7 @@ function parseJsonDiagnostic(stdout, stderr, cwd) {
   }
   if (!value || value.ok) return [];
   return [{
-    message: value.message || value.error || 'Zap check failed',
+    message: value.message || value.error || 'Zepa check failed',
     file: value.file ? path.resolve(cwd, value.file) : undefined,
     line: Number(value.line) || 1,
     column: Number(value.column) || 1,
@@ -59,8 +72,7 @@ function parseJsonDiagnostic(stdout, stderr, cwd) {
 }
 
 function refreshDiagnostics(document) {
-  const config = vscode.workspace.getConfiguration('zap');
-  if (!config.get('enableDiagnostics', true) || document.languageId !== 'zap') return;
+  if (!getSetting('enableDiagnostics', true) || document.languageId !== 'zepa') return;
   const root = workspaceRoot() || path.dirname(document.uri.fsPath);
   runCli(['check', '--json', root], root, (error, stdout, stderr) => {
     if (document.isClosed) return;
@@ -72,7 +84,7 @@ function refreshDiagnostics(document) {
       const range = new vscode.Range(line, column, line, column + 1);
       const severity = item.kind === 'Project' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error;
       const diagnostic = new vscode.Diagnostic(range, item.message, severity);
-      diagnostic.source = 'zap';
+      diagnostic.source = 'zepa';
       diagnostic.code = item.kind;
       return diagnostic;
     });
@@ -82,28 +94,28 @@ function refreshDiagnostics(document) {
 
 function scheduleDiagnostics(document) {
   clearTimeout(diagnosticTimer);
-  diagnosticTimer = setTimeout(() => refreshDiagnostics(document), vscode.workspace.getConfiguration('zap').get('diagnosticDelay', 350));
+  diagnosticTimer = setTimeout(() => refreshDiagnostics(document), getSetting('diagnosticDelay', 350));
 }
 
 function runCurrentFile() {
   const editor = vscode.window.activeTextEditor;
-  if (!editor || editor.document.languageId !== 'zap') {
-    vscode.window.showWarningMessage('Open a .zp file before running Zap.');
+  if (!editor || editor.document.languageId !== 'zepa') {
+    vscode.window.showWarningMessage('Open a .zp file before running Zepa.');
     return;
   }
   const file = editor.document.uri.fsPath;
   const cwd = path.dirname(file);
-  if (vscode.workspace.getConfiguration('zap').get('runInTerminal', true)) {
-    const terminal = vscode.window.createTerminal({ name: 'Zap', cwd });
+  if (getSetting('runInTerminal', true)) {
+    const terminal = vscode.window.createTerminal({ name: 'Zepa', cwd });
     terminal.show(true);
     terminal.sendText(`${quote(executable())} run ${quote(file)}`);
   } else {
     runCli(['run', file], cwd, (error, stdout, stderr) => {
-      const channel = vscode.window.createOutputChannel('Zap');
+      const channel = vscode.window.createOutputChannel('Zepa');
       channel.clear();
-      channel.append(stdout || stderr || 'Zap finished.');
+      channel.append(stdout || stderr || 'Zepa finished.');
       channel.show(true);
-      if (error) vscode.window.showErrorMessage(`Zap exited with code ${error.code ?? 'unknown'}.`);
+      if (error) vscode.window.showErrorMessage(`Zepa exited with code ${error.code ?? 'unknown'}.`);
     });
   }
 }
@@ -116,19 +128,19 @@ function quote(value) {
 function checkWorkspace() {
   const root = workspaceRoot();
   if (!root) {
-    vscode.window.showInformationMessage('Open a Zap workspace before checking it.');
+    vscode.window.showInformationMessage('Open a Zepa workspace before checking it.');
     return;
   }
   runCli(['check', '--json', root], root, (error, stdout, stderr) => {
     const items = parseJsonDiagnostic(stdout, stderr, root);
     if (!items.length) {
       diagnosticCollection.clear();
-      vscode.window.showInformationMessage('Zap check passed.');
+      vscode.window.showInformationMessage('Zepa check passed.');
       return;
     }
     const editor = vscode.window.activeTextEditor;
     if (editor) refreshDiagnostics(editor.document);
-    vscode.window.showErrorMessage(`Zap check found ${items.length} issue${items.length === 1 ? '' : 's'}.`);
+    vscode.window.showErrorMessage(`Zepa check found ${items.length} issue${items.length === 1 ? '' : 's'}.`);
   });
 }
 
@@ -140,31 +152,39 @@ function lspDiagnostics(params) {
     const end = item.range?.end || start;
     const diagnostic = new vscode.Diagnostic(
       new vscode.Range(start.line, start.character, end.line, end.character),
-      item.message || 'Zap diagnostic',
+      item.message || 'Zepa diagnostic',
       item.severity === 1 ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning
     );
-    diagnostic.source = item.source || 'zap-lsp';
+    diagnostic.source = item.source || 'zepa-lsp';
     return diagnostic;
   });
   diagnosticCollection.set(uri, diagnostics);
 }
 
 function startLsp(context) {
-  if (!vscode.workspace.getConfiguration('zap').get('enableLsp', true)) return;
+  if (!getSetting('enableLsp', true)) return;
   const root = workspaceRoot();
   if (!root) return;
   try {
-    lspClient = new ZapLspClient(executable(), root, lspDiagnostics, (code, stderr) => {
-      if (code && stderr) vscode.window.setStatusBarMessage(`Zap LSP stopped: ${stderr.trim().slice(0, 120)}`, 5000);
+    lspClient = new ZepaLspClient(executable(), root, lspDiagnostics, (code, stderr) => {
+      if (code && stderr) vscode.window.setStatusBarMessage(`Zepa LSP stopped: ${stderr.trim().slice(0, 120)}`, 5000);
     });
     context.subscriptions.push({ dispose: () => lspClient && lspClient.stop() });
   } catch (error) {
-    vscode.window.showWarningMessage(`Zap LSP could not start: ${error.message}`);
+    vscode.window.showWarningMessage(`Zepa LSP could not start: ${error.message}`);
   }
 }
 
 function activate(context) {
   context.subscriptions.push(diagnosticCollection);
+  context.subscriptions.push(vscode.commands.registerCommand('zepa.runFile', runCurrentFile));
+  context.subscriptions.push(vscode.commands.registerCommand('zepa.checkWorkspace', checkWorkspace));
+  context.subscriptions.push(vscode.commands.registerCommand('zepa.restartDiagnostics', () => {
+    diagnosticCollection.clear();
+    const editor = vscode.window.activeTextEditor;
+    if (editor) refreshDiagnostics(editor.document);
+  }));
+  // Legacy command ids (pre-rename keybindings keep working).
   context.subscriptions.push(vscode.commands.registerCommand('zap.runFile', runCurrentFile));
   context.subscriptions.push(vscode.commands.registerCommand('zap.checkWorkspace', checkWorkspace));
   context.subscriptions.push(vscode.commands.registerCommand('zap.restartDiagnostics', () => {
@@ -172,7 +192,7 @@ function activate(context) {
     const editor = vscode.window.activeTextEditor;
     if (editor) refreshDiagnostics(editor.document);
   }));
-  context.subscriptions.push(vscode.languages.registerCompletionItemProvider('zap', {
+  context.subscriptions.push(vscode.languages.registerCompletionItemProvider('zepa', {
     provideCompletionItems(document, position) {
       if (lspClient && lspClient.started) {
         return lspClient.request('textDocument/completion', {
@@ -180,14 +200,14 @@ function activate(context) {
           position: { line: position.line, character: position.character }
         }).then(result => (result?.items || []).map(value => {
           const completion = item(value.label, vscode.CompletionItemKind.Text);
-          completion.detail = value.detail || 'Zap LSP';
+          completion.detail = value.detail || 'Zepa LSP';
           return completion;
         })).catch(() => localCompletions());
       }
       return localCompletions();
     }
   }, '.', ':'));
-  context.subscriptions.push(vscode.languages.registerSignatureHelpProvider('zap', {
+  context.subscriptions.push(vscode.languages.registerSignatureHelpProvider('zepa', {
     provideSignatureHelp(document, position) {
       if (!lspClient || !lspClient.started) return undefined;
       return lspClient.request('textDocument/signatureHelp', {
@@ -210,7 +230,7 @@ function activate(context) {
       }).catch(() => undefined);
     }
   }, '(', ','));
-  context.subscriptions.push(vscode.languages.registerDocumentFormattingEditProvider('zap', {
+  context.subscriptions.push(vscode.languages.registerDocumentFormattingEditProvider('zepa', {
     provideDocumentFormattingEdits(document) {
       if (!lspClient || !lspClient.started) return [];
       return lspClient.request('textDocument/formatting', {
@@ -227,7 +247,7 @@ function activate(context) {
       ))).catch(() => []);
     }
   }));
-  context.subscriptions.push(vscode.languages.registerHoverProvider('zap', {
+  context.subscriptions.push(vscode.languages.registerHoverProvider('zepa', {
     provideHover(document, position) {
       if (!lspClient || !lspClient.started) return undefined;
       return lspClient.request('textDocument/hover', {
@@ -240,7 +260,7 @@ function activate(context) {
       }).catch(() => undefined);
     }
   }));
-  context.subscriptions.push(vscode.languages.registerDefinitionProvider('zap', {
+  context.subscriptions.push(vscode.languages.registerDefinitionProvider('zepa', {
     provideDefinition(document, position) {
       if (!lspClient || !lspClient.started) return undefined;
       return lspClient.request('textDocument/definition', {
@@ -261,7 +281,7 @@ function activate(context) {
       }).catch(() => undefined);
     }
   }));
-  context.subscriptions.push(vscode.languages.registerRenameProvider('zap', {
+  context.subscriptions.push(vscode.languages.registerRenameProvider('zepa', {
     provideRenameEdits(document, position, newName) {
       if (!lspClient || !lspClient.started) return undefined;
       return lspClient.request('textDocument/rename', {
@@ -286,7 +306,7 @@ function activate(context) {
       }).catch(() => undefined);
     }
   }));
-  context.subscriptions.push(vscode.languages.registerWorkspaceSymbolProvider('zap', {
+  context.subscriptions.push(vscode.languages.registerWorkspaceSymbolProvider('zepa', {
     provideWorkspaceSymbols(query) {
       if (!lspClient || !lspClient.started) return [];
       return lspClient.request('workspace/symbol', { query }).then(result => (result || []).map(symbol => new vscode.SymbolInformation(
@@ -304,26 +324,26 @@ function activate(context) {
     }
   }));
   context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(event => {
-    if (event.document.languageId === 'zap') {
+    if (event.document.languageId === 'zepa') {
       if (lspClient) lspClient.change(event.document);
       scheduleDiagnostics(event.document);
     }
   }));
   context.subscriptions.push(vscode.workspace.onDidOpenTextDocument(document => {
-    if (document.languageId === 'zap') {
+    if (document.languageId === 'zepa') {
       if (lspClient) lspClient.open(document);
       refreshDiagnostics(document);
     }
   }));
   context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => {
-    if (lspClient && document.languageId === 'zap') lspClient.close(document);
+    if (lspClient && document.languageId === 'zepa') lspClient.close(document);
     diagnosticCollection.delete(document.uri);
   }));
   startLsp(context);
   for (const document of vscode.workspace.textDocuments) {
-    if (document.languageId === 'zap' && lspClient) lspClient.open(document);
+    if (document.languageId === 'zepa' && lspClient) lspClient.open(document);
   }
-  if (vscode.window.activeTextEditor?.document.languageId === 'zap') refreshDiagnostics(vscode.window.activeTextEditor.document);
+  if (vscode.window.activeTextEditor?.document.languageId === 'zepa') refreshDiagnostics(vscode.window.activeTextEditor.document);
 }
 
 function localCompletions() {
@@ -336,7 +356,7 @@ function localCompletions() {
 
 function item(label, kind) {
   const completion = new vscode.CompletionItem(label, kind);
-  completion.detail = 'Zap language';
+  completion.detail = 'Zepa language';
   return completion;
 }
 

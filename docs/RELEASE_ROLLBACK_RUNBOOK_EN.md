@@ -1,8 +1,8 @@
-# Zap Release Rollback and Quarantine Runbook
+# Zepa Release Rollback and Quarantine Runbook
 
 ## Purpose
 
-This runbook defines the controlled response for a Zap release that is incomplete, unverifiable, compromised, or operationally unsafe. It is designed for the v2.1-E release pipeline and applies to GitHub Release assets, platform installers, checksums, signatures, provenance metadata, and registry deployment references.
+This runbook defines the controlled response for a Zepa release that is incomplete, unverifiable, compromised, or operationally unsafe. It is designed for the v2.1-E release pipeline and applies to GitHub Release assets, platform installers, checksums, signatures, provenance metadata, and registry deployment references.
 
 Rollback is a controlled change. Do not delete evidence, rewrite an existing tag, or silently replace a published asset. Quarantine the affected release, preserve logs and hashes, and direct users to the last known-good release until the incident is reviewed.
 
@@ -45,10 +45,10 @@ docs/RELEASE_ROLLBACK_RUNBOOK_MM.md
 Download the published assets into an isolated directory and run the verification script with the public verification key available through `GNUPGHOME`:
 
 ```bash
-mkdir -m 700 /tmp/zap-release-incident
+mkdir -m 700 /tmp/zepa-release-incident
 # Download assets using the approved GitHub/registry procedure.
 GNUPGHOME=/secure/verification/gnupg \
-  bash scripts/verify_published_release.sh 2.1.0 /tmp/zap-release-incident
+  bash scripts/verify_published_release.sh 2.1.0 /tmp/zepa-release-incident
 ```
 
 Save the verifier output, the manifest, provenance file, aggregate checksum file, signature files, artifact listing, and relevant CI logs as incident evidence. Compare the manifest commit and release ref with the intended source commit. A mismatch is a release integrity failure.

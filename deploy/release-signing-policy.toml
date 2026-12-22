@@ -1,9 +1,9 @@
-schema = "zap.release-signing-policy.v1"
-repository = "hidecard/zap"
+schema = "zepa.release-signing-policy.v1"
+repository = "hidecard/zepa"
 
 [secret_inputs]
-private_key_secret = "ZAP_RELEASE_GPG_PRIVATE_KEY"
-passphrase_secret = "ZAP_RELEASE_GPG_PASSPHRASE"
+private_key_secret = "ZEPA_RELEASE_GPG_PRIVATE_KEY"
+passphrase_secret = "ZEPA_RELEASE_GPG_PASSPHRASE"
 private_key_storage = "github-actions-secret-or-approved-secret-manager"
 repository_storage_for_private_key = false
 
@@ -15,7 +15,7 @@ public_key_output_mode = "0644"
 private_key_export_allowed = false
 
 [public_key_artifact]
-filename_template = "zap-{version}-release-signing-key.asc"
+filename_template = "zepa-{version}-release-signing-key.asc"
 format = "ASCII-armored OpenPGP public key"
 private_material_allowed = false
 publish_with_release = true

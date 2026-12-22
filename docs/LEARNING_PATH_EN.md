@@ -1,6 +1,6 @@
-# Zap Learning Path Curriculum
+# Zepa Learning Path Curriculum
 
-This guide provides a structured learning path from beginner to advanced Zap programming. Each level builds on the previous one and includes practical exercises.
+This guide provides a structured learning path from beginner to advanced Zepa programming. Each level builds on the previous one and includes practical exercises.
 
 ## Table of Contents
 
@@ -22,7 +22,7 @@ This guide provides a structured learning path from beginner to advanced Zap pro
 ### Topics
 
 1. **Getting Started**
-   - Install Zap
+   - Install Zepa
    - Hello World program
    - Basic syntax structure
    - Running and debugging
@@ -54,7 +54,7 @@ This guide provides a structured learning path from beginner to advanced Zap pro
 
 ### Reference
 - [Language Specification](LANGUAGE_SPEC_EN.md) - Sections 1-5
-- [Learn Zap](LEARN_ZAP_EN.md) - Beginner tutorials
+- [Learn Zepa](LEARN_ZEPA_EN.md) - Beginner tutorials
 
 ---
 
@@ -184,7 +184,7 @@ This guide provides a structured learning path from beginner to advanced Zap pro
 
 ### Exercises
 
-1. Contribute to the Zap compiler
+1. Contribute to the Zepa compiler
 2. Build a custom LSP language server
 3. Create a production-ready web application
 4. Publish a reusable package to the registry
@@ -237,7 +237,7 @@ This guide provides a structured learning path from beginner to advanced Zap pro
 - [Release Notes](RELEASE_2.11.18_EN.md)
 
 ### Learning Materials
-- [Learn Zap](LEARN_ZAP_EN.md)
+- [Learn Zepa](LEARN_ZEPA_EN.md)
 - [Examples](../examples/)
 - [Syntax Guide](SYNTAX_GUIDE_EN.md)
 - [Language Guide](LANGUAGE_GUIDE.md)
@@ -249,7 +249,7 @@ This guide provides a structured learning path from beginner to advanced Zap pro
 - [Testing Example](../examples/testing.zp)
 
 ### Community
-- [GitHub Issues](https://github.com/hidecard/zap/issues)
+- [GitHub Issues](https://github.com/hidecard/zepa/issues)
 - [Contributing Guide](../CONTRIBUTING.md)
 - [RFC Template](../RFC_TEMPLATE.md)
 - [Security Policy](../SECURITY.md)
@@ -259,7 +259,7 @@ This guide provides a structured learning path from beginner to advanced Zap pro
 ## Learning Checklist
 
 ### Level 1: Beginner
-- [ ] Install Zap and run hello world
+- [ ] Install Zepa and run hello world
 - [ ] Understand basic types and operations
 - [ ] Write if/else and loop programs
 - [ ] Define and call functions
@@ -292,7 +292,7 @@ This guide provides a structured learning path from beginner to advanced Zap pro
 
 After completing all levels:
 
-1. **Contribute to Zap** - Open a pull request to fix a bug or add a feature
+1. **Contribute to Zepa** - Open a pull request to fix a bug or add a feature
 2. **Build a Real Project** - Create a production-ready application
 3. **Share Your Knowledge** - Write tutorials or help others learn
 4. **Stay Updated** - Follow the [roadmap](ROADMAP_EN.md) and changelog
@@ -315,26 +315,26 @@ If you're stuck:
 
 - Check the [Language Specification](LANGUAGE_SPEC_EN.md)
 - Review [Examples](../examples/)
-- Search [GitHub Issues](https://github.com/hidecard/zap/issues)
+- Search [GitHub Issues](https://github.com/hidecard/zepa/issues)
 - Open a new issue with your question
 
 ---
 
 ## Appendix: Staged Path with Checkpoints (added 2026-12-09)
 
-> **Source and scope.** Everything above (Levels 1–4, Project Ideas, Resources, Learning Checklist, Next Steps, Tips for Success, Getting Help) is the existing master curriculum, reproduced verbatim. This appendix adds **only** the genuinely new material from the Step 15 draft (148 lines, prepared 2026-12-09 at master `8611bc42`, release line v2.11.18). The draft's Stage 1–3 reading lists largely restate Levels 1–3 above, so they are **not** copied in full here — only the parts with no counterpart in the master curriculum are carried over: the three checkpoints with acceptance criteria, the section map into `LEARN_ZAP_EN.md`, the curriculum map, the current B4 boundary, the explicit non-promises, and maintenance / bilingual notes. Section numbers, document names, and links below are taken from the draft as written; they were **not** re-verified against the master docs tree in this pass. The draft's own rule still applies: where a stage references material that does not exist yet, it is marked **TODO (owner)** and no link is invented.
+> **Source and scope.** Everything above (Levels 1–4, Project Ideas, Resources, Learning Checklist, Next Steps, Tips for Success, Getting Help) is the existing master curriculum, reproduced verbatim. This appendix adds **only** the genuinely new material from the Step 15 draft (148 lines, prepared 2026-12-09 at master `8611bc42`, release line v2.11.18). The draft's Stage 1–3 reading lists largely restate Levels 1–3 above, so they are **not** copied in full here — only the parts with no counterpart in the master curriculum are carried over: the three checkpoints with acceptance criteria, the section map into `LEARN_ZEPA_EN.md`, the curriculum map, the current B4 boundary, the explicit non-promises, and maintenance / bilingual notes. Section numbers, document names, and links below are taken from the draft as written; they were **not** re-verified against the master docs tree in this pass. The draft's own rule still applies: where a stage references material that does not exist yet, it is marked **TODO (owner)** and no link is invented.
 
-**How to use this appendix:** work through the levels above in order, and treat each checkpoint below as the gate for its stage. Do not skip a checkpoint; later stages assume its skills. Each checkpoint is a small program you can write and run with `zap run`.
+**How to use this appendix:** work through the levels above in order, and treat each checkpoint below as the gate for its stage. Do not skip a checkpoint; later stages assume its skills. Each checkpoint is a small program you can write and run with `zepa run`.
 
 ### Section map (from the draft)
 
-| Stage | `LEARN_ZAP_EN.md` sections | Outcome |
+| Stage | `LEARN_ZEPA_EN.md` sections | Outcome |
 |---|---|---|
-| 1 Beginner | §2–§9, §12–§15 | Run and test small Zap programs |
+| 1 Beginner | §2–§9, §12–§15 | Run and test small Zepa programs |
 | 2 Intermediate | §10–§11, §16–§20 | Ship a tested JSON API with SQLite |
-| 3 Advanced | §21–§22, plus the runtime / spec contracts listed in Stage 3.1 of the draft | Contribute to Zap with passing tests |
+| 3 Advanced | §21–§22, plus the runtime / spec contracts listed in Stage 3.1 of the draft | Contribute to Zepa with passing tests |
 
-Stage 1 core sequence (draft §1.2): §5 Values and Variables → §6 Operators and Expressions → §7 Conditions and Loops → §8 Functions (default/named arguments §8.1, closures §8.2) → §9 Lists, Maps, and JSON → §12 Result and Option (handle a missing map key with `get` + `Option`) → §13 Errors and Diagnostics. Stage 1 also points at §14 Standard Library Essentials (§14.1 text/math, §14.2 files/paths, §14.3 environment/time, §14.4 HTTP/processes), the [Standard Library Index](STDLIB_INDEX_EN.md), the [Stability Policy](STDLIB_POLICY_EN.md), the [Syntax Reference](SYNTAX_GUIDE_EN.md), and §15 Test, Format, Lint, and Build. Verify with `zap --version` (draft expects `2.11.18`) and run the "Hello, Zap" program in §3; if installation fails, see §24 Troubleshooting and `make doctor` in the repository README.
+Stage 1 core sequence (draft §1.2): §5 Values and Variables → §6 Operators and Expressions → §7 Conditions and Loops → §8 Functions (default/named arguments §8.1, closures §8.2) → §9 Lists, Maps, and JSON → §12 Result and Option (handle a missing map key with `get` + `Option`) → §13 Errors and Diagnostics. Stage 1 also points at §14 Standard Library Essentials (§14.1 text/math, §14.2 files/paths, §14.3 environment/time, §14.4 HTTP/processes), the [Standard Library Index](STDLIB_INDEX_EN.md), the [Stability Policy](STDLIB_POLICY_EN.md), the [Syntax Reference](SYNTAX_GUIDE_EN.md), and §15 Test, Format, Lint, and Build. Verify with `zepa --version` (draft expects `2.11.18`) and run the "Hello, Zepa" program in §3; if installation fails, see §24 Troubleshooting and `make doctor` in the repository README.
 
 ### ✅ Checkpoint 1 — CLI text tool (gates Stage 1)
 
@@ -342,17 +342,17 @@ Write a program that reads a text file with `read_text`, counts lines/words/char
 
 - accept the file path as a program argument,
 - report a clean error (not a crash) when the file does not exist — use `exists` first,
-- pass `zap check` and `zap test` (see [§15, Test, Format, Lint, and Build](LEARN_ZAP_EN.md)).
+- pass `zepa check` and `zepa test` (see [§15, Test, Format, Lint, and Build](LEARN_ZEPA_EN.md)).
 
 ### ✅ Checkpoint 2 — Small web service (gates Stage 2)
 
-Build a JSON API with two endpoints (create + list), SQLite persistence, and a `zap test` suite covering the happy path and one validation failure. It must:
+Build a JSON API with two endpoints (create + list), SQLite persistence, and a `zepa test` suite covering the happy path and one validation failure. It must:
 
 - validate request bodies with `web_validate_request`,
 - return structured errors, never a stack trace,
 - run behind the deployment checklist in the [Cloud Deployment Guide](DEPLOYMENT_CLOUD_EN.md) (TLS, secrets, sandbox, quota) before you expose it beyond localhost.
 
-Stage 2 reading (draft §§2.1–2.5, condensed): §10 Classes and Objects, §11 Modules, Imports, and Workspaces, §16 Project Manifest and Dependencies, and the [Package Guide](PACKAGE_EN.md) (`zap.toml`, `zap.lock`, `zap install`); §17 Web Development with Zap and the [Zap-first Web Guide](ZAP_WEB_NATIVE_EN.md); §18 Database and Migrations and the [Database Provider Strategy](DATABASE_PROVIDER_STRATEGY_EN.md) — practice: persist the web app's data in SQLite, write one migration and roll it back; §19 Async Programming and the [Async Boundaries](ASYNC_BOUNDARIES_EN.md) contract — especially what is cancellable, what has a poll budget, and what is explicitly unsupported (no production reactor yet) — practice: run two bounded tasks with `spawn`/`task_join_timeout` and verify a timeout produces the documented `TimedOut` diagnostic; §20 LSP and Editor Workflow and the [Async/LSP Guide](ASYNC_LSP_EN.md) — install the canonical VS Code extension from `vscode-extension/` and confirm hover, completion, and diagnostics work. Known limits (draft): rename is file-local only; incremental range changes are unsupported (full document sync).
+Stage 2 reading (draft §§2.1–2.5, condensed): §10 Classes and Objects, §11 Modules, Imports, and Workspaces, §16 Project Manifest and Dependencies, and the [Package Guide](PACKAGE_EN.md) (`zepa.toml`, `zepa.lock`, `zepa install`); §17 Web Development with Zepa and the [Zepa-first Web Guide](ZEPA_WEB_NATIVE_EN.md); §18 Database and Migrations and the [Database Provider Strategy](DATABASE_PROVIDER_STRATEGY_EN.md) — practice: persist the web app's data in SQLite, write one migration and roll it back; §19 Async Programming and the [Async Boundaries](ASYNC_BOUNDARIES_EN.md) contract — especially what is cancellable, what has a poll budget, and what is explicitly unsupported (no production reactor yet) — practice: run two bounded tasks with `spawn`/`task_join_timeout` and verify a timeout produces the documented `TimedOut` diagnostic; §20 LSP and Editor Workflow and the [Async/LSP Guide](ASYNC_LSP_EN.md) — install the canonical VS Code extension from `vscode-extension/` and confirm hover, completion, and diagnostics work. Known limits (draft): rename is file-local only; incremental range changes are unsupported (full document sync).
 
 ### ✅ Checkpoint 3 — First contribution (gates Stage 3; graduation criterion)
 
@@ -362,24 +362,24 @@ Stage 3 reading (draft §§3.1–3.4, condensed): §21 Runtime Safety and Advanc
 
 ### Current boundary — B4 is not certified (as stated in the draft)
 
-Understand the current boundary (draft, master `8611bc42`): B4 is **not certified**. Bounded Zap-owned backend slices exist (including the 31-builtin call-dispatch manifest), but full production ownership and Rust-free seed provenance remain open. Do not claim self-hosting in any contribution or post until B4 is certified. Optional deep dive: `bootstrap/b4/c_backend.zp` (Zap-owned C backend) and `host/zap-bootstrap/c_backend.py` (Python reference lowering).
+Understand the current boundary (draft, master `8611bc42`): B4 is **not certified**. Bounded Zepa-owned backend slices exist (including the 31-builtin call-dispatch manifest), but full production ownership and Rust-free seed provenance remain open. Do not claim self-hosting in any contribution or post until B4 is certified. Optional deep dive: `bootstrap/b4/c_backend.zp` (Zepa-owned C backend) and `host/zepa-bootstrap/c_backend.py` (Python reference lowering).
 
 ### Curriculum map (from the draft)
 
 | Stage | Core docs | Outcome |
 |---|---|---|
-| 1 Beginner | LEARN_ZAP_EN.md §2–§9, §12–§15; STDLIB_INDEX_EN.md; SYNTAX_GUIDE_EN.md | Run and test small Zap programs |
-| 2 Intermediate | LEARN_ZAP_EN.md §10–§11, §16–§20; PACKAGE_EN.md; ZAP_WEB_NATIVE_EN.md; DATABASE_PROVIDER_STRATEGY_EN.md; ASYNC_BOUNDARIES_EN.md; DEPLOYMENT_CLOUD_EN.md | Ship a tested JSON API with SQLite |
-| 3 Advanced | LANGUAGE_SPEC_EN.md; MEMORY_MODEL_EN.md; BOOTSTRAP_CONTRACT_EN.md; B4_CERTIFICATION_ACTION_PLAN.md; RELEASE_VERSION_POLICY_EN.md | Contribute to Zap with passing tests |
+| 1 Beginner | LEARN_ZEPA_EN.md §2–§9, §12–§15; STDLIB_INDEX_EN.md; SYNTAX_GUIDE_EN.md | Run and test small Zepa programs |
+| 2 Intermediate | LEARN_ZEPA_EN.md §10–§11, §16–§20; PACKAGE_EN.md; ZEPA_WEB_NATIVE_EN.md; DATABASE_PROVIDER_STRATEGY_EN.md; ASYNC_BOUNDARIES_EN.md; DEPLOYMENT_CLOUD_EN.md | Ship a tested JSON API with SQLite |
+| 3 Advanced | LANGUAGE_SPEC_EN.md; MEMORY_MODEL_EN.md; BOOTSTRAP_CONTRACT_EN.md; B4_CERTIFICATION_ACTION_PLAN.md; RELEASE_VERSION_POLICY_EN.md | Contribute to Zepa with passing tests |
 
 ### What this path deliberately does not promise (from the draft)
 
 - **No video course yet.** The [Community & Adoption Tracker](M7_ADOPTION_TRACKER.md) §5.1 lists 10 planned tutorial videos; none are published as of 2026-12-09. Do not link learners to a channel that does not exist.
-- **No interactive playground.** There is no public hosted Zap playground; all practice is local (`zap run`, `zap test`).
+- **No interactive playground.** There is no public hosted Zepa playground; all practice is local (`zepa run`, `zepa test`).
 - **No v3.0 migration content.** The next major version is not planned; see [Major-Version Migration Readiness](MIGRATION_V3_READINESS_EN.md) for what a future major *could* contain, and the [Version Migration Guide](MIGRATION_GUIDE_EN.md) for released transitions.
 
 ### Maintenance (from the draft)
 
 - Owner: docs maintainers. Review this path on every minor release; update the release-line stamp, checkpoint expectations, and any link that moved.
 - Bilingual rule: a Burmese `LEARNING_PATH_MM.md` should accompany this file before it is linked from the documentation hub; it does not exist yet — **TODO (owner)**.
-- Feedback: open an issue on [hidecard/zap](https://github.com/hidecard/zap/issues) with label `docs` if a stage is unclear, a checkpoint is unachievable, or a link is broken.
+- Feedback: open an issue on [hidecard/zepa](https://github.com/hidecard/zepa/issues) with label `docs` if a stage is unclear, a checkpoint is unachievable, or a link is broken.

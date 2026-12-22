@@ -1,8 +1,8 @@
-# Zap Async Runtime
+# Zepa Async Runtime
 
 ## v2.1-D first slice
 
-Zap's async runtime currently provides a deterministic, single-threaded executor foundation. The first v2.1-D slice adds **joinable task handles** without creating worker threads or changing the synchronous language surface.
+Zepa's async runtime currently provides a deterministic, single-threaded executor foundation. The first v2.1-D slice adds **joinable task handles** without creating worker threads or changing the synchronous language surface.
 
 > A joinable task is a future submitted to the runtime together with a handle that resolves to the task's output after the runtime polls it to completion.
 
@@ -39,7 +39,7 @@ let value = block_on(handle).unwrap();
 
 The first language-level facade is available in `.zp` programs:
 
-```zap
+```zepa
 async fn load() -> number:
     return 42
 

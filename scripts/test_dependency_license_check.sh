@@ -22,8 +22,8 @@ test_native_licenses() {
     exit 1
   fi
   
-  if grep -qi "GPL\|AGPL\|LGPL" host/zap-host/Cargo.toml; then
-    printf 'FAIL: Found potentially problematic GPL-family license in host/zap-host/Cargo.toml\n' >&2
+  if grep -qi "GPL\|AGPL\|LGPL" host/zepa-host/Cargo.toml; then
+    printf 'FAIL: Found potentially problematic GPL-family license in host/zepa-host/Cargo.toml\n' >&2
     exit 1
   fi
   

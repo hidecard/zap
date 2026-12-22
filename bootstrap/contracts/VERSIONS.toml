@@ -1,4 +1,4 @@
-# Canonical Zap bootstrap version contract.
+# Canonical Zepa bootstrap version contract.
 # These values are intentionally independent: a language change does not imply
 # an artifact-schema change, and a bootstrap-stage change does not imply either.
 

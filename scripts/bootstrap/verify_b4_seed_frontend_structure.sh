@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Verify the Zap-owned seed-frontend tokenizer slice.
+# Verify the Zepa-owned seed-frontend tokenizer slice.
 #
 # Static part: the module must exist, export the tokenizer and its ownership
 # record, keep the explicit bounded slice status, name the Python reference
-# owner, convert numbers with the same `from_json` idiom the Zap parser
+# owner, convert numbers with the same `from_json` idiom the Zepa parser
 # uses, and stay dependency-free (no imports, no Rust toolchain references).
-# Dynamic part: run the tokenizer under a verified Zap seed over the
+# Dynamic part: run the tokenizer under a verified Zepa seed over the
 # differential fixtures and compare its JSON output byte-for-byte with the
 # values computed from the Python reference
-# (`host/zap-bootstrap/compile.py` `_tokenize_expr`). No emitted-C check
+# (`host/zepa-bootstrap/compile.py` `_tokenize_expr`). No emitted-C check
 # applies: this slice tokenizes source text and does not emit C. That proof
 # belongs to the later expression-parser/lowering slice, which feeds this
 # tokenizer's output into `bootstrap/b4/c_backend.zp`.
@@ -25,7 +25,7 @@ MODULE="bootstrap/b4/seed_frontend.zp"
 for required in \
     'export fn seed_tokenize_expr(' \
     'export fn seed_frontend_ownership(' \
-    '"status": "zap_owned_seed_tokenizer_slice"' \
+    '"status": "zepa_owned_seed_tokenizer_slice"' \
     '"reference_owner": "python_compile"' \
     'from_json(substring(text, start, i))'; do
     if ! grep -Fq "$required" "$MODULE"; then
@@ -41,18 +41,18 @@ if grep -n -E '\b(cargo|rustc|rustup)\b' "$MODULE"; then
     fail "seed frontend contains a forbidden Rust/native fallback"
 fi
 
-echo "PASS: Zap seed frontend tokenizer structure present"
+echo "PASS: Zepa seed frontend tokenizer structure present"
 
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-if [ ! -x "$ZAP_BIN" ] && [ -x "$ZAP_BIN.exe" ]; then
-    ZAP_BIN="$ZAP_BIN.exe"
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+if [ ! -x "$ZEPA_BIN" ] && [ -x "$ZEPA_BIN.exe" ]; then
+    ZEPA_BIN="$ZEPA_BIN.exe"
 fi
-if [ ! -x "$ZAP_BIN" ]; then
-    echo "SKIP: No Zap binary available for tokenizer differential test"
+if [ ! -x "$ZEPA_BIN" ]; then
+    echo "SKIP: No Zepa binary available for tokenizer differential test"
     exit 0
 fi
 
-TEST_FILE=$(mktemp ".zap-seed-frontend.XXXXXX.zp")
+TEST_FILE=$(mktemp ".zepa-seed-frontend.XXXXXX.zp")
 OUTPUT=$(mktemp)
 trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected"' EXIT
 
@@ -75,10 +75,10 @@ say json(seed_tokenize_expr("x1 _a2"))
 say json(seed_tokenize_expr("say \"a\""))
 EOF
 
-"$ZAP_BIN" "$TEST_FILE" > "$OUTPUT"
+"$ZEPA_BIN" "$TEST_FILE" > "$OUTPUT"
 
 cat > "${OUTPUT}.expected" <<'EOF'
-zap_owned_seed_tokenizer_slice
+zepa_owned_seed_tokenizer_slice
 [{"kind":"NUMBER","value":1},{"kind":"OP","value":"+"},{"kind":"NUMBER","value":2}]
 [{"kind":"ID","value":"add"},{"kind":"OP","value":"("},{"kind":"NUMBER","value":2},{"kind":"OP","value":","},{"kind":"NUMBER","value":3},{"kind":"OP","value":")"}]
 [{"kind":"STRING","value":"hi"},{"kind":"OP","value":"=="},{"kind":"STRING","value":"hi"}]
@@ -96,5 +96,5 @@ zap_owned_seed_tokenizer_slice
 EOF
 
 cmp "$OUTPUT" "${OUTPUT}.expected" || fail "seed frontend tokenizer output changed"
-echo "PASS: Zap seed frontend tokenizer matches the Python reference on 14 fixtures"
-echo "Zap-owned seed frontend structure verification passed"
+echo "PASS: Zepa seed frontend tokenizer matches the Python reference on 14 fixtures"
+echo "Zepa-owned seed frontend structure verification passed"

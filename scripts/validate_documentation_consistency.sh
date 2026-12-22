@@ -9,7 +9,7 @@ read_cargo_version() {
 }
 
 VERSION=${EXPECTED_VERSION:-$(read_cargo_version)}
-REPORT=${ZAP_DOCS_REPORT:-$ROOT_DIR/target/documentation-consistency.tsv}
+REPORT=${ZEPA_DOCS_REPORT:-${ZAP_DOCS_REPORT:-$ROOT_DIR/target/documentation-consistency.tsv}}
 
 if [[ -z "$VERSION" ]]; then
   printf 'documentation consistency: could not determine package version\n' >&2
@@ -51,9 +51,9 @@ pairs=(
   'docs/P2_PROGRESS.md:docs/P2_PROGRESS_MM.md'
   'docs/FRAMEWORK_EN.md:docs/FRAMEWORK_MM.md'
   'docs/WEB_FRAMEWORK_EN.md:docs/WEB_FRAMEWORK_MM.md'
-  'docs/ZAP_HOST_EN.md:docs/ZAP_HOST_MM.md'
-  'docs/ZAP_HOST_QUICKSTART_EN.md:docs/ZAP_HOST_QUICKSTART_MM.md'
-  'docs/ZAP_WEB_NATIVE_EN.md:docs/ZAP_WEB_NATIVE_MM.md'
+  'docs/ZEPA_HOST_EN.md:docs/ZEPA_HOST_MM.md'
+  'docs/ZEPA_HOST_QUICKSTART_EN.md:docs/ZEPA_HOST_QUICKSTART_MM.md'
+  'docs/ZEPA_WEB_NATIVE_EN.md:docs/ZEPA_WEB_NATIVE_MM.md'
   'docs/CURRENT_STATUS_EN.md:docs/CURRENT_STATUS_MM.md'
   'docs/POST_V2.2.0_REMEDIATION_EN.md:docs/POST_V2.2.0_REMEDIATION_MM.md'
   'docs/POST_V2.4.0_REMEDIATION_EN.md:docs/POST_V2.4.0_REMEDIATION_MM.md'
@@ -95,9 +95,9 @@ for file in \
   docs/P2_PROGRESS.md docs/P2_PROGRESS_MM.md \
   docs/FRAMEWORK_EN.md docs/FRAMEWORK_MM.md \
   docs/WEB_FRAMEWORK_EN.md docs/WEB_FRAMEWORK_MM.md \
-  docs/ZAP_HOST_EN.md docs/ZAP_HOST_MM.md \
-  docs/ZAP_HOST_QUICKSTART_EN.md docs/ZAP_HOST_QUICKSTART_MM.md \
-  docs/ZAP_WEB_NATIVE_EN.md docs/ZAP_WEB_NATIVE_MM.md \
+  docs/ZEPA_HOST_EN.md docs/ZEPA_HOST_MM.md \
+  docs/ZEPA_HOST_QUICKSTART_EN.md docs/ZEPA_HOST_QUICKSTART_MM.md \
+  docs/ZEPA_WEB_NATIVE_EN.md docs/ZEPA_WEB_NATIVE_MM.md \
   docs/CURRENT_STATUS_EN.md docs/CURRENT_STATUS_MM.md \
   docs/RUNTIME_STATE_EN.md docs/RUNTIME_STATE_MM.md \
   docs/MEMORY_BUDGET_OBJECT_STORE_EN.md docs/MEMORY_BUDGET_OBJECT_STORE_MM.md \
@@ -123,12 +123,12 @@ require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'benchmark-results/native-summa
 require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'benchmark-results/native-summary.csv'
 require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'FRAMEWORK_EN.md'
 require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'FRAMEWORK_MM.md'
-require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'ZAP_HOST_EN.md'
-require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'ZAP_HOST_MM.md'
-require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'ZAP_HOST_QUICKSTART_EN.md'
-require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'ZAP_HOST_QUICKSTART_MM.md'
-require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'ZAP_WEB_NATIVE_EN.md'
-require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'ZAP_WEB_NATIVE_MM.md'
+require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'ZEPA_HOST_EN.md'
+require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'ZEPA_HOST_MM.md'
+require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'ZEPA_HOST_QUICKSTART_EN.md'
+require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'ZEPA_HOST_QUICKSTART_MM.md'
+require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'ZEPA_WEB_NATIVE_EN.md'
+require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'ZEPA_WEB_NATIVE_MM.md'
 require_text docs/DOCUMENTATION_NAVIGATION_EN.md 'CURRENT_STATUS_EN.md'
 require_text docs/DOCUMENTATION_NAVIGATION_MM.md 'CURRENT_STATUS_MM.md'
 

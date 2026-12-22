@@ -1,6 +1,6 @@
 # Agent starter sample
 
-Tool contract + resource-scoped permission + audit log, as a Zap
+Tool contract + resource-scoped permission + audit log, as a Zepa
 reference implementation on proven surface only.
 
 - 3 tools: `read_note` (fs.read, granted), `write_note` (fs.write,

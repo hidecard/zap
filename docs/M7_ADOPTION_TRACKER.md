@@ -1,4 +1,4 @@
-# Zap Community & Adoption Tracker (M7)
+# Zepa Community & Adoption Tracker (M7)
 
 **Target:** M7 — Real-world Adoption
 **Status:** Early ecosystem
@@ -13,7 +13,7 @@
 | Real projects | 100+ | TBD | ⬜ |
 | Packages | 1000+ | TBD | ⬜ |
 | Contributors | 50+ | TBD | ⬜ |
-| Companies using Zap | 10+ | TBD | ⬜ |
+| Companies using Zepa | 10+ | TBD | ⬜ |
 | Production systems | 5+ | TBD | ⬜ |
 
 ---
@@ -21,7 +21,7 @@
 ## 1. Community Platforms
 
 ### 1.1 GitHub (Primary)
-- **Repository:** [hidecard/zap](https://github.com/hidecard/zap)
+- **Repository:** [hidecard/zepa](https://github.com/hidecard/zepa)
 - **Stars target:** 1000+
 - **Contributors target:** 50+
 - **Issues:** Use labels per contributor system below
@@ -122,7 +122,7 @@ Target: 7+ project types as roadmap defines:
 
 ### 3.1 Each Project Should Include
 - [ ] Full source code in `examples/` or dedicated repo
-- [ ] `zap.toml` and `zap.lock`
+- [ ] `zepa.toml` and `zepa.lock`
 - [ ] README with setup instructions
 - [ ] Tests demonstrating real usage
 - [ ] Deployment configuration (Docker or platform-specific)
@@ -160,7 +160,7 @@ Target: 7+ project types as roadmap defines:
 ### 4.2 Package Quality Standards
 
 Each package must have:
-- [ ] `zap.toml` with name, version, description, dependencies
+- [ ] `zepa.toml` with name, version, description, dependencies
 - [ ] README with installation and usage examples
 - [ ] Tests covering all public APIs
 - [ ] Documentation in `docs/STDLIB_INDEX_EN.md` (or package-specific docs)
@@ -175,27 +175,27 @@ Each package must have:
 
 | # | Title | Duration | Level |
 |---|---|---|---|
-| 1 | "Zap in 5 Minutes" | 5 min | Beginner |
-| 2 | "Your First Zap Web App" | 15 min | Beginner |
-| 3 | "Zap Types Explained" | 10 min | Beginner |
-| 4 | "Zap Error Handling (Result/Option)" | 10 min | Beginner |
-| 5 | "Zap Async Tasks" | 12 min | Intermediate |
-| 6 | "Zap Web Framework Deep Dive" | 20 min | Intermediate |
-| 7 | "Deploying Zap to the Cloud" | 15 min | Intermediate |
-| 8 | "Building a REST API with Zap" | 20 min | Intermediate |
-| 9 | "Zap Database with SQLite" | 15 min | Beginner |
-| 10 | "Self-Hosting Zap" | 25 min | Advanced |
+| 1 | "Zepa in 5 Minutes" | 5 min | Beginner |
+| 2 | "Your First Zepa Web App" | 15 min | Beginner |
+| 3 | "Zepa Types Explained" | 10 min | Beginner |
+| 4 | "Zepa Error Handling (Result/Option)" | 10 min | Beginner |
+| 5 | "Zepa Async Tasks" | 12 min | Intermediate |
+| 6 | "Zepa Web Framework Deep Dive" | 20 min | Intermediate |
+| 7 | "Deploying Zepa to the Cloud" | 15 min | Intermediate |
+| 8 | "Building a REST API with Zepa" | 20 min | Intermediate |
+| 9 | "Zepa Database with SQLite" | 15 min | Beginner |
+| 10 | "Self-Hosting Zepa" | 25 min | Advanced |
 
 ### 5.2 Blog Content (Monthly)
 
 | Month | Topic | Category |
 |---|---|---|
-| Month 1 | "Why We Built Zap" | Announcement |
-| Month 2 | "Migration from Python to Zap" | Migration Guide |
-| Month 3 | "Zap vs Go for Backend Development" | Comparison |
+| Month 1 | "Why We Built Zepa" | Announcement |
+| Month 2 | "Migration from Python to Zepa" | Migration Guide |
+| Month 3 | "Zepa vs Go for Backend Development" | Comparison |
 | Month 4 | "First Community Project Showcase" | Community |
-| Month 5 | "Understanding Zap's Compiler Pipeline" | Technical |
-| Month 6 | "Zap Package Ecosystem Update" | Ecosystem |
+| Month 5 | "Understanding Zepa's Compiler Pipeline" | Technical |
+| Month 6 | "Zepa Package Ecosystem Update" | Ecosystem |
 | ... | Monthly continuation | Various |
 
 ---
@@ -210,14 +210,14 @@ Each package must have:
 
 ### 6.2 Community Feedback
 - Quarterly survey (features, pain points, suggestions)
-- Annual state-of-Zap report
+- Annual state-of-Zepa report
 - Contributor spotlights
 
 ### 6.3 Success Indicators
 - Active Discord with daily messages
 - Third-party blog posts/tutorials (not from core team)
 - Conference talks (PyCon, GopherCon equivalents)
-- Company blog posts using Zap in production
+- Company blog posts using Zepa in production
 - Package registry with 100+ published packages
 
 ---
@@ -268,7 +268,7 @@ Each package must have:
 | Discord server | Free | Community chat |
 | GitHub (private repos) | Free (public) | Code hosting |
 | CI/CD (GitHub Actions) | Free tier | Build/test |
-| Domain (zap.dev) | ~$12/year | Package registry |
+| Domain (zepa.dev) | ~$12/year | Package registry |
 | Documentation hosting | Free (GitHub Pages) | Docs portal |
 | YouTube (organic) | Free | Tutorials |
 | Server for registry | $20-50/mo | Public package registry |

@@ -1,32 +1,32 @@
-# Zap-Produced Seed Generation Pipeline
+# Zepa-Produced Seed Generation Pipeline
 
 ## Overview
 
-This document describes the pipeline for generating Zap-produced Rust-free seed binaries for B4 self-hosting certification. The pipeline uses the Python seed compiler and C backend to produce native binaries without invoking Rust/Cargo.
+This document describes the pipeline for generating Zepa-produced Rust-free seed binaries for B4 self-hosting certification. The pipeline uses the Python seed compiler and C backend to produce native binaries without invoking Rust/Cargo.
 
 ## Pipeline Stages
 
 ### Stage 1: Source Compilation to Bytecode
 
-**Input:** Zap source files (`bootstrap/b1/`, `bootstrap/b2/`, `bootstrap/b3/`, `bootstrap/b4/`)
-**Tool:** `host/zap-bootstrap/compile.py`
+**Input:** Zepa source files (`bootstrap/b1/`, `bootstrap/b2/`, `bootstrap/b3/`, `bootstrap/b4/`)
+**Tool:** `host/zepa-bootstrap/compile.py`
 **Output:** Bytecode and metadata
 
 ```bash
-python3 -c "import json, sys; sys.path.insert(0, 'host/zap-bootstrap'); from compile import compile_program; source = open('<source.zp>', encoding='utf-8-sig').read(); json.dump(compile_program(source), open('<bytecode.json>', 'w', encoding='utf-8'), indent=2, sort_keys=True)"
+python3 -c "import json, sys; sys.path.insert(0, 'host/zepa-bootstrap'); from compile import compile_program; source = open('<source.zp>', encoding='utf-8-sig').read(); json.dump(compile_program(source), open('<bytecode.json>', 'w', encoding='utf-8'), indent=2, sort_keys=True)"
 ```
 
 ### Stage 2: Bytecode to C Code Generation
 
 **Input:** Bytecode from Stage 1  
-**Tool:** `host/zap-bootstrap/c_backend.py`  
+**Tool:** `host/zepa-bootstrap/c_backend.py`  
 **Output:** Self-contained C source file
 
 ```python
 import json
 import sys
 
-sys.path.insert(0, "host/zap-bootstrap")
+sys.path.insert(0, "host/zepa-bootstrap")
 from c_backend import emit_c
 
 with open("<bytecode.json>", encoding="utf-8") as source:
@@ -42,12 +42,12 @@ emit_c(program, "output.c")
 
 **Linux/macOS:**
 ```bash
-gcc -O2 -o zap output.c
+gcc -O2 -o zepa output.c
 ```
 
 **Windows (MSVC):**
 ```powershell
-cl.exe /O2 /Brepro /Fe:zap.exe output.c
+cl.exe /O2 /Brepro /Fe:zepa.exe output.c
 ```
 
 ## Platform-Specific Commands
@@ -55,13 +55,13 @@ cl.exe /O2 /Brepro /Fe:zap.exe output.c
 ### Linux x86_64
 
 ```bash
-# 1. Compile Zap source to bytecode
-python3 host/zap-bootstrap/compile.py bootstrap/fixtures/b4/c_backend_seed.zp --output seed_bytecode.json
+# 1. Compile Zepa source to bytecode
+python3 host/zepa-bootstrap/compile.py bootstrap/fixtures/b4/c_backend_seed.zp --output seed_bytecode.json
 
 # 2. Generate C code
 python3 -c "
 import sys
-sys.path.insert(0, 'host/zap-bootstrap')
+sys.path.insert(0, 'host/zepa-bootstrap')
 from c_backend import emit_c
 import json
 program = json.load(open('seed_bytecode.json'))
@@ -69,22 +69,22 @@ emit_c(program, 'seed.c')
 "
 
 # 3. Compile to native binary
-gcc -O2 -o target/seeds/zap-linux-x86_64 seed.c
+gcc -O2 -o target/seeds/zepa-linux-x86_64 seed.c
 
 # 4. Verify hash
-sha256sum target/seeds/zap-linux-x86_64
+sha256sum target/seeds/zepa-linux-x86_64
 ```
 
 ### Windows x86_64
 
 ```powershell
-# 1. Compile Zap source to bytecode
-python3 host/zap-bootstrap/compile.py bootstrap/fixtures/b4/c_backend_seed.zp --output seed_bytecode.json
+# 1. Compile Zepa source to bytecode
+python3 host/zepa-bootstrap/compile.py bootstrap/fixtures/b4/c_backend_seed.zp --output seed_bytecode.json
 
 # 2. Generate C code
 python3 -c "
 import sys
-sys.path.insert(0, 'host/zap-bootstrap')
+sys.path.insert(0, 'host/zepa-bootstrap')
 from c_backend import emit_c
 import json
 program = json.load(open('seed_bytecode.json'))
@@ -92,22 +92,22 @@ emit_c(program, 'seed.c')
 "
 
 # 3. Compile to native binary with MSVC
-cl.exe /O2 /Brepro /Fe:target\seeds\zap-windows-x86_64.exe seed.c
+cl.exe /O2 /Brepro /Fe:target\seeds\zepa-windows-x86_64.exe seed.c
 
 # 4. Verify hash
-Get-FileHash target\seeds\zap-windows-x86_64.exe -Algorithm SHA256
+Get-FileHash target\seeds\zepa-windows-x86_64.exe -Algorithm SHA256
 ```
 
 ### macOS ARM64
 
 ```bash
-# 1. Compile Zap source to bytecode
-python3 host/zap-bootstrap/compile.py bootstrap/fixtures/b4/c_backend_seed.zp --output seed_bytecode.json
+# 1. Compile Zepa source to bytecode
+python3 host/zepa-bootstrap/compile.py bootstrap/fixtures/b4/c_backend_seed.zp --output seed_bytecode.json
 
 # 2. Generate C code
 python3 -c "
 import sys
-sys.path.insert(0, 'host/zap-bootstrap')
+sys.path.insert(0, 'host/zepa-bootstrap')
 from c_backend import emit_c
 import json
 program = json.load(open('seed_bytecode.json'))
@@ -115,10 +115,10 @@ emit_c(program, 'seed.c')
 "
 
 # 3. Compile to native binary
-clang -O2 -arch arm64 -o target/seeds/zap-macos-arm64 seed.c
+clang -O2 -arch arm64 -o target/seeds/zepa-macos-arm64 seed.c
 
 # 4. Verify hash
-shasum -a 256 target/seeds/zap-macos-arm64
+shasum -a 256 target/seeds/zepa-macos-arm64
 ```
 
 ## Verification
@@ -130,7 +130,7 @@ Run the C backend acceptance matrix to verify the generated seed:
 ```bash
 # On each platform
 B4_C_BACKEND_ACCEPTANCE_REPORT=target/b4-c-backend-acceptance.tsv \
-  python3 host/zap-bootstrap/verify_b4_c_backend_acceptance.py
+  python3 host/zepa-bootstrap/verify_b4_c_backend_acceptance.py
 ```
 
 ### Cross-Platform Determinism
@@ -141,7 +141,7 @@ Compare emitted C and stdout hashes across platforms:
 # After all platform reports are generated
 B4_C_BACKEND_REPORT_DIR=target/c-backend-reports \
   B4_C_BACKEND_CROSS_PLATFORM_REPORT=target/b4-c-backend-cross-platform.tsv \
-  python3 host/zap-bootstrap/verify_b4_c_backend_cross_platform.py
+  python3 host/zepa-bootstrap/verify_b4_c_backend_cross_platform.py
 ```
 
 ### Clean Environment Verification
@@ -149,7 +149,7 @@ B4_C_BACKEND_REPORT_DIR=target/c-backend-reports \
 Verify the seed runs without Rust/Cargo environment variables:
 
 ```bash
-ZAP_BOOTSTRAP_BIN=target/seeds/zap-linux-x86_64 \
+ZEPA_BOOTSTRAP_BIN=target/seeds/zepa-linux-x86_64 \
   scripts/bootstrap/verify_b4_clean_environment.sh
 ```
 
@@ -164,7 +164,7 @@ artifact	<binary-name>
 built_with	python3-c-backend
 rust_free_provenance	true
 certification_ready	false
-status	zap-produced-seed
+status	zepa-produced-seed
 bytecode_digest	<sha256-of-bytecode>
 c_source_digest	<sha256-of-c-source>
 native_digest	<sha256-of-binary>
@@ -185,12 +185,12 @@ timestamp	<iso8601-timestamp>
 
 ```bash
 # Build twice independently
-python3 -c "import json, sys; sys.path.insert(0, 'host/zap-bootstrap'); from compile import compile_program; json.dump(compile_program(open('seed.zp', encoding='utf-8-sig').read()), open('seed1.json', 'w', encoding='utf-8'), sort_keys=True)"
-python3 -c "import json, sys; sys.path.insert(0, 'host/zap-bootstrap'); from compile import compile_program; json.dump(compile_program(open('seed.zp', encoding='utf-8-sig').read()), open('seed2.json', 'w', encoding='utf-8'), sort_keys=True)"
+python3 -c "import json, sys; sys.path.insert(0, 'host/zepa-bootstrap'); from compile import compile_program; json.dump(compile_program(open('seed.zp', encoding='utf-8-sig').read()), open('seed1.json', 'w', encoding='utf-8'), sort_keys=True)"
+python3 -c "import json, sys; sys.path.insert(0, 'host/zepa-bootstrap'); from compile import compile_program; json.dump(compile_program(open('seed.zp', encoding='utf-8-sig').read()), open('seed2.json', 'w', encoding='utf-8'), sort_keys=True)"
 diff seed1.json seed2.json
 
-python3 -c "import json, sys; sys.path.insert(0, 'host/zap-bootstrap'); from c_backend import emit_c; emit_c(json.load(open('seed1.json', encoding='utf-8')), 'seed1.c')"
-python3 -c "import json, sys; sys.path.insert(0, 'host/zap-bootstrap'); from c_backend import emit_c; emit_c(json.load(open('seed2.json', encoding='utf-8')), 'seed2.c')"
+python3 -c "import json, sys; sys.path.insert(0, 'host/zepa-bootstrap'); from c_backend import emit_c; emit_c(json.load(open('seed1.json', encoding='utf-8')), 'seed1.c')"
+python3 -c "import json, sys; sys.path.insert(0, 'host/zepa-bootstrap'); from c_backend import emit_c; emit_c(json.load(open('seed2.json', encoding='utf-8')), 'seed2.c')"
 diff seed1.c seed2.c
 
 # Compile twice
@@ -212,19 +212,19 @@ The pipeline is integrated into `.github/workflows/ci.yml`:
 ### Current State
 - **Reference owner:** Rust (`native/src`)
 - **Production path:** Python seed compiler + C backend
-- **Status:** Schema v2 acceptable provenance, not yet Zap-owned
+- **Status:** Schema v2 acceptable provenance, not yet Zepa-owned
 
 ### Target State
-- **Reference owner:** Zap (`bootstrap/b1..b4`)
-- **Production path:** Zap-owned compiler driver → C backend
-- **Status:** Zap-owned, B4 certified
+- **Reference owner:** Zepa (`bootstrap/b1..b4`)
+- **Production path:** Zepa-owned compiler driver → C backend
+- **Status:** Zepa-owned, B4 certified
 
 ### Migration Path
 
 1. **Audit Python host modules:** Identify production logic vs. proof-only logic
-2. **Create Zap-owned equivalents:** Migrate backend lowering, VM execution, package/build
-3. **Wire through compiler_driver.zp:** Integrate Zap-owned implementations
-4. **Pass B4-FULL rows:** Verify all acceptance rows through Zap-owned path
+2. **Create Zepa-owned equivalents:** Migrate backend lowering, VM execution, package/build
+3. **Wire through compiler_driver.zp:** Integrate Zepa-owned implementations
+4. **Pass B4-FULL rows:** Verify all acceptance rows through Zepa-owned path
 5. **Update ownership records:** Reflect transition in `bootstrap/contracts/OWNERS.tsv`
 
 ## Safety Guarantees
@@ -261,5 +261,5 @@ The pipeline ensures:
 
 - B4 Contract: `bootstrap/contracts/B4_RUST_FREE_FULL_LANGUAGE_CONTRACT.toml`
 - Seed Production Plan: `docs/SEED_PRODUCTION_PLAN.md`
-- C Backend: `host/zap-bootstrap/c_backend.py`
-- Seed Compiler: `host/zap-bootstrap/compile.py`
+- C Backend: `host/zepa-bootstrap/c_backend.py`
+- Seed Compiler: `host/zepa-bootstrap/compile.py`

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zap P0 CI assertion: bootstrap verifier temporary-file hygiene.
+# Zepa P0 CI assertion: bootstrap verifier temporary-file hygiene.
 #
 # Runs a representative subset of the bootstrap verifier suite, then
 # inspects the repo root for any scratch artifacts INTRODUCED by the run
@@ -8,16 +8,16 @@
 # in the same CI run that produced it.
 #
 # The before/after snapshot pattern means this gate stays correct in
-# developer environments where `zap lsp` (or another background
-# process) is creating its own .zap-*.zp files in the workspace root;
+# developer environments where `zepa lsp` (or another background
+# process) is creating its own .zepa-*.zp files in the workspace root;
 # those files existed before the gate ran, so the gate ignores them.
 # In CI (no LSP, no LSP) every pre-existing file is recorded as
 # snapshot baseline and only script-induced ones are flagged.
 #
 # Patterns declared transient by .gitignore (/*.zp, rustup_*.snap,
 # rustup_*.assert) are NOT treated as leaks. The gate only inspects
-# the LEADING-DOT (.zap-*) family because .gitignore only allows plain
-# "./*.zp" (no leading dot), so any ".zap-*" file is an unexpected
+# the LEADING-DOT (.zepa-*) family because .gitignore only allows plain
+# "./*.zp" (no leading dot), so any ".zepa-*" file is an unexpected
 # scratch file from the viewpoint of the bootstrap pipeline.
 
 set -uo pipefail
@@ -38,12 +38,12 @@ LEAKS=0
 
 # --- 1. Snapshot the repo root BEFORE running the subset. ---
 # This distinguishes NEW leaks (script-induced, this run) from
-# pre-existing scratch files (e.g. from `zap lsp`, an interactive
+# pre-existing scratch files (e.g. from `zepa lsp`, an interactive
 # shell, or a developer ad-hoc run). The before/after diff is what
 # keeps this gate correct in non-CI environments.
 SNAPSHOT_BEFORE="$(mktemp)"
 trap 'rm -f "$SNAPSHOT_BEFORE" "$SNAPSHOT_AFTER"' EXIT
-find "$ROOT_DIR" -maxdepth 1 -name '.zap-*' -printf '%f\n' 2>/dev/null | sort > "$SNAPSHOT_BEFORE"
+find "$ROOT_DIR" -maxdepth 1 -name '.zepa-*' -printf '%f\n' 2>/dev/null | sort > "$SNAPSHOT_BEFORE"
 before_count=$(wc -l < "$SNAPSHOT_BEFORE")
 
 # --- 2. Run a representative subset of the bootstrap verifier suite. ---
@@ -51,7 +51,7 @@ before_count=$(wc -l < "$SNAPSHOT_BEFORE")
 # EXIT trap for $ROOT_DIR scratch files and were hardened.
 #
 # SECONDARY exercises scripts that already had a complete trap but
-# were refactored to use the run_zap() helper, so the gate proves
+# were refactored to use the run_zepa() helper, so the gate proves
 # the in-flight refactor remains cleanup-safe end-to-end.
 declare -a PRIMARY_SUBSET=(
   scripts/bootstrap/verify_b1_lexer.sh
@@ -85,11 +85,11 @@ run_subset() {
   done
 }
 
-printf 'Zap bootstrap repo-root cleanliness gate\n'
+printf 'Zepa bootstrap repo-root cleanliness gate\n'
 printf 'Repository: %s\n' "$ROOT_DIR"
 printf '%-18s %s\n' 'CHECK' 'RESULT'
 printf '%-18s %s\n' '-----' '------'
-note "baseline: $before_count pre-existing .zap-* scratch files in repo root"
+note "baseline: $before_count pre-existing .zepa-* scratch files in repo root"
 
 run_subset primary "${PRIMARY_SUBSET[@]}"
 run_subset secondary "${SECONDARY_SUBSET[@]}"
@@ -101,7 +101,7 @@ bash scripts/bootstrap/verify_b1_lexer.sh BAD_NONEXISTENT.zp >/dev/null 2>&1 || 
 # --- 4. Inspect repo root for NEW scratch artifacts introduced by the run. ---
 SNAPSHOT_AFTER="$(mktemp)"
 trap 'rm -f "$SNAPSHOT_BEFORE" "$SNAPSHOT_AFTER"' EXIT
-find "$ROOT_DIR" -maxdepth 1 -name '.zap-*' -printf '%f\n' 2>/dev/null | sort > "$SNAPSHOT_AFTER"
+find "$ROOT_DIR" -maxdepth 1 -name '.zepa-*' -printf '%f\n' 2>/dev/null | sort > "$SNAPSHOT_AFTER"
 
 # New files = in after, not in before. Use comm -13 to suppress column 1 (only-in-before)
 # and column 2 (only-in-both when? actually comm outputs 3 columns by default: 1=only-file1,
@@ -113,7 +113,7 @@ if [[ -n "$new_leaks" ]]; then
     fail "NEW repo-root scratch artifact introduced by this gate: $m"
   done <<< "$new_leaks"
 else
-  pass "no NEW repo-root .zap-* artifacts introduced by the run"
+  pass "no NEW repo-root .zepa-* artifacts introduced by the run"
 fi
 
 # --- 5. Report final result. ---

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify that the driver has an explicit Zap-owned backend path for every
+# Verify that the driver has an explicit Zepa-owned backend path for every
 # full-language acceptance area. This proves ownership wiring, not B4
 # certification; executable clean-environment evidence is a separate gate.
 set -euo pipefail
@@ -26,7 +26,7 @@ done
 if grep -Fq 'import "bootstrap/b4/native_independent.zp"' "$DRIVER"; then
   fail "driver still depends on the composite candidate seed wrapper"
 fi
-if grep -n -E '\b(cargo|rustc|rustup)\b|host/zap-host|native/src' "$DRIVER"; then
+if grep -n -E '\b(cargo|rustc|rustup)\b|host/zepa-host|native/src' "$DRIVER"; then
   fail "driver source contains a forbidden Rust/native fallback"
 fi
 rows=$(awk -F '\t' 'NR >= 4 && $1 ~ /^B4-FULL-/ { count += 1 } END { print count + 0 }' "$MANIFEST")
@@ -37,4 +37,4 @@ done
 for owner in $(awk -F '\t' 'NR >= 4 && $1 ~ /^B4-FULL-/ { print $4 }' "$MANIFEST"); do
   [[ -f "$owner" ]] || fail "missing acceptance owner: $owner"
 done
-printf 'full-language backend ownership wiring gate passed: explicit Zap stages and %s acceptance fixtures verified\n' "$rows"
+printf 'full-language backend ownership wiring gate passed: explicit Zepa stages and %s acceptance fixtures verified\n' "$rows"

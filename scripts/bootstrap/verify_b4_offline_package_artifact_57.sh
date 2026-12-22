@@ -2,16 +2,16 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap.exe" ]]; then "$ROOT_DIR/bin/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/bin/zap" ]]; then "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then "$ROOT_DIR/native/target/release/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa.exe" ]]; then "$ROOT_DIR/bin/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/bin/zepa" ]]; then "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then "$ROOT_DIR/native/target/release/zepa" "$@"
   else cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env" || true
-runner=$(mktemp "$ROOT_DIR/.zap-b4-offline-artifact.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b4-offline-artifact.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
 trap 'rm -f "$runner" "$out"' EXIT
@@ -30,8 +30,8 @@ say envelope["artifact_manifest"]["status"]
 say len(envelope["artifact_manifest"]["artifacts"])
 say package["execution"]["output"][0]
 ZP
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [ -x "$ZAP_BIN" ]; then "$ZAP_BIN" "$runner_rel"; else run_zap "$runner_rel"; fi >"$out"
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [ -x "$ZEPA_BIN" ]; then "$ZEPA_BIN" "$runner_rel"; else run_zepa "$runner_rel"; fi >"$out"
 lines=()
 while IFS= read -r line; do lines+=("$line"); done < <(sed '/^[[:space:]]*$/d' "$out")
 if [[ "${lines[*]}" != "true driver_package_build_executed candidate_offline_package_artifact true 2 offline_package_artifact 2 7" ]]; then

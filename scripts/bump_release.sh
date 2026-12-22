@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zap release version and changelog automation
+# Zepa release version and changelog automation
 #
 # The script is intentionally dry-run by default. It changes only the package
 # version and changelog files; it never creates tags, pushes commits, publishes
@@ -29,7 +29,7 @@ IFS=$'\n\t'
 
 ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [[ -z "$ROOT_DIR" ]]; then
-  echo "release bump: must run inside the Zap Git repository" >&2
+  echo "release bump: must run inside the Zepa Git repository" >&2
   exit 1
 fi
 cd "$ROOT_DIR"
@@ -195,7 +195,7 @@ for file in "$WORK_DIR/CHANGELOG_EN.md" "$WORK_DIR/CHANGELOG_MM.md" "$WORK_DIR/C
 done
 grep -Fqx "version = \"$VERSION\"" "$WORK_DIR/Cargo.toml" || fail "generated Cargo.toml has no exact target version"
 
-printf '%s\n' "Zap release bump: $CURRENT_VERSION -> $VERSION"
+printf '%s\n' "Zepa release bump: $CURRENT_VERSION -> $VERSION"
 printf '%s\n' "Release date: $RELEASE_DATE"
 printf '%s\n' "Mode: $([[ "$APPLY" == "1" ]] && echo apply || echo dry-run)"
 printf '%s\n' '--- proposed changes'

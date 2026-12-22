@@ -1,6 +1,6 @@
-# Sample: SQLite CRUD contract. Zap code emits parameterized query specs +
+# Sample: SQLite CRUD contract. Zepa code emits parameterized query specs +
 # DTOs (frameworks/web/database_adapter boundary); the native adapter
-# (zap database plan/migrate, [database] manifest) owns execution.
+# (zepa database plan/migrate, [database] manifest) owns execution.
 fn insert_spec(title):
     if type(title) != "text" or len(trim(title)) == 0:
         return {"ok": false, "error_code": "invalid_record"}
@@ -19,10 +19,10 @@ fn task_dto(row):
         return {"valid": false, "error_code": "invalid_record"}
     return {"valid": true, "value": {"id": row["id"], "title": row["title"], "done": row["done"]}}
 
-let insert = insert_spec(" learn zap ")
+let insert = insert_spec(" learn zepa ")
 let complete = complete_spec(1)
-let dto = task_dto({"id": 1, "title": "learn zap", "done": true, "internal": "hidden"})
-assert(insert["ok"] and insert["parameters"][0] == "learn zap", "insert spec normalized")
+let dto = task_dto({"id": 1, "title": "learn zepa", "done": true, "internal": "hidden"})
+assert(insert["ok"] and insert["parameters"][0] == "learn zepa", "insert spec normalized")
 assert(complete["ok"], "complete spec ok")
 assert(dto["valid"] and not contains(keys(dto["value"]), "internal"), "dto hides internal")
 say json({"sample": "sqlite-crud", "insert": insert, "list": list_spec(), "complete": complete, "dto": dto})

@@ -1,16 +1,16 @@
 [Unit]
-Description=Zap authenticated local registry service
+Description=Zepa authenticated local registry service
 After=network.target
 
 [Service]
 Type=simple
-User=zap-registry
-Group=zap-registry
+User=zepa-registry
+Group=zepa-registry
 DynamicUser=yes
-StateDirectory=zap-registry
+StateDirectory=zepa-registry
 StateDirectoryMode=0700
-EnvironmentFile=-/etc/zap/registry.env
-ExecStart=/usr/local/bin/zap registry serve /var/lib/zap-registry 127.0.0.1:8787
+EnvironmentFile=-/etc/zepa/registry.env
+ExecStart=/usr/local/bin/zepa registry serve /var/lib/zepa-registry 127.0.0.1:8787
 Restart=on-failure
 RestartSec=3s
 TimeoutStopSec=10s
@@ -30,7 +30,7 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
-ReadWritePaths=/var/lib/zap-registry
+ReadWritePaths=/var/lib/zepa-registry
 UMask=0077
 
 # Bounded resource usage.

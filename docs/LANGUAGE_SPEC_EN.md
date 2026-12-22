@@ -1,16 +1,16 @@
 **Current release line:** v2.11.19
-# Zap Language Specification
+# Zepa Language Specification
 
-**Purpose:** Canonical normative owner for Zap syntax, typing, runtime behavior, diagnostics, compatibility, and version decisions.
-**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZAP_EN.md) · [Syntax reference](SYNTAX_GUIDE_EN.md) · [Stdlib reference](STDLIB_INDEX_EN.md) · [Package author guide](PACKAGE_EN.md) · [Runtime state](RUNTIME_STATE_EN.md) · [Deployment boundaries](DEPLOYMENT_EN.md)
+**Purpose:** Canonical normative owner for Zepa syntax, typing, runtime behavior, diagnostics, compatibility, and version decisions.
+**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZEPA_EN.md) · [Syntax reference](SYNTAX_GUIDE_EN.md) · [Stdlib reference](STDLIB_INDEX_EN.md) · [Package author guide](PACKAGE_EN.md) · [Runtime state](RUNTIME_STATE_EN.md) · [Deployment boundaries](DEPLOYMENT_EN.md)
 
-**Specification status:** Normative foundation for Zap v2.11.18
+**Specification status:** Normative foundation for Zepa v2.11.18
 
 This document is the canonical index for language semantics. When an older guide conflicts with this document, the implementation and tests must be brought into alignment with this specification; a compatibility exception must be recorded explicitly rather than inferred from legacy behavior.
 
 ## 1. Source and execution model
 
-A Zap program is a UTF-8 source file with the `.zp` extension. The canonical native pipeline is **source → lexer → AST parser → evaluator**. The evaluator executes the parsed AST directly; function and method bodies are not reconstructed from source lines. A source file may be run directly with `zap <file.zp>` or explicitly with `zap run <file.zp>`.
+A Zepa program is a UTF-8 source file with the `.zp` extension. The canonical native pipeline is **source → lexer → AST parser → evaluator**. The evaluator executes the parsed AST directly; function and method bodies are not reconstructed from source lines. A source file may be run directly with `zepa <file.zp>` or explicitly with `zepa run <file.zp>`.
 
 Indentation delimits blocks. Statements include declarations, assignment, expression statements, `say`, `return`, conditionals, loops, functions, classes, and explicit module/import forms. The parser must reject malformed structure with a structured diagnostic rather than panicking.
 
@@ -38,7 +38,7 @@ Static checks validate declared annotations, collection element expectations, fu
 
 ## 4. Functions, calls, and closures
 
-A function has a name, ordered parameters, optional annotations, optional default expressions, an optional return annotation, and an AST body. A declared function name evaluates to a first-class callable value; that value can be assigned, passed as an argument, returned, and invoked through any callable expression. Arguments may be positional or named according to the call contract. Defaults are evaluated when the corresponding argument is omitted. Duplicate, unknown, multiply supplied, or non-callable invocations are errors, and arity/type failures use deterministic runtime messages. Closures capture the lexical environment defined by the implementation; ownership and cycle behavior must follow the memory contract. Callable values display as `<callable>` and serialize to the deterministic `{"__zap_variant":"callable"}` marker; the marker is intentionally not deserializable because it does not carry executable code.
+A function has a name, ordered parameters, optional annotations, optional default expressions, an optional return annotation, and an AST body. A declared function name evaluates to a first-class callable value; that value can be assigned, passed as an argument, returned, and invoked through any callable expression. Arguments may be positional or named according to the call contract. Defaults are evaluated when the corresponding argument is omitted. Duplicate, unknown, multiply supplied, or non-callable invocations are errors, and arity/type failures use deterministic runtime messages. Closures capture the lexical environment defined by the implementation; ownership and cycle behavior must follow the memory contract. Callable values display as `<callable>` and serialize to the deterministic `{"__zepa_variant":"callable"}` marker; the marker is intentionally not deserializable because it does not carry executable code.
 
 ## 5. Control flow and modules
 

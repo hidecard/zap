@@ -6,17 +6,17 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT_DIR"
-WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zap-b2-typed-ir-benchmark.XXXXXX")
+WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zepa-b2-typed-ir-benchmark.XXXXXX")
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 # Allow the validator to run on hosts without cargo by passing a fake
 # binary; the harness records the binary SHA-256 of the present binary.
-ZAP_TYPED_IR_BENCH_REPEATS=1 \
-ZAP_TYPED_IR_BENCH_WARMUPS=0 \
-ZAP_TYPED_IR_BENCH_OUTPUT="$WORK_DIR/b2-typed-ir.csv" \
-ZAP_TYPED_IR_BENCH_PROVENANCE="$WORK_DIR/b2-typed-ir.provenance.tsv" \
-ZAP_TYPED_IR_BENCH_BASELINE="$WORK_DIR/b2-typed-ir.baseline.tsv" \
-ZAP_TYPED_IR_BENCH_TIME_CMD="echo 1.00 1" \
+ZEPA_TYPED_IR_BENCH_REPEATS=1 \
+ZEPA_TYPED_IR_BENCH_WARMUPS=0 \
+ZEPA_TYPED_IR_BENCH_OUTPUT="$WORK_DIR/b2-typed-ir.csv" \
+ZEPA_TYPED_IR_BENCH_PROVENANCE="$WORK_DIR/b2-typed-ir.provenance.tsv" \
+ZEPA_TYPED_IR_BENCH_BASELINE="$WORK_DIR/b2-typed-ir.baseline.tsv" \
+ZEPA_TYPED_IR_BENCH_TIME_CMD="echo 1.00 1" \
 scripts/benchmark_b2_typed_ir.sh >/dev/null
 
 # Raw CSV contract: header + 1 candidate row + 1 owned row.

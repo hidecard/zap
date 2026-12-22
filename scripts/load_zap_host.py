@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded HTTP load test for an explicitly supplied Zap endpoint.
+"""Bounded HTTP load test for an explicitly supplied Zepa endpoint.
 
 This script is intentionally opt-in for remote targets and never prints bearer tokens.
 It is suitable for a staging environment or a production canary window with an
@@ -28,7 +28,7 @@ class Result:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Bounded Zap HTTP load test")
+    parser = argparse.ArgumentParser(description="Bounded Zepa HTTP load test")
     parser.add_argument("--url", required=True, help="Explicit endpoint URL, e.g. https://api.example.com/health")
     parser.add_argument("--duration-seconds", type=float, default=30.0)
     parser.add_argument("--concurrency", type=int, default=8)
@@ -87,8 +87,8 @@ def request_once(url: str, timeout: float, headers: dict[str, str]) -> Result:
 
 
 def worker(args: argparse.Namespace, stop: threading.Event, counter: list[int], lock: threading.Lock) -> list[Result]:
-    headers = {"Accept": "application/json", "User-Agent": "zap-load-test/1"}
-    token = os.environ.get("ZAP_LOAD_BEARER_TOKEN")
+    headers = {"Accept": "application/json", "User-Agent": "zepa-load-test/1"}
+    token = (os.environ.get("ZEPA_LOAD_BEARER_TOKEN") or os.environ.get("ZAP_LOAD_BEARER_TOKEN"))
     if token:
         headers["Authorization"] = f"Bearer {token}"
     results: list[Result] = []

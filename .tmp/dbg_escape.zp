@@ -1,3 +1,0 @@
-let a = "x\ny"
-say len(a)
-say a

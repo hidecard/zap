@@ -1,4 +1,4 @@
-# Zap Agent SDK — tool, permission, audit
+# Zepa Agent SDK — tool, permission, audit
 
 Release line: v2.11.19 (B4 acceptance-contract certified;
 `self_hosted=false`, shipped CLI က Rust reference ဖြစ်သည်)။
@@ -9,7 +9,7 @@ Tool တစ်ခုကို name, description, input schema, output schema,
 error schema, timeout, retry policy, permissions, audit event
 တို့ဖြင့် သတ်မှတ်သည်။ Reference shape (ယခု data, နောင် syntax) —
 
-```zap
+```zepa
 "read_note": {"description": "Read a note file",
   "input_fields": ["path"], "permission": "fs.read",
   "timeout_ms": 5000, "retry": 0}

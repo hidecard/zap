@@ -7,7 +7,7 @@ from pathlib import Path
 import zap
 
 
-class ZapRuntimeTests(unittest.TestCase):
+class ZepaRuntimeTests(unittest.TestCase):
     def execute(self, source):
         output = io.StringIO()
         with redirect_stdout(output):
@@ -21,10 +21,10 @@ class ZapRuntimeTests(unittest.TestCase):
         source = '''
 fn greet(name):
     return "Hi " + name
-map user = {"name": "Zap"}
+map user = {"name": "Zepa"}
 say greet(user["name"])
 '''
-        self.assertEqual(self.execute(source), ["Hi Zap"])
+        self.assertEqual(self.execute(source), ["Hi Zepa"])
 
     def test_while_loop(self):
         source = '''
@@ -43,7 +43,7 @@ while count < 3:
             target = str(Path(tmp) / "demo")
             old = zap.sys.argv
             try:
-                zap.sys.argv = ["zap", "new", target]
+                zap.sys.argv = ["zepa", "new", target]
                 self.assertEqual(zap.main(), 0)
             finally:
                 zap.sys.argv = old

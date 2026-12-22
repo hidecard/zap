@@ -3,18 +3,18 @@
 native:
 	cargo build --release --locked --manifest-path native/Cargo.toml
 	mkdir -p bin
-	cp native/target/release/zap bin/zap
-	chmod 0755 bin/zap
-	bin/zap --version
+	cp native/target/release/zepa bin/zepa
+	chmod 0755 bin/zepa
+	bin/zepa --version
 
 native-run: native
-	./bin/zap native_hello.zp
+	./bin/zepa native_hello.zp
 
 native-test:
 	cargo test --manifest-path native/Cargo.toml --all-targets --all-features --locked
 
 host-test:
-	cargo test --manifest-path host/zap-host/Cargo.toml --all-targets --locked
+	cargo test --manifest-path host/zepa-host/Cargo.toml --all-targets --locked
 
 doctor:
 	bash scripts/doctor.sh
@@ -116,5 +116,5 @@ package: native
 # The Python prototype is optional reference tooling; native is the default runtime.
 clean:
 	cargo clean --manifest-path native/Cargo.toml
-	rm -f bin/zap bin/zap.exe
+	rm -f bin/zepa bin/zepa.exe
 	rm -rf dist

@@ -8,30 +8,30 @@ if ! command -v rustc >/dev/null 2>&1 && [[ -f "$HOME/.cargo/env" ]]; then
   source "$HOME/.cargo/env"
 fi
 NATIVE_DIR="$ROOT_DIR/native"
-REPEATS=${ZAP_BENCH_REPEATS:-5}
-WARMUPS=${ZAP_BENCH_WARMUPS:-1}
-OUT_FILE=${ZAP_BENCH_OUTPUT:-"$ROOT_DIR/benchmark-results/native.csv"}
-PROVENANCE_FILE=${ZAP_BENCH_PROVENANCE:-"${OUT_FILE%.csv}.provenance.tsv"}
+REPEATS=${ZEPA_BENCH_REPEATS:-${ZAP_BENCH_REPEATS:-5}}
+WARMUPS=${ZEPA_BENCH_WARMUPS:-${ZAP_BENCH_WARMUPS:-1}}
+OUT_FILE=${ZEPA_BENCH_OUTPUT:-${ZAP_BENCH_OUTPUT:-"$ROOT_DIR/benchmark-results/native.csv"}}
+PROVENANCE_FILE=${ZEPA_BENCH_PROVENANCE:-${ZAP_BENCH_PROVENANCE:-"${OUT_FILE%.csv}.provenance.tsv"}}
 
 if ! [[ "$REPEATS" =~ ^[1-9][0-9]*$ ]]; then
-  printf 'ZAP_BENCH_REPEATS must be a positive integer\n' >&2
+  printf 'ZEPA_BENCH_REPEATS must be a positive integer\n' >&2
   exit 2
 fi
 if ! [[ "$WARMUPS" =~ ^[0-9]+$ ]]; then
-  printf 'ZAP_BENCH_WARMUPS must be a non-negative integer\n' >&2
+  printf 'ZEPA_BENCH_WARMUPS must be a non-negative integer\n' >&2
   exit 2
 fi
 if (( REPEATS > 64 )); then
-  printf 'ZAP_BENCH_REPEATS must not exceed 64\n' >&2
+  printf 'ZEPA_BENCH_REPEATS must not exceed 64\n' >&2
   exit 2
 fi
 if (( WARMUPS > 16 )); then
-  printf 'ZAP_BENCH_WARMUPS must not exceed 16\n' >&2
+  printf 'ZEPA_BENCH_WARMUPS must not exceed 16\n' >&2
   exit 2
 fi
 
 mkdir -p "$(dirname "$OUT_FILE")" "$(dirname "$PROVENANCE_FILE")"
-WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zap-bench.XXXXXX")
+WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zepa-bench.XXXXXX")
 BENCH_STATUS=failed
 PROVENANCE_READY=0
 cleanup() {
@@ -42,16 +42,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cat >"$WORK_DIR/loops.zp" <<'ZAP'
+cat >"$WORK_DIR/loops.zp" <<'ZEPA'
 let total = 0
 let index = 0
 while index < 10000:
     total = total + index
     index = index + 1
 say total
-ZAP
+ZEPA
 
-cat >"$WORK_DIR/calls.zp" <<'ZAP'
+cat >"$WORK_DIR/calls.zp" <<'ZEPA'
 fn square(value):
     return value * value
 
@@ -61,9 +61,9 @@ while index < 2000:
     total = total + square(index)
     index = index + 1
 say total
-ZAP
+ZEPA
 
-cat >"$WORK_DIR/closures.zp" <<'ZAP'
+cat >"$WORK_DIR/closures.zp" <<'ZEPA'
 fn run_counter():
     let count = 0
     fn increment():
@@ -77,32 +77,32 @@ fn run_counter():
     return total
 
 say run_counter()
-ZAP
+ZEPA
 
-cat >"$WORK_DIR/allocations.zp" <<'ZAP'
+cat >"$WORK_DIR/allocations.zp" <<'ZEPA'
 let values = range(10000)
 let indexed = enumerate(values)
 say len(indexed)
-ZAP
+ZEPA
 
-cat >"$WORK_DIR/json.zp" <<'ZAP'
+cat >"$WORK_DIR/json.zp" <<'ZEPA'
 let payload = range(1000)
 let encoded = json(payload)
 let decoded = from_json(encoded)
 say len(decoded)
-ZAP
+ZEPA
 
-cat >"$WORK_DIR/async.zp" <<'ZAP'
+cat >"$WORK_DIR/async.zp" <<'ZEPA'
 async fn load():
     return 7
 let handle = spawn(load())
 let ready: bool = task_is_ready(handle)
 let result: number = task_join(handle)
 say result
-ZAP
+ZEPA
 
 mkdir -p "$WORK_DIR/imports/modules/app"
-cat >"$WORK_DIR/imports/zap.toml" <<'ZAP'
+cat >"$WORK_DIR/imports/zepa.toml" <<'ZEPA'
 [package]
 name = "benchmark-imports"
 version = "0.1.0"
@@ -111,21 +111,21 @@ main = "main.zp"
 [module]
 root = "modules"
 entries = ["app/core.zp", "app/util.zp"]
-ZAP
-cat >"$WORK_DIR/imports/main.zp" <<'ZAP'
+ZEPA
+cat >"$WORK_DIR/imports/main.zp" <<'ZEPA'
 module app.main
 import app.core as core
 import app.util as util
-ZAP
-cat >"$WORK_DIR/imports/modules/app/core.zp" <<'ZAP'
+ZEPA
+cat >"$WORK_DIR/imports/modules/app/core.zp" <<'ZEPA'
 module app.core
 import app.util as util
-ZAP
-cat >"$WORK_DIR/imports/modules/app/util.zp" <<'ZAP'
+ZEPA
+cat >"$WORK_DIR/imports/modules/app/util.zp" <<'ZEPA'
 module app.util
-ZAP
+ZEPA
 
-BIN="$NATIVE_DIR/target/release/zap"
+BIN="$NATIVE_DIR/target/release/zepa"
 if [[ ! -x "$BIN" ]]; then
   cargo build --manifest-path "$NATIVE_DIR/Cargo.toml" --release --locked
 fi
@@ -198,7 +198,7 @@ write_provenance() {
 
 PROVENANCE_READY=1
 printf 'suite,iteration,elapsed_seconds\n' >"$OUT_FILE"
-printf '# zap benchmark suite\n# binary=%s\n# repeats=%s\n# warmups=%s\n# provenance=%s\n# target=%s\n' "$BIN" "$REPEATS" "$WARMUPS" "$PROVENANCE_FILE" "$host_target" >&2
+printf '# zepa benchmark suite\n# binary=%s\n# repeats=%s\n# warmups=%s\n# provenance=%s\n# target=%s\n' "$BIN" "$REPEATS" "$WARMUPS" "$PROVENANCE_FILE" "$host_target" >&2
 write_provenance running
 
 run_fixture() {

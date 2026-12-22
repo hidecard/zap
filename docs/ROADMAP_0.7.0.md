@@ -1,4 +1,4 @@
-# Zap v0.7.0 Roadmap နှင့် Feature Boundary
+# Zepa v0.7.0 Roadmap နှင့် Feature Boundary
 
 ## ရည်ရွယ်ချက်
 
@@ -18,7 +18,7 @@ v0.7.0 သည် OOP foundation ကို ဆက်လက်အသုံးခ�
 
 ## Language features that remain intentionally simple
 
-Zap သည် လက်ရှိတွင် dynamic values နှင့် optional variable annotations ကို အသုံးပြုသည်။ Annotation ရေးထားပါက runtime တွင် basic type mismatch ကို စစ်ဆေးပေးသော်လည်း full compile-time type checker မဟုတ်သေးပါ။ Error များသည် runtime `Result` value model မဟုတ်သေးဘဲ command failure နှင့် readable error message အဖြစ် ထွက်ပေါ်သည်။
+Zepa သည် လက်ရှိတွင် dynamic values နှင့် optional variable annotations ကို အသုံးပြုသည်။ Annotation ရေးထားပါက runtime တွင် basic type mismatch ကို စစ်ဆေးပေးသော်လည်း full compile-time type checker မဟုတ်သေးပါ။ Error များသည် runtime `Result` value model မဟုတ်သေးဘဲ command failure နှင့် readable error message အဖြစ် ထွက်ပေါ်သည်။
 
 ဤ boundary သည် beginner များအတွက် syntax ကို ရိုးရှင်းစေပြီး runtime ကို လွယ်ကူစွာ တိုးချဲ့နိုင်စေရန် ရည်ရွယ်ထားသည်။
 
@@ -34,7 +34,7 @@ Zap သည် လက်ရှိတွင် dynamic values နှင့် opti
 
 ### 3. Type diagnostics
 
-Optional annotations ကို function parameters၊ return types၊ object properties နှင့် module boundaries သို့ တဖြည်းဖြည်း တိုးချဲ့မည်။ `zap check --json` သည် editor နှင့် CI integration အတွက် ထည့်သင့်သည်။
+Optional annotations ကို function parameters၊ return types၊ object properties နှင့် module boundaries သို့ တဖြည်းဖြည်း တိုးချဲ့မည်။ `zepa check --json` သည် editor နှင့် CI integration အတွက် ထည့်သင့်သည်။
 
 ### 4. Async I/O foundation
 
@@ -42,7 +42,7 @@ Web၊ AI API နှင့် IoT event loop များအတွက် `async`
 
 ### 5. Tooling quality
 
-`zap lint`၊ `zap doc`၊ test filtering၊ watch mode၊ structured diagnostics နှင့် reproducible build metadata များကို ထည့်မည်။
+`zepa lint`၊ `zepa doc`၊ test filtering၊ watch mode၊ structured diagnostics နှင့် reproducible build metadata များကို ထည့်မည်။
 
 ## မလုပ်သင့်သေးသောအရာများ
 

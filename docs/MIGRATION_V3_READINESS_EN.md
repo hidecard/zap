@@ -26,10 +26,10 @@ When — and only when — a major version is approved, its migration guide sect
 
 1. **The change, in one paragraph** — what changes, with a before/after code example.
 2. **Who is affected** — which programs break (e.g. "any program calling `X`", "any program relying on diagnostic code `Y`").
-3. **Detection** — how to find affected code (`zap check` output, a grep pattern, or a `zap migrate` command if one is built; do not promise a tool that does not exist).
+3. **Detection** — how to find affected code (`zepa check` output, a grep pattern, or a `zepa migrate` command if one is built; do not promise a tool that does not exist).
 4. **Migration steps** — ordered, runnable, with the fixed code.
 5. **Deprecation window** — first release of deprecation and earliest removal release, per the stability policy.
-6. **Rollback** — how to stay on the previous major (pin `zap.toml`, keep the old toolchain) until migration is complete.
+6. **Rollback** — how to stay on the previous major (pin `zepa.toml`, keep the old toolchain) until migration is complete.
 
 ## What users on v2.11.x should do today
 

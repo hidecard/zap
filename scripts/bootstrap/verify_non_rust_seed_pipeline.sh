@@ -3,7 +3,7 @@
 #
 # This is deliberately separate from the Rust reference and B0--B4 gates.
 # It proves that the seed compiler and VM host can compile and execute their
-# supported Zap subset without invoking Cargo, rustc, or rustup.  It is not a
+# supported Zepa subset without invoking Cargo, rustc, or rustup.  It is not a
 # claim that the complete language is self-hosted.
 set -euo pipefail
 
@@ -18,8 +18,8 @@ fi
 # Remove the conventional Rust toolchain variables so accidental subprocess
 # usage cannot borrow the native toolchain configuration from the caller.
 env -u CARGO -u CARGO_HOME -u RUSTC -u RUSTUP_HOME \
-  python3 host/zap-bootstrap/verify.py
+  python3 host/zepa-bootstrap/verify.py
 env -u CARGO -u CARGO_HOME -u RUSTC -u RUSTUP_HOME \
-  python3 host/zap-vm-host/verify.py
+  python3 host/zepa-vm-host/verify.py
 
 printf 'Rust-free seed-pipeline gate passed: compiler and VM host ran without a Rust toolchain\n'

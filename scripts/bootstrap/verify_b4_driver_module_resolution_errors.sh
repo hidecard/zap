@@ -2,30 +2,30 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap.exe" ]]; then
-    "$ROOT_DIR/bin/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/debug/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
-  elif [[ -n "${ZAP_BOOTSTRAP_BIN:-}" && -x "$ZAP_BOOTSTRAP_BIN" ]]; then
-    "$ZAP_BOOTSTRAP_BIN" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa.exe" ]]; then
+    "$ROOT_DIR/bin/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
+  elif [[ -n "${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-}}" && -x "${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-}}" ]]; then
+    "${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-}}" "$@"
   elif ! command -v cargo >/dev/null 2>&1; then
-    echo "BLOCKED: no Zap runtime found; provide ZAP_BOOTSTRAP_BIN or build native/target/release/zap" >&2
+    echo "BLOCKED: no Zepa runtime found; provide ZEPA_BOOTSTRAP_BIN or build native/target/release/zepa" >&2
     return 2
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
 [ -f bootstrap/b4/compiler_driver.zp ]
-runner=$(mktemp "$ROOT_DIR/.zap-b4-driver-module-errors.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b4-driver-module-errors.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
 trap 'rm -f "$runner" "$out"' EXIT
@@ -44,18 +44,18 @@ say ambiguous["diagnostics"][0]["code"]
 say cycle["status"]
 say cycle["diagnostics"][0]["code"]
 ZP
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [[ -x "$ZAP_BIN" ]]; then
-  "$ZAP_BIN" "$runner_rel" >"$out"
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [[ -x "$ZEPA_BIN" ]]; then
+  "$ZEPA_BIN" "$runner_rel" >"$out"
 else
-  run_zap "$runner_rel" >"$out"
+  run_zepa "$runner_rel" >"$out"
 fi
 # Bash 3.2 (the system Bash on macOS runners) does not provide mapfile.
 lines=()
 while IFS= read -r line; do
   lines+=("$line")
 done < <(sed '/^[[:space:]]*$/d' "$out")
-if [[ "${lines[*]}" != "module_resolution_error ZAP-MODULE-003 module_resolution_error ZAP-MODULE-002 module_resolution_error ZAP-MODULE-004 module_resolution_error ZAP-MODULE-005" ]]; then
+if [[ "${lines[*]}" != "module_resolution_error ZEPA-MODULE-003 module_resolution_error ZEPA-MODULE-002 module_resolution_error ZEPA-MODULE-004 module_resolution_error ZEPA-MODULE-005" ]]; then
   echo "unexpected module-resolution error output: ${lines[*]}" >&2
   exit 1
 fi

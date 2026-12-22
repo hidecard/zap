@@ -1,20 +1,20 @@
-# Zap Bootstrap Contract
+# Zepa Bootstrap Contract
 
-**Status:** Normative B0 contract for Zap v2.11.17
+**Status:** Normative B0 contract for Zepa v2.11.17
 
-This contract defines the staged path from the current Rust reference implementation to a Zap-only self-hosted ecosystem. It does not claim that Zap is already self-hosted. The operating-system loader, executable format, filesystem, and explicitly documented platform seed remain the boundary conditions for every stage.
+This contract defines the staged path from the current Rust reference implementation to a Zepa-only self-hosted ecosystem. It does not claim that Zepa is already self-hosted. The operating-system loader, executable format, filesystem, and explicitly documented platform seed remain the boundary conditions for every stage.
 
 ## Bootstrap stages
 
 | Stage | Required capability | Rust/Cargo status | Release wording |
 |---|---|---|---|
 | B0 | Rust implementation owns reference behavior and canonical fixtures | Required | Rust reference/native implementation |
-| B1 | Zap-owned lexer and parser reproduce the B0 token/AST contracts | B0 seed builds candidate | Zap bootstrap compiler foundation |
-| B2 | Zap-owned diagnostics and type checker reproduce B0 acceptance and rejection behavior | B0/B1 bridge may remain | Zap bootstrap compiler foundation |
-| B3 | Zap-owned standard library, typed IR, package resolver, and test runner produce deterministic offline artifacts | Small B0 bridge may remain | Zap-owned compiler pipeline in transition |
-| B4 | Zap compiler rebuilds its own source from a documented platform seed | Not required in compiler path | Fully Zap-only self-hosted compiler |
+| B1 | Zepa-owned lexer and parser reproduce the B0 token/AST contracts | B0 seed builds candidate | Zepa bootstrap compiler foundation |
+| B2 | Zepa-owned diagnostics and type checker reproduce B0 acceptance and rejection behavior | B0/B1 bridge may remain | Zepa bootstrap compiler foundation |
+| B3 | Zepa-owned standard library, typed IR, package resolver, and test runner produce deterministic offline artifacts | Small B0 bridge may remain | Zepa-owned compiler pipeline in transition |
+| B4 | Zepa compiler rebuilds its own source from a documented platform seed | Not required in compiler path | Fully Zepa-only self-hosted compiler |
 
-Until B4 passes, documentation and release notes MUST NOT describe Zap as fully self-hosted or fully Zap-only.
+Until B4 passes, documentation and release notes MUST NOT describe Zepa as fully self-hosted or fully Zepa-only.
 
 ## Ownership rules
 
@@ -44,7 +44,7 @@ Language version, compiler version, standard-library version, and each artifact 
 
 ## Current status
 
-Zap v2.11.17 is **B0**. The current native Rust lexer, parser, evaluator, standard library, registry, and host boundaries are the reference owners. The bootstrap directories establish the contract and corpus needed for B1 work; they do not replace the native implementation.
+Zepa v2.11.17 is **B0**. The current native Rust lexer, parser, evaluator, standard library, registry, and host boundaries are the reference owners. The bootstrap directories establish the contract and corpus needed for B1 work; they do not replace the native implementation.
 
 ## Self-rebuild acceptance gates
 
@@ -85,8 +85,8 @@ Three verification gates strengthen the path to B4 self-rebuild acceptance. Each
 
 ## Canonical inspection commands
 
-Canonical inspection commands are the initially specified CLI commands for emitting B0 artifacts. `zap bootstrap tokens`, `zap bootstrap ast`, `zap bootstrap typed-ir`, and `zap bootstrap diagnostics` emit canonical artifacts as JSON.
+Canonical inspection commands are the initially specified CLI commands for emitting B0 artifacts. `zepa bootstrap tokens`, `zepa bootstrap ast`, `zepa bootstrap typed-ir`, and `zepa bootstrap diagnostics` emit canonical artifacts as JSON.
 
 ## B1 candidate status
 
-B1 candidate status defines when Zap-owned lexer and parser reproduce the B0 token/AST contracts. The B0 seed must be able to build the candidate for B1 to be reached.
+B1 candidate status defines when Zepa-owned lexer and parser reproduce the B0 token/AST contracts. The B0 seed must be able to build the candidate for B1 to be reached.

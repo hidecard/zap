@@ -7,7 +7,7 @@ Input/output JSON only။ Result {status,success,stdout,stderr}; future python_r
 ## 3. Safety
 Process permission default deny; env allowlist; cwd project အတွင်း; shell မသုံး; argv array; timeout; size caps; stderr capture။
 ## 4. Typed adapter
-JSON schema -> Zap wrapper types + validation; generated code deterministic။
+JSON schema -> Zepa wrapper types + validation; generated code deterministic။
 ## 5. Library adapters
 Data/AI libs အတွက် process/service adapters အရင်၊ full binding မဟုတ်၊ ML ecosystem claim မလုပ်။
 ## 6. Errors

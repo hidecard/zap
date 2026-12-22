@@ -2,10 +2,10 @@
 
 ## Reporting Security Vulnerabilities
 
-If you discover a security vulnerability in Zap, please report it responsibly:
+If you discover a security vulnerability in Zepa, please report it responsibly:
 
 1. **Do not** open a public issue for security vulnerabilities
-2. Email security concerns to: **security@zap-lang.dev** (replace with actual contact)
+2. Email security concerns to: **security@zepa-lang.dev** (replace with actual contact)
 3. Include:
    - Description of the vulnerability
    - Steps to reproduce
@@ -39,4 +39,4 @@ If you discover a security vulnerability in Zap, please report it responsibly:
 ## Supported Release Lines
 
 - Latest `v2.11.x`
-- See [releases/tag/v2.11.19](https://github.com/hidecard/zap/releases/tag/v2.11.19) for details.
+- See [releases/tag/v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) for details.

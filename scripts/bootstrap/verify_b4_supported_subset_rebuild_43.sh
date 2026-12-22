@@ -2,12 +2,12 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  local seed="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap.exe}}"
-  [[ -x "$seed" ]] || { echo "B4 supported-subset rebuild blocked: prebuilt Zap seed required; set ZAP_BOOTSTRAP_BIN" >&2; exit 2; }
+run_zepa() {
+  local seed="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zepa.exe}}}}"
+  [[ -x "$seed" ]] || { echo "B4 supported-subset rebuild blocked: prebuilt Zepa seed required; set ZEPA_BOOTSTRAP_BIN" >&2; exit 2; }
   "$seed" "$@"
 }
-runner=$(mktemp "$ROOT_DIR/.zap-b4-subset-rebuild.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b4-subset-rebuild.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
 trap 'rm -f "$runner" "$out"' EXIT
@@ -25,9 +25,9 @@ say rebuild["first"][0]["execution"]["output"][0]
 say rebuild["first"][1]["execution"]["output"][0]
 say rebuild["first"][2]["execution"]["output"][0]
 ZP
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || { echo "B4 supported-subset rebuild blocked: prebuilt Zap seed required" >&2; exit 2; }
-"$ZAP_BIN" "$runner_rel" >"$out"
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || { echo "B4 supported-subset rebuild blocked: prebuilt Zepa seed required" >&2; exit 2; }
+"$ZEPA_BIN" "$runner_rel" >"$out"
 # Bash 3.2 (the system Bash on macOS runners) does not provide mapfile.
 lines=()
 while IFS= read -r line; do

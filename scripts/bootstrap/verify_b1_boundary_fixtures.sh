@@ -5,30 +5,30 @@ cd "$ROOT_DIR"
 
 # Detect platform and set appropriate binary name.
 # Use MSYSTEM/mingw/msys/cygwin detection for Windows-bash environments,
-# otherwise fall back to uname. Allow override via ZAP_BIN_OVERRIDE.
+# otherwise fall back to uname. Allow override via ZEPA_BIN_OVERRIDE.
 uname_s=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')
 if [[ -n "${MSYSTEM:-}" || "$uname_s" == *"mingw"* || "$uname_s" == *"msys"* || "$uname_s" == *"cygwin"* ]]; then
-  ZAP_BIN="$ROOT_DIR/native/target/release/zap.exe"
+  ZEPA_BIN="$ROOT_DIR/native/target/release/zepa.exe"
 else
   case "$uname_s" in
-    linux*)     ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
-    darwin*)    ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
-    *)          ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
+    linux*)     ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
+    darwin*)    ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
+    *)          ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
   esac
 fi
 
-if [[ -n "${ZAP_BIN_OVERRIDE:-}" ]]; then
-  ZAP_BIN="$ZAP_BIN_OVERRIDE"
+if [[ -n "${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}" ]]; then
+  ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}"
 fi
 
-if [ ! -x "$ZAP_BIN" ]; then
-  printf 'missing zap binary: %s\n' "$ZAP_BIN" >&2
+if [ ! -x "$ZEPA_BIN" ]; then
+  printf 'missing zepa binary: %s\n' "$ZEPA_BIN" >&2
   exit 2
 fi
 
-runner=$(mktemp "$ROOT_DIR/.zap-boundary-runner.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-boundary-runner.XXXXXX.zp")
 runner_rel=$(basename "$runner")
-output=$(mktemp "${TMPDIR:-/tmp}/zap-boundary-output.XXXXXX")
+output=$(mktemp "${TMPDIR:-/tmp}/zepa-boundary-output.XXXXXX")
 trap 'rm -f "$runner" "$output"' EXIT
 
 cat > "$runner" <<'EOF'
@@ -47,7 +47,7 @@ for name in fixtures:
             say name + " => EMPTY_TOKS"
         else:
             let result = parse_or_diagnostics(src, toks["tokens"], name)
-            if contains(result, "zap.diagnostics"):
+            if contains(result, "zepa.diagnostics"):
                 say name + " => PARSE_DIAG"
             else:
                 say name + " => OK"
@@ -55,7 +55,7 @@ let empty_src = read_text("bootstrap/fixtures/parser/boundary_empty_input.zp")
 say "boundary_empty_input.zp => SRC_LEN=" + str(len(empty_src))
 EOF
 
-"$ZAP_BIN" "$runner_rel" > "$output"
+"$ZEPA_BIN" "$runner_rel" > "$output"
 
 # Empty input must report zero length (no crash).
 grep -q "boundary_empty_input.zp => SRC_LEN=0" "$output" || { printf 'FAIL: empty input did not report zero length\n' >&2; exit 1; }

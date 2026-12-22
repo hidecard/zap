@@ -1,6 +1,6 @@
-# Zap Security Audit နှင့် ပြုပြင်ပြီးအခြေအနေ
+# Zepa Security Audit နှင့် ပြုပြင်ပြီးအခြေအနေ
 
-**Audit source:** `zap-security-audit-mm.pdf`  
+**Audit source:** `zepa-security-audit-mm.pdf`  
 **စစ်ဆေးထားသောအခြေအနေ:** v2.1 development line၊ lockfile/checksum implementation ပြီးနောက်  
 **စစ်ဆေးမှုအမျိုးအစား:** Defensive source review၊ local build/test validation နှင့် regression verification
 
@@ -8,7 +8,7 @@
 
 ပူးတွဲထားသော security audit တွင် runtime public surface နှင့်သက်ဆိုင်သော finding ၅ ခုကို ဖော်ထုတ်ထားပါသည်။ ပထမ finding သုံးခုမှာ untrusted execution အတွက် အရေးကြီးသော process execution၊ filesystem/environment access နှင့် SSRF/local-network access ဖြစ်ပြီး နောက်ထပ် finding နှစ်ခုမှာ registry local-source trust နှင့် process hard timeout မရှိခြင်းတို့ ဖြစ်ပါသည်။
 
-ယခု runtime တွင် `ZAP_UNTRUSTED=1` ဖြင့် explicit restricted mode ထည့်သွင်းထားပါသည်။ ထို mode တွင် filesystem access၊ environment access၊ process execution၊ outbound network access နှင့် local registry source များကို default အားဖြင့် ပိတ်ထားပါသည်။ HTTP request များတွင် loopback/private/link-local destination များကို reject လုပ်ခြင်း၊ automatic redirect ပိတ်ခြင်း၊ request body limit၊ response-size limit နှင့် timeout များ ထည့်သွင်းထားပါသည်။ Process execution တွင် ပြီးဆုံးပြီးမှ elapsed time စစ်ခြင်းမဟုတ်ဘဲ deadline ရောက်လျှင် child process ကို kill လုပ်နိုင်သော hard timeout ရှိပါသည်။
+ယခု runtime တွင် `ZEPA_UNTRUSTED=1` ဖြင့် explicit restricted mode ထည့်သွင်းထားပါသည်။ ထို mode တွင် filesystem access၊ environment access၊ process execution၊ outbound network access နှင့် local registry source များကို default အားဖြင့် ပိတ်ထားပါသည်။ HTTP request များတွင် loopback/private/link-local destination များကို reject လုပ်ခြင်း၊ automatic redirect ပိတ်ခြင်း၊ request body limit၊ response-size limit နှင့် timeout များ ထည့်သွင်းထားပါသည်။ Process execution တွင် ပြီးဆုံးပြီးမှ elapsed time စစ်ခြင်းမဟုတ်ဘဲ deadline ရောက်လျှင် child process ကို kill လုပ်နိုင်သော hard timeout ရှိပါသည်။
 
 > Restricted mode သည် runtime capability boundary ဖြစ်ပြီး operating-system sandbox အပြည့်အစုံ မဟုတ်ပါ။ Multi-tenant production deployment များတွင် OS-level sandbox၊ container၊ VM သို့မဟုတ် isolated worker၊ least-privilege credentials နှင့် network egress control များကို ထပ်မံအသုံးပြုရပါမည်။
 
@@ -19,14 +19,14 @@
 | F-01 | Arbitrary process execution | High | Restricted mode တွင် mitigated | `process_run` သည် process capability လိုအပ်ပြီး hard deadline နှင့် stdout/stderr bounds ရှိသည် |
 | F-02 | Unrestricted filesystem နှင့် environment access | High | Restricted mode တွင် mitigated၊ trusted mode သည် ရည်ရွယ်ချက်အတိုင်း အားကောင်းနေသည် | File နှင့် environment builtins များသည် capability လိုအပ်ပြီး restricted mode တွင် default deny ဖြစ်သည် |
 | F-03 | SSRF နှင့် local-network probing | High | Restricted mode တွင် mitigated၊ OS egress control ဆက်လက်လိုအပ်သည် | Loopback၊ private၊ link-local၊ unspecified၊ broadcast၊ ULA နှင့် IPv6 link-local destination များ reject လုပ်သည်၊ redirect ပိတ်ထားသည် |
-| F-04 | Registry local-source trust boundary | Medium | Restricted mode တွင် mitigated | `ZAP_UNTRUSTED=1` ဖြစ်လျှင် `file://` နှင့် bare local registry source များကို reject လုပ်သည် |
+| F-04 | Registry local-source trust boundary | Medium | Restricted mode တွင် mitigated | `ZEPA_UNTRUSTED=1` ဖြစ်လျှင် `file://` နှင့် bare local registry source များကို reject လုပ်သည် |
 | F-05 | Post-hoc process timeout | Medium | Fixed | Child process ကို spawn/poll လုပ်ပြီး deadline ကျော်လျှင် kill လုပ်ကာ deterministic timeout error ပြန်ပေးသည် |
 
 ## အကောင်အထည်ဖော်ပြီးသော Controls
 
 ### Restricted capability mode
 
-မယုံကြည်ရသော Zap source ကို run မလုပ်မီ host environment တွင် `ZAP_UNTRUSTED=1` သတ်မှတ်ပါ။ အောက်ပါ capability များကို default deny လုပ်ထားပါသည်။
+မယုံကြည်ရသော Zepa source ကို run မလုပ်မီ host environment တွင် `ZEPA_UNTRUSTED=1` သတ်မှတ်ပါ။ အောက်ပါ capability များကို default deny လုပ်ထားပါသည်။
 
 - filesystem read/write;
 - environment နှင့် configuration read;
@@ -69,4 +69,4 @@ v2.1 တွင် ဆက်လက်လုပ်ဆောင်ရန်မှ�
 
 ## လုံခြုံစွာအသုံးပြုရန်
 
-`ZAP_UNTRUSTED=1` ကို capability denial နှင့် request policy အတွက် defensive runtime mode အဖြစ် သတ်မှတ်ရပါမည်။ Kernel-enforced sandbox အစားထိုးအဖြစ် မဖော်ပြသင့်ပါ။ Security-sensitive host များတွင် operating-system isolation နှင့် ပေါင်းစပ်အသုံးပြုပြီး downloaded Zap source၊ package index နှင့် package archive များကို verify မလုပ်မချင်း untrusted input အဖြစ် ကိုင်တွယ်ရပါမည်။
+`ZEPA_UNTRUSTED=1` ကို capability denial နှင့် request policy အတွက် defensive runtime mode အဖြစ် သတ်မှတ်ရပါမည်။ Kernel-enforced sandbox အစားထိုးအဖြစ် မဖော်ပြသင့်ပါ။ Security-sensitive host များတွင် operating-system isolation နှင့် ပေါင်းစပ်အသုံးပြုပြီး downloaded Zepa source၊ package index နှင့် package archive များကို verify မလုပ်မချင်း untrusted input အဖြစ် ကိုင်တွယ်ရပါမည်။

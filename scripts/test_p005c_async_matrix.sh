@@ -3,9 +3,9 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 MANIFEST="$ROOT_DIR/native/Cargo.toml"
-TARGET="${ZAP_ASYNC_TARGET:-$(rustc -vV | sed -n 's/^host: //p')}"
+TARGET="${ZEPA_ASYNC_TARGET:-${ZAP_ASYNC_TARGET:-$(rustc -vV | sed -n 's/^host: //p')}}"
 SAFE_TARGET=$(printf '%s' "$TARGET" | tr '/:' '__')
-LOG_PATH="${ZAP_ASYNC_LOG:-$ROOT_DIR/target/p005c-async-${SAFE_TARGET}.log}"
+LOG_PATH="${ZEPA_ASYNC_LOG:-${ZAP_ASYNC_LOG:-$ROOT_DIR/target/p005c-async-${SAFE_TARGET}.log}}"
 mkdir -p "$(dirname "$LOG_PATH")"
 
 # Keep a complete, target-named record for CI artifact upload and local replay.
@@ -22,7 +22,7 @@ printf 'log: %s\n' "$LOG_PATH"
 run_test() {
   local name="$1"
   printf '\np0-05-c: %s\n' "$name"
-  cargo test --manifest-path "$MANIFEST" --target "$TARGET" --bin zap --all-features "async_runtime::tests::$name" -- --exact --nocapture
+  cargo test --manifest-path "$MANIFEST" --target "$TARGET" --bin zepa --all-features "async_runtime::tests::$name" -- --exact --nocapture
 }
 
 # The same exact filters run on Linux, Windows, and macOS. Platform-specific

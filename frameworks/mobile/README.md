@@ -1,14 +1,14 @@
 # Framework App Starter
 
-ဤ project သည် current Zap v2.2.6 ဖြင့် run လို့ရသော **app-state/navigation contract** ဖြစ်သည်။ Native window၊ Android/iOS lifecycle၊ permission prompt၊ IPC သို့မဟုတ် device API မဖွင့်ပါ။
+ဤ project သည် current Zepa v2.2.6 ဖြင့် run လို့ရသော **app-state/navigation contract** ဖြစ်သည်။ Native window၊ Android/iOS lifecycle၊ permission prompt၊ IPC သို့မဟုတ် device API မဖွင့်ပါ။
 
 ## Run
 
 ```bash
-zap lock
-zap check
-zap build
-zap run main.zp
+zepa lock
+zepa check
+zepa build
+zepa run main.zp
 ```
 
 `main.zp` သည် `Home` နှင့် `Settings` screen များ၊ action များနှင့် route validation ကို model လုပ်သည်။ ရှိသော route သို့ navigation အောင်မြင်ပြီး မရှိသော route သို့ navigation ကို initial route သို့ ပြန်ထားကာ reject လုပ်သည်။

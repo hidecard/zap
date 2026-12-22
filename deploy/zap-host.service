@@ -1,17 +1,17 @@
 [Unit]
-Description=Zap Web host adapter
+Description=Zepa Web host adapter
 After=network.target
 Wants=network.target
 
 [Service]
 Type=simple
-User=zap-host
-Group=zap-host
+User=zepa-host
+Group=zepa-host
 DynamicUser=yes
-StateDirectory=zap-host
+StateDirectory=zepa-host
 StateDirectoryMode=0700
-EnvironmentFile=-/etc/zap/zap-host.env
-ExecStart=/usr/local/bin/zap-host
+EnvironmentFile=-/etc/zepa/zepa-host.env
+ExecStart=/usr/local/bin/zepa-host
 Restart=on-failure
 RestartSec=3s
 TimeoutStopSec=35s
@@ -23,7 +23,7 @@ PrivateTmp=yes
 PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/var/lib/zap-host
+ReadWritePaths=/var/lib/zepa-host
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes

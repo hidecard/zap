@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Typed IR generalization gate (compiler maturity P0).
-# General programs (not bounded fixtures) through the Zap-owned candidate
+# General programs (not bounded fixtures) through the Zepa-owned candidate
 # producer: emit_inferred_program_typed_ir twice per program, then
 # typed_ir_general_contract must report valid (schema/spans/node shapes +
 # deterministic repeat emission). A failing category is a real
@@ -9,11 +9,11 @@
 set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/native/target/release/zap}}"
-[ -x "$ZAP_BIN" ] || ZAP_BIN="$ROOT_DIR/bin/zap"
-[ -x "$ZAP_BIN" ] || ZAP_BIN="$ZAP_BIN.exe"
-if [ ! -x "$ZAP_BIN" ]; then echo "SKIP: no Zap binary"; exit 0; fi
-runner="$(mktemp "$ROOT_DIR/.zap-typed-ir-general.XXXXXX.zp")"
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/native/target/release/zepa}}}}"
+[ -x "$ZEPA_BIN" ] || ZEPA_BIN="$ROOT_DIR/bin/zepa"
+[ -x "$ZEPA_BIN" ] || ZEPA_BIN="$ZEPA_BIN.exe"
+if [ ! -x "$ZEPA_BIN" ]; then echo "SKIP: no Zepa binary"; exit 0; fi
+runner="$(mktemp "$ROOT_DIR/.zepa-typed-ir-general.XXXXXX.zp")"
 out="$(mktemp)"
 trap 'rm -f "$runner" "$out"' EXIT
 cat > "$runner" <<'ZP'
@@ -28,12 +28,12 @@ check("nested_fn", "fn outer(x):\n    fn inner(y):\n        return y * 2\n    re
 check("recursive_fn", "fn fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\nsay fact(5)")
 check("loop_conditional", "let total = 0\nfor i in range(5):\n    if i > 1:\n        total = total + i\nsay total")
 check("while_break", "let i = 0\nwhile true:\n    i = i + 1\n    if i > 3:\n        break\nsay i")
-check("class_method", "class User:\n    fn init(self, name):\n        self.name = name\n    fn greet(self):\n        return self.name\nlet user = new(\"User\", \"Zap\")\nsay user.greet()")
+check("class_method", "class User:\n    fn init(self, name):\n        self.name = name\n    fn greet(self):\n        return self.name\nlet user = new(\"User\", \"Zepa\")\nsay user.greet()")
 check("closure_capture", "fn make_adder(n):\n    fn add(x):\n        return x + n\n    return add\nlet add5 = make_adder(5)\nsay add5(10)")
 check("try_raise", "try:\n    raise \"boom\"\nexcept e:\n    say \"caught\"")
 check("generic_collection", "fn identity<T>(value: T) -> T:\n    return value\nlet xs = [identity(1), identity(2)]\nsay sum(xs)")
 ZP
-if ! "$ZAP_BIN" "$(basename "$runner")" > "$out" 2>&1; then
+if ! "$ZEPA_BIN" "$(basename "$runner")" > "$out" 2>&1; then
   echo "FAIL typed-ir generalization runner:"; cat "$out"; exit 1
 fi
 cat "$out"

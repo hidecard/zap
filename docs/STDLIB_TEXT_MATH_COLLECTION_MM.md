@@ -1,13 +1,13 @@
-# Zap Standard Library — Text၊ Math နှင့် Collection
+# Zepa Standard Library — Text၊ Math နှင့် Collection
 
-ဤစာမျက်နှာတွင် Zap ၏ တည်ငြိမ်အောင်ပြင်ဆင်ထားသော text၊ math နှင့် collection helper များကို ဖော်ပြထားပါသည်။ API များသည် direct AST evaluation ကို အသုံးပြုပြီး argument အရေအတွက်နှင့် runtime type များကို စစ်ဆေးပြီးမှ လုပ်ဆောင်ပါသည်။
+ဤစာမျက်နှာတွင် Zepa ၏ တည်ငြိမ်အောင်ပြင်ဆင်ထားသော text၊ math နှင့် collection helper များကို ဖော်ပြထားပါသည်။ API များသည် direct AST evaluation ကို အသုံးပြုပြီး argument အရေအတွက်နှင့် runtime type များကို စစ်ဆေးပြီးမှ လုပ်ဆောင်ပါသည်။
 
 ## Text APIs
 
 | Function | အသုံးပြုပုံ | Return | အလုပ်လုပ်ပုံ |
 |---|---|---|---|
 | `len` | `len(value)` | `number` | Text ၏ Unicode character အရေအတွက်၊ list/map ၏ element အရေအတွက်ကို ပြန်ပေးသည်။ |
-| `str` | `str(value)` | `text` | Zap value ကို display text အဖြစ် ပြောင်းသည်။ |
+| `str` | `str(value)` | `text` | Zepa value ကို display text အဖြစ် ပြောင်းသည်။ |
 | `type` | `type(value)` | `text` | Runtime category (`none`, `bool`, `number`, `text`, `list`, `map`, `object`, `result`, `option`) ကို ပြန်ပေးသည်။ |
 | `contains` | `contains(text, part)` သို့မဟုတ် `contains(list, value)` | `bool` | Text ထဲတွင် ပါဝင်မှု သို့မဟုတ် list membership ကို စစ်သည်။ |
 | `is_empty` | `is_empty(value)` | `bool` | Text၊ list သို့မဟုတ် map အတွင်း element မရှိခြင်းကို စစ်သည်။ |
@@ -25,12 +25,12 @@
 
 Text operations များသည် character အပေါ် အခြေခံသည့်နေရာတွင် Unicode ကို ထည့်သွင်းစဉ်းစားပါသည်။ `char_at`၊ `substring`၊ `codepoints`၊ `len` နှင့် `reverse` တို့သည် UTF-8 byte offset မသုံးဘဲ Unicode scalar value များအပေါ် အလုပ်လုပ်ပါသည်။ Negative index နှင့် `char_at` range ကျော်ခြင်းကို reject လုပ်ပြီး `substring` ၏ end သည် text length ထက်ကျော်ပါက ရှိသမျှ suffix ကိုသာ ပြန်ပေးပါသည်။ `join` သည် list element အားလုံး `text` ဖြစ်ရန်လိုပြီး mixed value များကို အလိုအလျောက် text မပြောင်းပါ။
 
-```zap
-let source: text = "  Zap Language  "
+```zepa
+let source: text = "  Zepa Language  "
 say trim(source)
 say upper(trim(source))
-say replace("zap language", "zap", "Zap")
-say starts_with("Zap", "Z")
+say replace("zepa language", "zepa", "Zepa")
+say starts_with("Zepa", "Z")
 say char_at("က🙂ab", 1)
 say substring("က🙂ab", 1, 3)
 say codepoints("က🙂")
@@ -50,7 +50,7 @@ say join(["web", "ai", "iot"], ", ")
 
 Math helper များသည် integer `number` များကို အသုံးပြုပါသည်။ `pow` သည် negative သို့မဟုတ် limit ကျော်သော exponent ကို execution မတိုင်မီ reject လုပ်ကာ checked exponentiation-by-squaring ကို အသုံးပြုပါသည်။ Overflow နှင့် မမှန်ကန်သော exponent များကို wrap မလုပ်ဘဲ deterministic runtime error ပြန်ပေးပါသည်။
 
-```zap
+```zepa
 say abs(-42)
 say min(8, 3)
 say max(8, 3)
@@ -69,16 +69,16 @@ say range(2, 5)
 | `enumerate` | `enumerate(values)` | `list<map>` | List index ကို သုညမှ စတင်ပြီး `{index, value}` record များ ပြန်ပေးသည်။ |
 | `count` | `count(values, item)` | `number` | List ထဲတွင် `item` နှင့် တူသော value အရေအတွက်ကို ရေတွက်သည်။ |
 | `reverse` | `reverse(values)` | `list<T>` | မူလ list ကို မပြောင်းဘဲ ပြောင်းပြန်ထားသော copy ကို ပြန်ပေးသည်။ |
-| `contains` | `contains(values, item)` | `bool` | Zap value equality ဖြင့် list membership ကို စစ်သည်။ |
+| `contains` | `contains(values, item)` | `bool` | Zepa value equality ဖြင့် list membership ကို စစ်သည်။ |
 | `is_empty` | `is_empty(values)` | `bool` | List သို့မဟုတ် map အတွင်း element မရှိခြင်းကို စစ်သည်။ |
 
-```zap
+```zepa
 let values: list<number> = [1, 2, 1, 3]
 say count(values, 1)
 say contains(values, 3)
 say reverse(values)
 
-let record = {"name": "Zap", "version": 1}
+let record = {"name": "Zepa", "version": 1}
 say keys(record)
 say entries(record)
 say enumerate(["first", "second"])

@@ -12,7 +12,7 @@ use std::task::{Context, Poll, Wake, Waker};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// A small deterministic executor foundation for future Zap async syntax.
+/// A small deterministic executor foundation for future Zepa async syntax.
 ///
 /// This deliberately runs one task at a time and does not create worker threads.
 /// It provides runtime semantics without changing the synchronous language surface.
@@ -1468,7 +1468,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root = std::env::temp_dir().join(format!("zap-async-platform-{suffix}"));
+        let root = std::env::temp_dir().join(format!("zepa-async-platform-{suffix}"));
         let file = root.join("newlines.txt");
         let directory = root.join("directory");
         std::fs::create_dir_all(&directory).unwrap();
@@ -1497,7 +1497,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root = std::env::temp_dir().join(format!("zap-async-symlink-{suffix}"));
+        let root = std::env::temp_dir().join(format!("zepa-async-symlink-{suffix}"));
         let file = root.join("source.txt");
         let link = root.join("link.txt");
         std::fs::create_dir_all(&root).unwrap();
@@ -1541,7 +1541,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!("zap-async-read-{suffix}.txt"));
+        let path = std::env::temp_dir().join(format!("zepa-async-read-{suffix}.txt"));
         std::fs::write(&path, b"hello").unwrap();
         let runtime = ThreadedRuntime::new(ThreadRuntimeLimits {
             max_workers: 1,

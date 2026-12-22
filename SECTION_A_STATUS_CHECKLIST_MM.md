@@ -1,6 +1,6 @@
-# Zap Section A — လက်ရှိ Status Checklist
+# Zepa Section A — လက်ရှိ Status Checklist
 
-**နောက်ဆုံးစစ်ဆေးမှု:** `master` @ `f88fc8f` / re-review 2026-08-30 via static source inspection of candidate modules (`bootstrap/b1|/b2|/b3|/b4`). Differential verifiers (scripts/bootstrap/verify_*.sh) **မြင်သာမရပါ** — ဤ environment တွင် Rust toolchain မရှိပဲ network လည်း ပိတ်ထား၍ native build မရနိုင်၊ ရရှိထားသော prebuilt `zap 2.0.2` binary သည် repo ၏ project-root module resolution နှင့် function-return-type semantics နှင့် မကိုက်ညီပါ။ ထို့ကြောင့် `[x]` claims များကို re-execute မလုပ်ဘဲ committed source/CI evidence အပေါ် သာ အခြေခံထားသည်။
+**နောက်ဆုံးစစ်ဆေးမှု:** `master` @ `f88fc8f` / re-review 2026-08-30 via static source inspection of candidate modules (`bootstrap/b1|/b2|/b3|/b4`). Differential verifiers (scripts/bootstrap/verify_*.sh) **မြင်သာမရပါ** — ဤ environment တွင် Rust toolchain မရှိပဲ network လည်း ပိတ်ထား၍ native build မရနိုင်၊ ရရှိထားသော prebuilt `zepa 2.0.2` binary သည် repo ၏ project-root module resolution နှင့် function-return-type semantics နှင့် မကိုက်ညီပါ။ ထို့ကြောင့် `[x]` claims များကို re-execute မလုပ်ဘဲ committed source/CI evidence အပေါ် သာ အခြေခံထားသည်။
 
 **Contract status:** B0 — native Rust reference owner; `self_hosted = false`
 
@@ -26,19 +26,19 @@
 
 - [ ] **Arbitrary-program parser coverage** — mixed top-level sequence အတွင်း block header တွေ့ပါက indentation parser သို့ route ပြောင်းခြင်း၊ typed/untyped declaration parsing၊ decimal-preserving numeric tokenization၊ `not` tokenization၊ generic function parameter/body route၊ generic class member/method route၊ declaration-route ၆-case verifier၊ nested assignment/block span parity နှင့် native-compatible positional/named (`name = value`) call-argument AST route ကို တိုးချဲ့ပြီး B1 lexer/parser-diagnostic regressions နှင့် native differential matrix ၁၈ fixtures pass ထားသော်လည်း all grammar forms နှင့် arbitrary mixed top-level sequences အတွက် full parser ownership မပြီးသေးပါ။
 
-- [ ] **Full diagnostic parity** — native reference parser/diagnostic/typed-IR fixtures ၁၈ ခုအတွက် repeated byte-determinism နှင့် schema differential matrix pass ထားသော်လည်း Zap candidate နှင့် field-by-field full parity မပြီးသေးပါ။
+- [ ] **Full diagnostic parity** — native reference parser/diagnostic/typed-IR fixtures ၁၈ ခုအတွက် repeated byte-determinism နှင့် schema differential matrix pass ထားသော်လည်း Zepa candidate နှင့် field-by-field full parity မပြီးသေးပါ။
 
-- [ ] **General typed-IR production** — declaration/list/map emission၊ list/index disambiguation၊ generic type-alias node၊ generic/function metadata၊ arithmetic/comparison/logical binary expression၊ unary `not`၊ short-circuit `and/or` jump sequence၊ positional/named multi-argument calls၊ index/member/await/propagate expression nodes၊ multiline mixed-program route၊ return/say/raise/if/while/for payload metadata၊ mutable assignment store၊ loop `break`/`continue` placeholders နှင့် recursive call/control-flow lowering foundation ကို တိုးချဲ့ပြီး 100+ generic/type assertions၊ expression regressions၊ named-argument ၆ cases၊ lexer/parser/typecheck/typed-IR artifact assembly ၁၂ cases နှင့် expanded Typed-IR → canonical bytecode → Zap VM mutation/branch gate pass ထားသော်လည်း arbitrary blocks၊ nested loop context propagation နှင့် complete bytecode integration မပြီးသေးပါ။
+- [ ] **General typed-IR production** — declaration/list/map emission၊ list/index disambiguation၊ generic type-alias node၊ generic/function metadata၊ arithmetic/comparison/logical binary expression၊ unary `not`၊ short-circuit `and/or` jump sequence၊ positional/named multi-argument calls၊ index/member/await/propagate expression nodes၊ multiline mixed-program route၊ return/say/raise/if/while/for payload metadata၊ mutable assignment store၊ loop `break`/`continue` placeholders နှင့် recursive call/control-flow lowering foundation ကို တိုးချဲ့ပြီး 100+ generic/type assertions၊ expression regressions၊ named-argument ၆ cases၊ lexer/parser/typecheck/typed-IR artifact assembly ၁၂ cases နှင့် expanded Typed-IR → canonical bytecode → Zepa VM mutation/branch gate pass ထားသော်လည်း arbitrary blocks၊ nested loop context propagation နှင့် complete bytecode integration မပြီးသေးပါ။
 
 - [x] **AST expression-to-type bridge — bounded foundation** — literal၊ unary၊ binary၊ list နှင့် empty-list AST node များအတွက် node-kind-based inference gate pass; environment-aware arbitrary expression inference မပြီးသေးပါ။
 
-- [ ] **Zap-owned package/build pipeline** — Zap-written manifest validation၊ lock dependency matching၊ duplicate rejection၊ exact lock coverage၊ required artifact-kind/package/target validation၊ offline contract နှင့် deterministic serialized manifest foundation များကို တိုးချဲ့ပြီး B3/B4 regressions pass ထားသော်လည်း actual compiler artifact production နှင့် native Rust ownership transfer မပြီးသေးပါ။
+- [ ] **Zepa-owned package/build pipeline** — Zepa-written manifest validation၊ lock dependency matching၊ duplicate rejection၊ exact lock coverage၊ required artifact-kind/package/target validation၊ offline contract နှင့် deterministic serialized manifest foundation များကို တိုးချဲ့ပြီး B3/B4 regressions pass ထားသော်လည်း actual compiler artifact production နှင့် native Rust ownership transfer မပြီးသေးပါ။
 
-- [ ] **Zap-owned VM execution** — Zap-written VM သည် immutable local environment အပေါ် `load`/`store`၊ arbitrary stack-depth pop၊ empty-stack `stack_underflow` result၊ VM-state error propagation၊ arithmetic၊ comparison၊ logical၊ unary `not` နှင့် short-circuit `jump_if_true`/`jump_if_false` opcodes၊ deterministic `call` (`identity`/`abs`)၊ `jump`၊ `dup`၊ `pop` semantics များကို B3 gates ဖြင့် pass ထားပြီး Typed-IR → canonical bytecode → VM mutation loop၊ comparison branch၊ logical short-circuit RHS skip၊ call၊ `break`/`continue` နှင့် failure paths ကို expanded verifier ဖြင့် စစ်ဆေးထားသော်လည်း full bytecode instruction set၊ arbitrary compiler-generated bytecode နှင့် native VM ownership transfer မပြီးသေးပါ။
+- [ ] **Zepa-owned VM execution** — Zepa-written VM သည် immutable local environment အပေါ် `load`/`store`၊ arbitrary stack-depth pop၊ empty-stack `stack_underflow` result၊ VM-state error propagation၊ arithmetic၊ comparison၊ logical၊ unary `not` နှင့် short-circuit `jump_if_true`/`jump_if_false` opcodes၊ deterministic `call` (`identity`/`abs`)၊ `jump`၊ `dup`၊ `pop` semantics များကို B3 gates ဖြင့် pass ထားပြီး Typed-IR → canonical bytecode → VM mutation loop၊ comparison branch၊ logical short-circuit RHS skip၊ call၊ `break`/`continue` နှင့် failure paths ကို expanded verifier ဖြင့် စစ်ဆေးထားသော်လည်း full bytecode instruction set၊ arbitrary compiler-generated bytecode နှင့် native VM ownership transfer မပြီးသေးပါ။
 
-- [ ] **Platform-seed acceptance** — Zap-written runner contract သည် clock/console/file/memory ကို allow၊ network/process ကို deny ပြီး stage ownership၊ structural validity၊ deterministic produced-artifact handoff၊ input-kind checked stage execution၊ multi-stage plan execution/digest-count rejection နှင့် source→lexer→parser→typecheck→typed-IR→bytecode→VM stage chain ကို စစ်ဆေးကာ runner ၁၅ နှင့် seed-pipeline ၁၂ cases pass ထားသော်လည်း status သည် `contract_only` ဖြစ်ပြီး bootstrap output ကို platform seed မှ self-build/run လုပ်နိုင်ကြောင်း မပြနိုင်သေးပါ။
+- [ ] **Platform-seed acceptance** — Zepa-written runner contract သည် clock/console/file/memory ကို allow၊ network/process ကို deny ပြီး stage ownership၊ structural validity၊ deterministic produced-artifact handoff၊ input-kind checked stage execution၊ multi-stage plan execution/digest-count rejection နှင့် source→lexer→parser→typecheck→typed-IR→bytecode→VM stage chain ကို စစ်ဆေးကာ runner ၁၅ နှင့် seed-pipeline ၁၂ cases pass ထားသော်လည်း status သည် `contract_only` ဖြစ်ပြီး bootstrap output ကို platform seed မှ self-build/run လုပ်နိုင်ကြောင်း မပြနိုင်သေးပါ။
 
-- [ ] **Full B4 self-hosting** — မရသေးပါ။ Runner contract၊ source-to-VM seed-pipeline ၁၂ cases၊ bounded source-to-bytecode-to-VM ၁၀ cases၊ bounded source self-rebuild/identical VM output evidence၊ canonical rebuild-manifest byte comparison ၆ cases နှင့် compiler-artifact two-pass equality/mismatch verifier ၈ cases pass ထားသော်လည်း compiler support သည် bounded slice သာဖြစ်ပြီး comparison သည် bounded candidate artifacts အပေါ်သာဖြစ်ကာ `native_independent=false` နှင့် `contract_only` အခြေအနေကို verifier က အတည်ပြုထားဆဲဖြစ်ကာ actual arbitrary Zap compiler self-rebuild မရှိသေးပါ။
+- [ ] **Full B4 self-hosting** — မရသေးပါ။ Runner contract၊ source-to-VM seed-pipeline ၁၂ cases၊ bounded source-to-bytecode-to-VM ၁၀ cases၊ bounded source self-rebuild/identical VM output evidence၊ canonical rebuild-manifest byte comparison ၆ cases နှင့် compiler-artifact two-pass equality/mismatch verifier ၈ cases pass ထားသော်လည်း compiler support သည် bounded slice သာဖြစ်ပြီး comparison သည် bounded candidate artifacts အပေါ်သာဖြစ်ကာ `native_independent=false` နှင့် `contract_only` အခြေအနေကို verifier က အတည်ပြုထားဆဲဖြစ်ကာ actual arbitrary Zepa compiler self-rebuild မရှိသေးပါ။
 
 ## ပြီးစီး/အထောက်အထားရှိသော parser နှင့် foundation gates
 
@@ -206,27 +206,27 @@
 
 - [x] B1 generic control-flow ၁၀-case verifier — recursive `for`/`while`/`if`၊ `break`/`continue` နှင့် indentation diagnostics pass.
 
-- [x] `while ... else` unsupported-syntax detection — `parse_or_diagnostics` သည် `while ... else:` header ကို `ZAP-SYNTAX-001` (unsupported 'while ... else' syntax) diagnostic အဖြစ် ငြင်းပယ်သည်။ Valid `while` loop (else မပါ) variants များ ဆက်လက် supported ဖြစ်သည်။ (foundation; full loop-else matrix pending toolchain verification.)
+- [x] `while ... else` unsupported-syntax detection — `parse_or_diagnostics` သည် `while ... else:` header ကို `ZEPA-SYNTAX-001` (unsupported 'while ... else' syntax) diagnostic အဖြစ် ငြင်းပယ်သည်။ Valid `while` loop (else မပါ) variants များ ဆက်လက် supported ဖြစ်သည်။ (foundation; full loop-else matrix pending toolchain verification.)
 
 - [x] Token-span-derived indentation stack — `parser.zp` တွင် `token_line_columns` / `token_indentation_diagnostic` ကို ထည့်ပြီး token `span.line`/`span.column` မှ ပထမ token column ဖြင့် indentation levels တည်ဆောက်သည် (existing `indentation_stack_find` ကို reuse)။ ၎င်းကို `parse_or_diagnostics` တွင် line-based check မတွေ့ပါက secondary diagnostic အဖြစ် ချိတ်ဆက်ထားသည် (existing line-based path ကို မထိဘဲ arbitrary-depth invalid/jump/inconsistent-dedent ကို broaden လုပ်သည်)။ (foundation; full token-native ownership နှင့် all grammar interaction pending.)
 
 - [x] Mixed-top-level / arbitrary-depth / invalid-indentation fixtures — `bootstrap/fixtures/parser/{mixed_top_level_statements,arbitrary_deep_indentation,invalid_indentation_jump,while_else_syntax,while_without_else,arbitrary_nested_blocks_complex}.zp` ကို candidate fixtures အဖြစ် ထည့်ထားသည်။ `invalid_indentation_jump.zp` ကို စစ်မှန်သော ၂-level indentation jump (0/4/12) အဖြစ် ပြင်ဆင်ပြီး။ `scripts/bootstrap/verify_b1_arbitrary_blocks.sh` ကို containment-based candidate assertions (while-else unsupported၊ invalid jump rejected၊ arbitrary/mixed parse to AST) ဖြင့် ထည့်ပြီး၊ CI နှင့် `make test` သို့ ချိတ်ထားသည်။ ဤ gate သည် Rust-reference differential parity claim မဟုတ်သေးပါ။ Verifier run သည် toolchain ရရှိမှသာ ပြေးနိုင်မည် (offline environment constraint).
 
-- [x] Non-Rust VM host (execution layer) — `host/zap-vm-host/run.py` သည် `bootstrap/b3/vm.zp` (`vm_run`/`vm_step`) ၏ faithful Python re-implementation ဖြစ်ပြီး Zap compiler (`bootstrap/b4/compiler_driver.zp` → `driver_execute_owned_pipeline`) ထုတ်ပေးသော bytecode ကို Rust reference မပါဘဲ execute လုပ်နိုင်သည်။ `const`/`store`/`load`/`dup`/`pop`/`not`/`print`/`halt`၊ `add`..`or` binary ops၊ `jump`/`jump_if_true`/`jump_if_false`၊ `function_def`/`call`/`return_value`/`return_none` နှင့် object field load/store (path)၊ `class_def`/`trait_def`၊ method dispatch with C3 MRO၊ `super_call`၊ `try_begin`/`try_end`/`raise` handlers တို့ကို ပံ့ပိုးပြီး self-test (Python ဖြင့် run ရနိုင်) pass ထားသည် (class constructor + field + method call၊ try/raise caught အပါအဝင်)။ Rust မပါဘဲ Zap bytecode execute လုပ်နိုင်သော foundation ပြီးစီးပြီ။
+- [x] Non-Rust VM host (execution layer) — `host/zepa-vm-host/run.py` သည် `bootstrap/b3/vm.zp` (`vm_run`/`vm_step`) ၏ faithful Python re-implementation ဖြစ်ပြီး Zepa compiler (`bootstrap/b4/compiler_driver.zp` → `driver_execute_owned_pipeline`) ထုတ်ပေးသော bytecode ကို Rust reference မပါဘဲ execute လုပ်နိုင်သည်။ `const`/`store`/`load`/`dup`/`pop`/`not`/`print`/`halt`၊ `add`..`or` binary ops၊ `jump`/`jump_if_true`/`jump_if_false`၊ `function_def`/`call`/`return_value`/`return_none` နှင့် object field load/store (path)၊ `class_def`/`trait_def`၊ method dispatch with C3 MRO၊ `super_call`၊ `try_begin`/`try_end`/`raise` handlers တို့ကို ပံ့ပိုးပြီး self-test (Python ဖြင့် run ရနိုင်) pass ထားသည် (class constructor + field + method call၊ try/raise caught အပါအဝင်)။ Rust မပါဘဲ Zepa bytecode execute လုပ်နိုင်သော foundation ပြီးစီးပြီ။
 
-- [x] Non-Rust VM host verifier (Rust-free CI gate) — `scripts/bootstrap/verify_non_rust_vm_host.sh` (→ `host/zap-vm-host/verify.py`) သည် Python 3 သာ လိုအပ်ပြီး Rust toolchain မလိုဘဲ ၇ ခုသော bytecode programs (arithmetic၊ function call+return၊ branch jump၊ loop/break pattern၊ class+method dispatch၊ try/raise caught၊ closure capture) ကို run ပြီး expected output များနှင့် တိုက်စစ်သည်။ `bash scripts/bootstrap/verify_non_rust_vm_host.sh` သည် ဤ environment တွင် pass ထားပြီ (execution layer ကို Rust မပါဘဲ verify လုပ်နိုင်)။ Compiler ထုတ်ပေးသော `break_jump`/`continue_jump`/`index` opcodes များကို vm_run မတိုင်ခင် `jump`/`field_*` အဖြစ် patch/lower လုပ်သောကြောင့် host သည် final opcodes များကိုသာ လိုသည် (loop control flow ကို jump-based အဖြစ် စစ်ဆေးထား)။
+- [x] Non-Rust VM host verifier (Rust-free CI gate) — `scripts/bootstrap/verify_non_rust_vm_host.sh` (→ `host/zepa-vm-host/verify.py`) သည် Python 3 သာ လိုအပ်ပြီး Rust toolchain မလိုဘဲ ၇ ခုသော bytecode programs (arithmetic၊ function call+return၊ branch jump၊ loop/break pattern၊ class+method dispatch၊ try/raise caught၊ closure capture) ကို run ပြီး expected output များနှင့် တိုက်စစ်သည်။ `bash scripts/bootstrap/verify_non_rust_vm_host.sh` သည် ဤ environment တွင် pass ထားပြီ (execution layer ကို Rust မပါဘဲ verify လုပ်နိုင်)။ Compiler ထုတ်ပေးသော `break_jump`/`continue_jump`/`index` opcodes များကို vm_run မတိုင်ခင် `jump`/`field_*` အဖြစ် patch/lower လုပ်သောကြောင့် host သည် final opcodes များကိုသာ လိုသည် (loop control flow ကို jump-based အဖြစ် စစ်ဆေးထား)။
 
-- [x] Non-Rust bootstrap compiler (seed, Rust-free source→bytecode) — `host/zap-bootstrap/compile.py` သည် Python ဖြင့် Zap source (subset: let/say/fn/if/while + arithmetic/calls/comparisons) ကို `host/zap-vm-host/run.py` က ဖတ်နိုင်သော bytecode သို့ compile လုပ်သည်။ `scripts/bootstrap/verify_non_rust_bootstrap_compiler.sh` (→ `host/zap-bootstrap/verify.py`) သည် ၅ ခုသော စစ်တမ်း programs (function call၊ while loop၊ if/else၊ recursion factorial=120၊ string output) ကို source မှ စ၍ compile+execute လုပ်ပြီး expected output နှင့် တိုက်စစ်ရာ ဤ environment တွင် pass ထားသည်။ ဤသည် **source → bytecode → execution လမ်းကြောင်းကို Rust လုံးဝ မပါဘဲ** run နိုင်ကြောင်း သက်သေပြသော temporary seed path ဖြစ်သည်။ Python ကို သုံးနေသေးသောကြောင့် Zap-only/self-hosted compiler claim မဟုတ်ပါ။
+- [x] Non-Rust bootstrap compiler (seed, Rust-free source→bytecode) — `host/zepa-bootstrap/compile.py` သည် Python ဖြင့် Zepa source (subset: let/say/fn/if/while + arithmetic/calls/comparisons) ကို `host/zepa-vm-host/run.py` က ဖတ်နိုင်သော bytecode သို့ compile လုပ်သည်။ `scripts/bootstrap/verify_non_rust_bootstrap_compiler.sh` (→ `host/zepa-bootstrap/verify.py`) သည် ၅ ခုသော စစ်တမ်း programs (function call၊ while loop၊ if/else၊ recursion factorial=120၊ string output) ကို source မှ စ၍ compile+execute လုပ်ပြီး expected output နှင့် တိုက်စစ်ရာ ဤ environment တွင် pass ထားသည်။ ဤသည် **source → bytecode → execution လမ်းကြောင်းကို Rust လုံးဝ မပါဘဲ** run နိုင်ကြောင်း သက်သေပြသော temporary seed path ဖြစ်သည်။ Python ကို သုံးနေသေးသောကြောင့် Zepa-only/self-hosted compiler claim မဟုတ်ပါ။
 
 ## Rust-independent roadmap
 
-လက်ရှိအချက်မှာ Zap compiler + VM သည် Zap ဘာသာစကားဖြင့် ရေးပြီးသား (`bootstrap/b1..b4`) ဖြစ်သော်လည်း ၎င်းကို execute လုပ်ရန် native Rust interpreter (bootstrap seed) ကို မှီခိုနေရသေးခြင်း ဖြစ်သည်။ Rust ကို မှီမခိုရအောင် လုပ်ရန် ကျန်ရှိသော အဆင့်များ:
+လက်ရှိအချက်မှာ Zepa compiler + VM သည် Zepa ဘာသာစကားဖြင့် ရေးပြီးသား (`bootstrap/b1..b4`) ဖြစ်သော်လည်း ၎င်းကို execute လုပ်ရန် native Rust interpreter (bootstrap seed) ကို မှီခိုနေရသေးခြင်း ဖြစ်သည်။ Rust ကို မှီမခိုရအောင် လုပ်ရန် ကျန်ရှိသော အဆင့်များ:
 
-1. **Verification of the Zap-owned pipeline** — `verify_b4_owned_pipeline_42.sh` နှင့် `verify_b4_source_to_vm_*.sh` တို့ဖြင့် `driver_execute_owned_pipeline` (source → typed-IR → bytecode → VM) ကို toolchain ရရှိမှသာ run ပြီး confirm လုပ်ရန်။
-2. **Non-Rust execution host** — `host/zap-vm-host/run.py` ကို field/method/class/try/super opcodes အထိ ပြည့်စုံအောင် တိုးချဲ့ပြီး Zap bytecode ကို Rust မပါဘဲ run နိုင်အောင် လုပ်ရန် (core + object/field/class/method/try/super/closure ပြီးပြီ; self-test pass)။ Rust-free CI gate `verify_non_rust_vm_host.sh` ကို ထည့်ပြီး ဤ environment တွင် pass ထားပြီ (execution layer ကို Rust မပါဘဲ verify)။ ထို့ပြင် `host/zap-bootstrap/compile.py` (Rust-free seed compiler) ဖြင့် Zap source → bytecode → execution လမ်းကြောင်းကို Rust လုံးဝ မပါဘဲ သက်သေပြနိုင်ပြီ (`verify_non_rust_bootstrap_compiler.sh` pass)။
+1. **Verification of the Zepa-owned pipeline** — `verify_b4_owned_pipeline_42.sh` နှင့် `verify_b4_source_to_vm_*.sh` တို့ဖြင့် `driver_execute_owned_pipeline` (source → typed-IR → bytecode → VM) ကို toolchain ရရှိမှသာ run ပြီး confirm လုပ်ရန်။
+2. **Non-Rust execution host** — `host/zepa-vm-host/run.py` ကို field/method/class/try/super opcodes အထိ ပြည့်စုံအောင် တိုးချဲ့ပြီး Zepa bytecode ကို Rust မပါဘဲ run နိုင်အောင် လုပ်ရန် (core + object/field/class/method/try/super/closure ပြီးပြီ; self-test pass)။ Rust-free CI gate `verify_non_rust_vm_host.sh` ကို ထည့်ပြီး ဤ environment တွင် pass ထားပြီ (execution layer ကို Rust မပါဘဲ verify)။ ထို့ပြင် `host/zepa-bootstrap/compile.py` (Rust-free seed compiler) ဖြင့် Zepa source → bytecode → execution လမ်းကြောင်းကို Rust လုံးဝ မပါဘဲ သက်သေပြနိုင်ပြီ (`verify_non_rust_bootstrap_compiler.sh` pass)။
 3. **Self-rebuild reproducibility** — `seed_self_rebuild` / `seed_pipeline_replay` byte-for-byte equality ကို prove လုပ်ရန် (verify_b4_*_rebuild_*.sh ရှိပြီး toolchain run လိုအပ်)။
 4. **Flip ownership flags** — `native_independent=false` နှင့် `self_hosted=false` ကို `true` သို့ ပြောင်း၍ B0 contract ကို B4 သို့ ပြောင်းရန်။
-5. **Retire the Rust reference** — native Rust CLI/package-resolver/evaluator ကို optional seed သာ ထားရှိပြီး Zap-written components များက ပင်မ execution path ဖြစ်ရန်။
+5. **Retire the Rust reference** — native Rust CLI/package-resolver/evaluator ကို optional seed သာ ထားရှိပြီး Zepa-written components များက ပင်မ execution path ဖြစ်ရန်။
 
 မှတ်ချက်: ဤ environment တွင် Rust toolchain မရှိပဲ network လည်း ပိတ်ထား၍ steps 1/3 (toolchain run) များ မပြေးနိုင်သေးပါ; step 2 (Python VM host) ကိုသာ Python ဖြင့် အပြီးစီးနိုင်/verify လုပ်နိုင်သည်။
 
@@ -238,7 +238,7 @@
 
 1. Token-derived indentation stack နှင့် arbitrary-depth block diagnostics ကို `token_indentation_diagnostic` (token-span) ဖြင့် broaden လုပ်ပြီး (invalid indentation / unexpected jump / inconsistent dedent ကို token column မှ စစ်ဆေး)။ Remaining: full grammar-wide token-native integration နှင့် toolchain verification။
 
-1. `while ... else` ကို language reference syntax အဖြစ် မပံ့ပိုးကြောင်း `parse_or_diagnostics` တွင် `ZAP-SYNTAX-001` detection ထည့်ပြီးဖြစ်သည် (foundation)။ Remaining: full valid-loop-block variant matrix နှင့် toolchain verification။
+1. `while ... else` ကို language reference syntax အဖြစ် မပံ့ပိုးကြောင်း `parse_or_diagnostics` တွင် `ZEPA-SYNTAX-001` detection ထည့်ပြီးဖြစ်သည် (foundation)။ Remaining: full valid-loop-block variant matrix နှင့် toolchain verification။
 
 1. Mixed top-level statements၊ arbitrary-depth nested blocks နှင့် invalid indentation diagnostics fixtures များကို `bootstrap/fixtures/parser/` တွင် ထည့်ပြီး (6 fixtures)၊ `invalid_indentation_jump.zp` ကို စစ်မှန်သော jump အဖြစ် ပြင်ဆင်ပြီး၊ `scripts/bootstrap/verify_b1_arbitrary_blocks.sh` verifier ကို containment-based assertions ဖြင့် ထည့်ပြီး။ Remaining: toolchain run ဖြင့် confirm (offline environment constraint)။
 
@@ -266,9 +266,9 @@ B section ကို မစတင်သေးပါ။ Section A ၏ full type in
 
 ## References
 
-[1]: https://github.com/hidecard/zap "Zap repository"
-[2]: https://github.com/hidecard/zap/blob/master/SECTION_A_NEXT10_QUEUE.md "Section A next-task queue"
-[3]: https://github.com/hidecard/zap/blob/master/native/src/evaluator.rs "Zap native evaluator"
+[1]: https://github.com/hidecard/zepa "Zepa repository"
+[2]: https://github.com/hidecard/zepa/blob/master/SECTION_A_NEXT10_QUEUE.md "Section A next-task queue"
+[3]: https://github.com/hidecard/zepa/blob/master/native/src/evaluator.rs "Zepa native evaluator"
 
 ဤ checklist ၏ verification status သည် local repository test runs နှင့် source inspection အပေါ် အခြေခံထားသည်။
 
@@ -280,13 +280,13 @@ B section ကို မစတင်သေးပါ။ Section A ၏ full type in
 
 ## References
 
-[1]: https://github.com/hidecard/zap "Zap repository"
-[2]: https://github.com/hidecard/zap/blob/master/native/src/evaluator.rs "Zap native evaluator"
-[3]: https://github.com/hidecard/zap/blob/master/scripts/bootstrap/verify_native_generic_runtime_10.sh "Native generic runtime acceptance verifier"
+[1]: https://github.com/hidecard/zepa "Zepa repository"
+[2]: https://github.com/hidecard/zepa/blob/master/native/src/evaluator.rs "Zepa native evaluator"
+[3]: https://github.com/hidecard/zepa/blob/master/scripts/bootstrap/verify_native_generic_runtime_10.sh "Native generic runtime acceptance verifier"
 
 - [x] B2 general typed-IR expression gate — call၊ nested call၊ binary expression နှင့် declaration value emission ၁၀ cases pass။
 
-- [ ] **General typed-IR full ownership** — expression/call/binary bounded emission ထပ်တိုးထားသော်လည်း arbitrary statement blocks၊ complete typed AST spans၊ flow-sensitive annotations နှင့် Zap-owned production IR pipeline မပြီးသေးပါ။
+- [ ] **General typed-IR full ownership** — expression/call/binary bounded emission ထပ်တိုးထားသော်လည်း arbitrary statement blocks၊ complete typed AST spans၊ flow-sensitive annotations နှင့် Zepa-owned production IR pipeline မပြီးသေးပါ။
 
 - [x] B2 flow-sensitive ၁၀-case gate — multi-path branch merge၊ branch-local declaration presence၊ reassignment invalidation၊ multi-state loop fixpoint နှင့် nested scope restoration pass။
 
@@ -310,23 +310,23 @@ B section ကို မစတင်သေးပါ။ Section A ၏ full type in
 
 - [x] Section A next-20 gate — CFG statement categories၊ exact condition metadata၊ try/catch edge node၊ function/class scope node၊ real reassignment invalidation၊ diagnostic field/failure parity စုစုပေါင်း ၂၀ assertions pass။
 
-- [ ] **Remaining Section A ownership** — next-20 foundation pass ဖြစ်သော်လည်း complete parser ownership၊ full typed-IR production၊ Zap-owned package/build/VM pipeline၊ platform-seed reproducibility နှင့် B4 self-hosting မပြီးသေးပါ။
+- [ ] **Remaining Section A ownership** — next-20 foundation pass ဖြစ်သော်လည်း complete parser ownership၊ full typed-IR production၊ Zepa-owned package/build/VM pipeline၊ platform-seed reproducibility နှင့် B4 self-hosting မပြီးသေးပါ။
 
 - [x] B2 arbitrary typed-IR ၁၀-case gate — non-empty control-statement sequence များအတွက် `if`၊ `say`၊ `while`၊ `return` နှင့် `for` nodes၊ source spans နှင့် successor metadata ထုတ်ပေးခြင်း pass။
 
-- [ ] **General typed-IR production ownership** — arbitrary control-statement sequence emission foundation ရှိလာသော်လည်း parser AST ၏ complete statement/expression/block metadata၊ flow annotations၊ generic runtime IR နှင့် Zap-owned production emitter မပြီးသေးပါ။
+- [ ] **General typed-IR production ownership** — arbitrary control-statement sequence emission foundation ရှိလာသော်လည်း parser AST ၏ complete statement/expression/block metadata၊ flow annotations၊ generic runtime IR နှင့် Zepa-owned production emitter မပြီးသေးပါ။
 
 - [x] B1 statement coverage gate — empty `return`၊ `raise`၊ `import` နှင့် `module` AST statement nodes စုစုပေါင်း ၈ assertions pass။
 
 - [ ] **Arbitrary-program parser ownership** — statement coverage တိုးချဲ့ထားသော်လည်း all valid/invalid grammar၊ function/class/module nesting၊ try/catch၊ token-native arbitrary parse နှင့် full B0 diagnostic parity မပြီးသေးပါ။
 
-- [x] B3 Zap ownership-transition gate — Zap-written deterministic manifest/lock/offline policy foundation နှင့် stack bytecode VM foundation စုစုပေါင်း ၂၀ cases pass။
+- [x] B3 Zepa ownership-transition gate — Zepa-written deterministic manifest/lock/offline policy foundation နှင့် stack bytecode VM foundation စုစုပေါင်း ၂၀ cases pass။
 
 - [ ] **B3/B4 full ownership** — Candidate package/VM modules ရှိလာသော်လည်း native Rust CLI/package resolver/evaluator ကို bootstrap implementation ဖြင့် အစားထိုးပြီး reproducible platform-seed self-rebuild ပြုလုပ်ခြင်း မပြီးသေးပါ။
 
 - [x] B4 seed preflight gate — deterministic platform-seed descriptor၊ package-lock schema linkage၊ typed-IR schema linkage နှင့် repeated seed reproducibility စုစုပေါင်း ၁၀ cases pass။
 
-- [ ] **Full B4 self-hosting** — Seed preflight သာ pass ဖြစ်ပြီး Zap compiler ကို platform seed ဖြင့် မိမိ source အပေါ် ပြန် build/run လုပ်ခြင်း၊ byte-for-byte self-rebuild နှင့် native-independent compiler/VM execution မပြီးသေးပါ။
+- [ ] **Full B4 self-hosting** — Seed preflight သာ pass ဖြစ်ပြီး Zepa compiler ကို platform seed ဖြင့် မိမိ source အပေါ် ပြန် build/run လုပ်ခြင်း၊ byte-for-byte self-rebuild နှင့် native-independent compiler/VM execution မပြီးသေးပါ။
 
 - [x] Main-1 complete-inference expansion gate — recursive literal၊ nested list/map၊ list/map indexing၊ binary expression နှင့် program-wide declaration/reassignment environment propagation စုစုပေါင်း ၁၀ cases pass။
 
@@ -334,11 +334,11 @@ B section ကို မစတင်သေးပါ။ Section A ၏ full type in
 
 - [x] Main-2 parser/typed-IR expansion gate — parser `try/catch` AST node၊ typed-IR `raise/import/module/try/catch` classification ၅ cases နှင့် arithmetic/comparison/logical binary operator emission ၈ cases pass။ Generic indentation parser နှင့် existing B1 control-flow regressions များလည်း pass။
 
-- [ ] **Main-2 full ownership** — Generic indentation route နှင့် binary operator emission တိုးချဲ့ထားသော်လည်း all grammar၊ complete nested function/class/module AST၊ arbitrary expression/control metadata၊ full diagnostic matrix နှင့် production Zap-owned parser/typed-IR pipeline မပြီးသေးပါ။
+- [ ] **Main-2 full ownership** — Generic indentation route နှင့် binary operator emission တိုးချဲ့ထားသော်လည်း all grammar၊ complete nested function/class/module AST၊ arbitrary expression/control metadata၊ full diagnostic matrix နှင့် production Zepa-owned parser/typed-IR pipeline မပြီးသေးပါ။
 
 ## Main-3 consolidated status
 
-The three main Section A workstreams now have additional verifier-backed increments. Main-1 has recursive value/program inference coverage; Main-2 has `try/catch` parser coverage plus additional typed-IR statement classifications; Main-3 has Zap-written package/VM foundations and deterministic seed preflight. These are verified partial gates, not full self-hosting completion.
+The three main Section A workstreams now have additional verifier-backed increments. Main-1 has recursive value/program inference coverage; Main-2 has `try/catch` parser coverage plus additional typed-IR statement classifications; Main-3 has Zepa-written package/VM foundations and deterministic seed preflight. These are verified partial gates, not full self-hosting completion.
 
 - [x] Consolidated Main-3 regression run — B1 parser/control flow, B2 inference/flow/CFG/diagnostic/typed-IR/generic, B3 foundation/ownership, B4 seed preflight, native generic runtime, and VM/platform suites pass.
 - [ ] Main-1 full type-inference ownership.
@@ -346,8 +346,8 @@ The three main Section A workstreams now have additional verifier-backed increme
 - [ ] Main-3 native-independent package/build/VM ownership and B4 self-rebuild.
 
 - [x] Main-1 call-inference expansion — identity generic call return type၊ known environment function return type၊ nested list/map decomposition၊ index element inference နှင့် recursive compound guard path များအပါအဝင် inference verifiers pass။
-- [x] Main-3 build ownership expansion — Zap-written deterministic build plan၊ artifact descriptors၊ structural/serialized manifest reproducibility၊ build manifest နှင့် deny-network/lock/seed policy စုစုပေါင်း ၁၃ assertions နှင့် byte-serialization contract pass။
+- [x] Main-3 build ownership expansion — Zepa-written deterministic build plan၊ artifact descriptors၊ structural/serialized manifest reproducibility၊ build manifest နှင့် deny-network/lock/seed policy စုစုပေါင်း ၁၃ assertions နှင့် byte-serialization contract pass။
 
-- [x] B4 rebuild-plan orchestration gate — seed-to-lexer/parser/typecheck/VM stage descriptors၊ deterministic artifact manifest၊ Zap-owner policy နှင့် native-owner deny boundary စုစုပေါင်း ၁၇ assertions pass။
+- [x] B4 rebuild-plan orchestration gate — seed-to-lexer/parser/typecheck/VM stage descriptors၊ deterministic artifact manifest၊ Zepa-owner policy နှင့် native-owner deny boundary စုစုပေါင်း ၁၇ assertions pass။
 
-- [ ] **B4 native-independent self-rebuild** — Rebuild plan တွင် stage execution artifact၊ input/output digest propagation၊ Zap-owner policy နှင့် native-owner deny boundary contract များ ထည့်ထားသော်လည်း actual Zap compiler runner မရှိသေးပါ။ Verifier သည် `native_independent=false` ကို အတည်ပြုထားပြီး native Rust reference ကို မအစားထိုးရသေးပါ။
+- [ ] **B4 native-independent self-rebuild** — Rebuild plan တွင် stage execution artifact၊ input/output digest propagation၊ Zepa-owner policy နှင့် native-owner deny boundary contract များ ထည့်ထားသော်လည်း actual Zepa compiler runner မရှိသေးပါ။ Verifier သည် `native_independent=false` ကို အတည်ပြုထားပြီး native Rust reference ကို မအစားထိုးရသေးပါ။

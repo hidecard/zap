@@ -1,6 +1,6 @@
-# Zap Version Migration Guide
+# Zepa Version Migration Guide
 
-This guide helps you migrate your Zap projects between major versions. Each section covers breaking changes, new features, and migration steps.
+This guide helps you migrate your Zepa projects between major versions. Each section covers breaking changes, new features, and migration steps.
 
 ## Table of Contents
 
@@ -19,10 +19,10 @@ This guide helps you migrate your Zap projects between major versions. Each sect
 
 **Expected changes:**
 - B4 self-hosting certification updates
-- Additional Zap-owned C backend migration slices
+- Additional Zepa-owned C backend migration slices
 - Enhanced type-checker generic support
 
-**Breaking changes landed on master so far:** none. Everything merged after v2.11.18 is minor-compatible under the standard-library stability policy (`docs/STDLIB_POLICY_EN.md`): Zap-owned builtin-call dispatch slices (31/31 bootstrap builtins, including `json`, `read_file`, `write_file`, `exists`, `diagnostic`), C-backend gate fixes, and build-only dependency bumps (serde_json 1.0.154 → 1.0.157, url 2.5.8 → 2.5.9) change no public builtin, diagnostic contract, or platform guarantee. No public API is deprecated on master.
+**Breaking changes landed on master so far:** none. Everything merged after v2.11.18 is minor-compatible under the standard-library stability policy (`docs/STDLIB_POLICY_EN.md`): Zepa-owned builtin-call dispatch slices (31/31 bootstrap builtins, including `json`, `read_file`, `write_file`, `exists`, `diagnostic`), C-backend gate fixes, and build-only dependency bumps (serde_json 1.0.154 → 1.0.157, url 2.5.8 → 2.5.9) change no public builtin, diagnostic contract, or platform guarantee. No public API is deprecated on master.
 
 **Migration steps:**
 - No migration steps required for code written against v2.11.x at this time. Re-check this section at v2.12 release: if B4 certification lands a production-path ownership change, any required migration will be documented here first.
@@ -41,7 +41,7 @@ None. v2.11.x is a non-breaking continuation of the v2.10.x series.
 
 - B2 type checker: complete generic constraints, compound bounds, alias checking
 - B1 lexer/parser: expanded arbitrary block coverage
-- B3 package/build: Zap-side package resolver
+- B3 package/build: Zepa-side package resolver
 - B4 self-hosting: deterministic rebuild evidence
 
 ### Migration Steps
@@ -50,7 +50,7 @@ No migration required. v2.11.x is backward compatible with v2.10.x.
 
 ```bash
 # Update to v2.11.18
-zap update
+zepa update
 ```
 
 ---
@@ -75,7 +75,7 @@ No migration required.
 
 ```bash
 # Update to v2.3.0
-zap update
+zepa update
 ```
 
 ---
@@ -110,7 +110,7 @@ zap update
 
 ```bash
 # Update VS Code extension
-zap update editors/vscode
+zepa update editors/vscode
 
 # Review LSP synchronization changes
 # - Full-text sync is now required
@@ -147,7 +147,7 @@ See [P0-01 Migration Guidance](P001_MIGRATION_GUIDANCE_EN.md) for detailed nativ
 
 ```bash
 # Update to v2.1.0
-zap update
+zepa update
 
 # Review legacy-to-native migration
 # - Check conformance/p0-01/matrix.tsv for native-only fixtures
@@ -162,13 +162,13 @@ scripts/test_p001_parity.sh
 
 ## v0.x to v2.0.x
 
-**Release:** v2.0 release notes (see [GitHub Releases](https://github.com/hidecard/zap/releases); the previous link incorrectly pointed at the v2.11.18 notes)
+**Release:** v2.0 release notes (see [GitHub Releases](https://github.com/hidecard/zepa/releases); the previous link incorrectly pointed at the v2.11.18 notes)
 
 ### Breaking Changes
 
 #### Complete Language Rewrite
 
-- **Change:** v2.0 is a complete rewrite of the Zap language
+- **Change:** v2.0 is a complete rewrite of the Zepa language
 - **Impact:** v0.x code is not compatible with v2.0
 - **Migration:** Manual code rewrite required
 
@@ -194,14 +194,14 @@ v0.x to v2.0 is a major rewrite. There is no automated migration path.
 
 # Rewrite code using v2.0 syntax
 # - See LANGUAGE_SPEC_EN.md for syntax reference
-# - See LEARN_ZAP_EN.md for tutorial
+# - See LEARN_ZEPA_EN.md for tutorial
 
 # Add type annotations
 # - Every function must have parameter and return types
 # - Use type inference where possible
 
 # Test with native runtime
-zap test
+zepa test
 ```
 
 ### Migration Example
@@ -217,7 +217,7 @@ print(result)
 ```
 
 **v2.0 code:**
-```zap
+```zepa
 # v2.0 - static typing
 fn add(a: int, b: int) -> int {
     return a + b
@@ -235,7 +235,7 @@ For any version transition:
 
 1. **Backup your project**
    ```bash
-   git commit -m "Backup before Zap migration"
+   git commit -m "Backup before Zepa migration"
    ```
 
 2. **Read the release notes**
@@ -245,7 +245,7 @@ For any version transition:
 
 3. **Update dependencies**
    ```bash
-   zap update
+   zepa update
    ```
 
 4. **Update your code**
@@ -255,22 +255,22 @@ For any version transition:
 
 5. **Run tests**
    ```bash
-   zap test
+   zepa test
    ```
 
 6. **Check linting**
    ```bash
-   zap check
+   zepa check
    ```
 
 7. **Build your project**
    ```bash
-   zap build
+   zepa build
    ```
 
 8. **Test locally**
    ```bash
-   zap run
+   zepa run
    ```
 
 ---
@@ -282,7 +282,7 @@ If you encounter migration issues:
 - Check the [Language Specification](LANGUAGE_SPEC_EN.md)
 - Review [Release Notes](RELEASE_2.11.18_EN.md)
 - Consult [Migration Guidance](P001_MIGRATION_GUIDANCE_EN.md)
-- Open an issue on [GitHub](https://github.com/hidecard/zap/issues)
+- Open an issue on [GitHub](https://github.com/hidecard/zepa/issues)
 
 ---
 

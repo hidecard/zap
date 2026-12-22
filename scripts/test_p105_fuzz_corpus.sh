@@ -3,12 +3,12 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 MANIFEST="$ROOT_DIR/native/Cargo.toml"
-BINARY="$ROOT_DIR/native/target/debug/zap"
+BINARY="$ROOT_DIR/native/target/debug/zepa"
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 if [[ ! -x "$BINARY" ]]; then
-  cargo build --manifest-path "$MANIFEST" --bin zap
+  cargo build --manifest-path "$MANIFEST" --bin zepa
 fi
 
 run_reject_case() {

@@ -1,4 +1,4 @@
-# Default Function Parameters in Zap
+# Default Function Parameters in Zepa
 
 Default function parameters let a function provide a value when the caller omits that argument. They are useful for optional configuration, friendly defaults, and APIs that should remain concise for common cases.
 
@@ -6,29 +6,29 @@ Default function parameters let a function provide a value when the caller omits
 
 A default parameter is written with `=` in the parameter list:
 
-```zap
+```zepa
 fn greet(name = "World"):
     return "Hello, " + name
 
 say greet()
-say greet("Zap")
+say greet("Zepa")
 ```
 
 The output is:
 
 ```text
 Hello, World
-Hello, Zap
+Hello, Zepa
 ```
 
-When `greet()` is called without an argument, Zap binds `name` to `"World"`. When `greet("Zap")` is called, the provided value takes precedence over the default.
+When `greet()` is called without an argument, Zepa binds `name` to `"World"`. When `greet("Zepa")` is called, the provided value takes precedence over the default.
 
 ## Typed default parameters
 
 A parameter may include both a type annotation and a default expression. The annotation is written before the default value:
 
-```zap
-fn repeat_message(message: text = "Zap", times: number = 1):
+```zepa
+fn repeat_message(message: text = "Zepa", times: number = 1):
     let index = 0
     while index < times:
         say message
@@ -40,18 +40,18 @@ repeat_message("Learning", 2)
 
 The default expression must produce a value compatible with the parameter annotation. The following declaration is invalid because the default is text while the parameter requires a number:
 
-```zap
+```zepa
 fn square(value: number = "one") -> number:
     return value * value
 ```
 
-Use `zap check` to detect annotation mismatches before running a project.
+Use `zepa check` to detect annotation mismatches before running a project.
 
 ## Positional and named binding
 
-Zap supports both positional arguments and named arguments. Positional arguments bind from left to right. A named argument uses `parameter = expression` inside the call and binds directly to the parameter with that name. Omitted parameters use their declared defaults.
+Zepa supports both positional arguments and named arguments. Positional arguments bind from left to right. A named argument uses `parameter = expression` inside the call and binds directly to the parameter with that name. Omitted parameters use their declared defaults.
 
-```zap
+```zepa
 fn connect(host: text = "localhost", port: number = 8080, secure: bool = false):
     return host + ":" + str(port) + ":" + str(secure)
 
@@ -67,7 +67,7 @@ Named arguments are useful when overriding a later default without supplying eve
 
 A function can mix required parameters with defaulted parameters. A call must always provide every required parameter, while defaulted parameters may be omitted.
 
-```zap
+```zepa
 fn create_user(username: text, role: text = "member", active: bool = true):
     return {
         "username": username,
@@ -85,12 +85,12 @@ The first call supplies the required `username` and receives defaults for `role`
 
 A default is stored as an expression and evaluated when the argument is omitted. This means the value is resolved at call time rather than copied as a fixed value at function declaration time.
 
-```zap
+```zepa
 fn welcome(prefix: text = "Hello", name: text = "World"):
     return prefix + ", " + name
 
 say welcome()
-say welcome("Mingalaba", "Zap")
+say welcome("Mingalaba", "Zepa")
 ```
 
 Default expressions are evaluated in the function call's local environment. Defaults should therefore be kept simple and deterministic. A default can refer to values already available to the function's closure, but it should not depend on a later parameter that has not been bound yet. Omitted defaults are parsed and evaluated as canonical AST expressions, including nested built-in calls; they do not re-enter the legacy line-expression parser.
@@ -99,7 +99,7 @@ Default expressions are evaluated in the function call's local environment. Defa
 
 The same positional default behavior applies to class methods and constructors. The implicit `self` parameter is supplied by the runtime and is not written by the caller as an ordinary method argument.
 
-```zap
+```zepa
 class User:
     fn init(self, name: text = "Guest"):
         self.name = name
@@ -119,7 +119,7 @@ For methods, the runtime checks the arguments after `self`. Constructor and meth
 
 Default parameters work with return annotations. Runtime and static validation still apply to the supplied or defaulted value and to the returned value.
 
-```zap
+```zepa
 fn port_or_default(port: number = 8080) -> number:
     return port
 
@@ -155,7 +155,7 @@ For a function with one required and two defaulted parameters, the valid range i
 
 The following file can be run directly from the repository as `examples/default_parameters.zp`:
 
-```zap
+```zepa
 fn greet(name: text = "World", punctuation: text = "!"):
     return "Hello, " + name + punctuation
 
@@ -168,7 +168,7 @@ fn describe_user(username: text, role: text = "member", active: bool = true):
     say "active=" + str(active)
 
 say greet()
-say greet("Zap", ".")
+say greet("Zepa", ".")
 say rectangle_area(8)
 say rectangle_area(8, 3)
 describe_user("developer")
@@ -178,11 +178,11 @@ describe_user("admin", "administrator", false)
 Run it with:
 
 ```bash
-zap examples/default_parameters.zp
+zepa examples/default_parameters.zp
 ```
 
-The current implementation supports **positional and named arguments together with default parameters**. Named calls such as `greet(name = "Zap")` are supported for user-defined functions and methods through the structured AST call path. Built-in calls, including `new(...)`, reject named arguments unless a built-in contract explicitly adds support. Native `new(...)` construction, default expressions, and unsupported-call diagnostics now stay on the canonical AST execution path without hidden legacy reparsing.
+The current implementation supports **positional and named arguments together with default parameters**. Named calls such as `greet(name = "Zepa")` are supported for user-defined functions and methods through the structured AST call path. Built-in calls, including `new(...)`, reject named arguments unless a built-in contract explicitly adds support. Native `new(...)` construction, default expressions, and unsupported-call diagnostics now stay on the canonical AST execution path without hidden legacy reparsing.
 
 ## Related references
 
-The general syntax reference is available in [`SYNTAX_GUIDE_EN.md`](SYNTAX_GUIDE_EN.md). The beginner course is [`LEARN_ZAP_EN.md`](LEARN_ZAP_EN.md). The implementation is covered by the native regression test `applies_default_function_parameters` in [`native/tests/core.rs`](../native/tests/core.rs).
+The general syntax reference is available in [`SYNTAX_GUIDE_EN.md`](SYNTAX_GUIDE_EN.md). The beginner course is [`LEARN_ZEPA_EN.md`](LEARN_ZEPA_EN.md). The implementation is covered by the native regression test `applies_default_function_parameters` in [`native/tests/core.rs`](../native/tests/core.rs).

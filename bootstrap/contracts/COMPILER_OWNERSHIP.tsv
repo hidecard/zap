@@ -1,19 +1,19 @@
 schema_version	1
-contract_id	ZAP-COMPILER-OWNERSHIP
+contract_id	ZEPA-COMPILER-OWNERSHIP
 # component	canonical_owner	source_path	status	evidence
-lexer	zap	bootstrap/b1/lexer.zp	zap-owned	B1 lexer no-Rust verification
-parser_ast	zap	bootstrap/b1/parser.zp	zap-owned	B1 parser no-Rust verification
-lexer_parser_host	python-test-oracle	host/zap-parser-host/parser.py	reference-only	Python golden verification only
+lexer	zepa	bootstrap/b1/lexer.zp	zepa-owned	B1 lexer no-Rust verification
+parser_ast	zepa	bootstrap/b1/parser.zp	zepa-owned	B1 parser no-Rust verification
+lexer_parser_host	python-test-oracle	host/zepa-parser-host/parser.py	reference-only	Python golden verification only
 rust_lexer_parser	rust-reference	native/src/lexer.rs	reference-only	Differential oracle only
 rust_parser	rust-reference	native/src/parser.rs	reference-only	Differential oracle only
-type_checker	zap	bootstrap/b2/typecheck.zp	zap-owned	B2 typecheck verification
-typed_ir	zap	bootstrap/b2/typed_ir.zp	zap-owned	B2 typed-IR verification
-lowerer	zap	bootstrap/b3/lower.zp	zap-owned	B3 lowering verification
-package_build	zap	bootstrap/b3/package.zp	zap-owned	B3 package ownership verification
-vm_runtime	zap	bootstrap/b3/vm.zp	zap-owned	B3 VM ownership verification
-native_cli	zap	bootstrap/b4/compiler_driver.zp	zap-owned	B4 Rust-free contract
-test_runner	zap	bootstrap/b4/runner.zp	zap-owned	B4 test-runner contract
-rust_compiler	rust-reference	native/src	reference-only	Must not be called by normal Zap production path
-rust_host	rust-reference	host/zap-host	reference-only	Must not be called by normal Zap production path
-compiler_driver	zap	bootstrap/b4/compiler_driver.zp	zap-owned	Compiler-driver contract and deterministic artifact gate
-full_language_backend	zap	bootstrap/b4/compiler_driver.zp	zap-owned	Full-language backend ownership wiring gate
+type_checker	zepa	bootstrap/b2/typecheck.zp	zepa-owned	B2 typecheck verification
+typed_ir	zepa	bootstrap/b2/typed_ir.zp	zepa-owned	B2 typed-IR verification
+lowerer	zepa	bootstrap/b3/lower.zp	zepa-owned	B3 lowering verification
+package_build	zepa	bootstrap/b3/package.zp	zepa-owned	B3 package ownership verification
+vm_runtime	zepa	bootstrap/b3/vm.zp	zepa-owned	B3 VM ownership verification
+native_cli	zepa	bootstrap/b4/compiler_driver.zp	zepa-owned	B4 Rust-free contract
+test_runner	zepa	bootstrap/b4/runner.zp	zepa-owned	B4 test-runner contract
+rust_compiler	rust-reference	native/src	reference-only	Must not be called by normal Zepa production path
+rust_host	rust-reference	host/zepa-host	reference-only	Must not be called by normal Zepa production path
+compiler_driver	zepa	bootstrap/b4/compiler_driver.zp	zepa-owned	Compiler-driver contract and deterministic artifact gate
+full_language_backend	zepa	bootstrap/b4/compiler_driver.zp	zepa-owned	Full-language backend ownership wiring gate

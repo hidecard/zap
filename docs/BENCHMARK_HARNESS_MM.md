@@ -1,11 +1,11 @@
 **လက်ရှိ release line:** v2.11.19
-# Zap Native Benchmark Harness
+# Zepa Native Benchmark Harness
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
-**အခြေအနေ:** Zap v2.4.0 အတွက် repeatable benchmark baseline နှင့် regression gate
+**အခြေအနေ:** Zepa v2.4.0 အတွက် repeatable benchmark baseline နှင့် regression gate
 
-Repository တွင် native interpreter အတွက် dependency-free benchmark runner ဖြစ်သော `scripts/benchmark_native.sh` ကို ထည့်သွင်းထားပါသည်။ လိုအပ်ပါက locked dependency graph ဖြင့် `native/target/release/zap` ကို build လုပ်ပြီး temporary source fixture များ ဖန်တီးကာ fixture တစ်ခုချင်းစီကို သတ်မှတ်ထားသည့်အကြိမ်ရေဖြင့် run ပါသည်။ Raw CSV output တွင် `suite`၊ `iteration` နှင့် `elapsed_seconds` ဟူသော column များကို တည်ငြိမ်စွာ ထုတ်ပေးပါသည်။ M2-BENCH-01 တွင် `ZAP_BENCH_PROVENANCE` ဖြင့် သတ်မှတ်နိုင်သော provenance sidecar (default အနေဖြင့် raw CSV basename ၏ `.provenance.tsv`) ကိုလည်း ထုတ်ပေးပြီး run status၊ UTC timestamp၊ commit၊ target triple၊ operating-system/kernel/architecture၊ ရရှိနိုင်ပါက CPU description၊ Rust/Cargo version၊ binary နှင့် benchmark-script SHA-256 digest၊ repeat/warm-up count၊ suite list နှင့် raw-observation path များကို မှတ်တမ်းတင်ပါသည်။
+Repository တွင် native interpreter အတွက် dependency-free benchmark runner ဖြစ်သော `scripts/benchmark_native.sh` ကို ထည့်သွင်းထားပါသည်။ လိုအပ်ပါက locked dependency graph ဖြင့် `native/target/release/zepa` ကို build လုပ်ပြီး temporary source fixture များ ဖန်တီးကာ fixture တစ်ခုချင်းစီကို သတ်မှတ်ထားသည့်အကြိမ်ရေဖြင့် run ပါသည်။ Raw CSV output တွင် `suite`၊ `iteration` နှင့် `elapsed_seconds` ဟူသော column များကို တည်ငြိမ်စွာ ထုတ်ပေးပါသည်။ M2-BENCH-01 တွင် `ZEPA_BENCH_PROVENANCE` ဖြင့် သတ်မှတ်နိုင်သော provenance sidecar (default အနေဖြင့် raw CSV basename ၏ `.provenance.tsv`) ကိုလည်း ထုတ်ပေးပြီး run status၊ UTC timestamp၊ commit၊ target triple၊ operating-system/kernel/architecture၊ ရရှိနိုင်ပါက CPU description၊ Rust/Cargo version၊ binary နှင့် benchmark-script SHA-256 digest၊ repeat/warm-up count၊ suite list နှင့် raw-observation path များကို မှတ်တမ်းတင်ပါသည်။
 
 ## လက်ရှိ benchmark suite များ
 
@@ -19,13 +19,13 @@ Repository တွင် native interpreter အတွက် dependency-free bench
 | `async` | Deterministic async task ကို spawn၊ readiness စစ်ဆေးခြင်းနှင့် join လုပ်ခြင်း။ | Task scheduling နှင့် completion baseline တည်ဆောက်ရန်။ |
 | `imports` | External dependency မလိုသော explicit module/import dispatch fixture နှင့် deterministic helper call။ | Module loading နှင့် dispatch coverage ကို တည်ဆောက်ရန်။ |
 
-Fixture များကို temporary directory ထဲတွင် ဖန်တီးသောကြောင့် repository ကို မပြောင်းလဲပါ။ Default output ကို `benchmark-results/native.csv` တွင် ရေးသားပြီး `ZAP_BENCH_REPEATS` ဖြင့် measured repetition အရေအတွက်ကို positive integer အဖြစ် သတ်မှတ်နိုင်ပြီး `ZAP_BENCH_WARMUPS` ဖြင့် suite တစ်ခုချင်းစီအတွက် warm-up အကြိမ်ရေကို သတ်မှတ်နိုင်ပါသည်။ `ZAP_BENCH_OUTPUT` ဖြင့် အခြား CSV path ကို ရွေးနိုင်ပါသည်။ ဥပမာ:
+Fixture များကို temporary directory ထဲတွင် ဖန်တီးသောကြောင့် repository ကို မပြောင်းလဲပါ။ Default output ကို `benchmark-results/native.csv` တွင် ရေးသားပြီး `ZEPA_BENCH_REPEATS` ဖြင့် measured repetition အရေအတွက်ကို positive integer အဖြစ် သတ်မှတ်နိုင်ပြီး `ZEPA_BENCH_WARMUPS` ဖြင့် suite တစ်ခုချင်းစီအတွက် warm-up အကြိမ်ရေကို သတ်မှတ်နိုင်ပါသည်။ `ZEPA_BENCH_OUTPUT` ဖြင့် အခြား CSV path ကို ရွေးနိုင်ပါသည်။ ဥပမာ:
 
 ```sh
-ZAP_BENCH_REPEATS=10 scripts/benchmark_native.sh
+ZEPA_BENCH_REPEATS=10 scripts/benchmark_native.sh
 ```
 
-Minimal CI environment တွင်လည်း အလုပ်လုပ်စေရန် optional external timing package မသုံးဘဲ Bash ၏ built-in `time` ကို အသုံးပြုထားပါသည်။ `ZAP_BENCH_REPEATS` သည် 1 မှ 64 အတွင်း၊ `ZAP_BENCH_WARMUPS` သည် 0 မှ 16 အတွင်းသာ ရှိရမည်ဖြစ်ပြီး CI နှင့် release-preflight အလုပ်ကို bounded ထားပါသည်။ Measurement များသည် wall-clock process time ဖြစ်ပြီး တူညီသော machine နှင့် toolchain ပေါ်ရှိ regression comparison အတွက်သာ ရည်ရွယ်ပါသည်။ Machine မတူသည့် performance claim အတွက် မသုံးရပါ။
+Minimal CI environment တွင်လည်း အလုပ်လုပ်စေရန် optional external timing package မသုံးဘဲ Bash ၏ built-in `time` ကို အသုံးပြုထားပါသည်။ `ZEPA_BENCH_REPEATS` သည် 1 မှ 64 အတွင်း၊ `ZEPA_BENCH_WARMUPS` သည် 0 မှ 16 အတွင်းသာ ရှိရမည်ဖြစ်ပြီး CI နှင့် release-preflight အလုပ်ကို bounded ထားပါသည်။ Measurement များသည် wall-clock process time ဖြစ်ပြီး တူညီသော machine နှင့် toolchain ပေါ်ရှိ regression comparison အတွက်သာ ရည်ရွယ်ပါသည်။ Machine မတူသည့် performance claim အတွက် မသုံးရပါ။
 
 ## အဓိပ္ပါယ်ဖော်ခြင်းနှင့် ကန့်သတ်ချက်များ
 
@@ -59,16 +59,16 @@ scripts/test_p105_layers.sh
 - **Provenance sidecar** - default `<output>.provenance.tsv` တွင် native M2-BENCH-01 sidecar ၏ field အစုအဝေးကိုယ်တိုင်ကို ပံ့ပိုးပါသည် - `schema_version`၊ `status`၊ `timestamp_utc`၊ `git_commit`၊ `target_triple`၊ `os`၊ `kernel`၊ `arch`၊ `rust_version`၊ `cargo_version`၊ `binary_sha256`၊ `script_sha256`၊ `repeats`၊ `warmups`၊ `suites`၊ `time_backend`၊ `raw_csv`။
 - **Cross-platform baseline table** - default `benchmark-results/b2-typed-ir.baseline.tsv` တွင် `(target_triple, suite)` pair တစ်ခုချင်းစီအတွက် run ၏ min/mean/max elapsed seconds၊ peak RSS min/max၊ commit၊ binary SHA-256 နှင့် UTC timestamp ကို row တစ်ခုဖြင့် စုဆောင်းပါသည်။ ၎င်းသည် runner ကို platform တစ်ခုချင်းစီတွင် လုပ်ဆောင်ခဲ့ကြောင်း per-target evidence ဖြစ်ပြီး portability/speed claim မဟုတ်ပါ။
 - **Aggregator** - `scripts/aggregate_b2_typed_ir.sh` သည် raw CSV ကို စားသုံးပြီး deterministic per-suite summary CSV ကို min/mean/p95/max seconds၊ population standard deviation၊ population variance၊ coefficient of variation နှင့် peak RSS min/mean/max ဖြင့် ထုတ်ပေးပါသည်။
-- **Windows compatibility** - binary lookup သည် `native/target/release/zap.exe` ကိုလည်း လက်ခံသောကြောင့် Windows runner ပေါ်တွင် script ကိုယ်တိုင်ကို သီးခြား copy မလိုဘဲ run နိုင်ပါသည်။
+- **Windows compatibility** - binary lookup သည် `native/target/release/zepa.exe` ကိုလည်း လက်ခံသောကြောင့် Windows runner ပေါ်တွင် script ကိုယ်တိုင်ကို သီးခြား copy မလိုဘဲ run နိုင်ပါသည်။
 
-`scripts/test_b2_typed_ir_benchmark.sh` သည် raw CSV contract၊ provenance sidecar schema၊ cross-platform baseline table header နှင့် row count နှင့် `time_backend` value ကို validate လုပ်ပါသည်။ `scripts/test_aggregate_b2_typed_ir.sh` သည် aggregator ၏ deterministic per-suite mean ကို validate လုပ်ပါသည်။ CI သည် regression test နှစ်ခုလုံးကို run ပြီး benchmark ကို 5 repeat + 1 warm-up ဖြင့် လုပ်ဆောင်ကာ summary ကို aggregate လုပ်ပြီး raw CSV၊ provenance၊ summary နှင့် baseline ကို `zap-b2-typed-ir-baseline-<sha>` artifact အဖြစ် upload လုပ်ပါသည်။
+`scripts/test_b2_typed_ir_benchmark.sh` သည် raw CSV contract၊ provenance sidecar schema၊ cross-platform baseline table header နှင့် row count နှင့် `time_backend` value ကို validate လုပ်ပါသည်။ `scripts/test_aggregate_b2_typed_ir.sh` သည် aggregator ၏ deterministic per-suite mean ကို validate လုပ်ပါသည်။ CI သည် regression test နှစ်ခုလုံးကို run ပြီး benchmark ကို 5 repeat + 1 warm-up ဖြင့် လုပ်ဆောင်ကာ summary ကို aggregate လုပ်ပြီး raw CSV၊ provenance၊ summary နှင့် baseline ကို `zepa-b2-typed-ir-baseline-<sha>` artifact အဖြစ် upload လုပ်ပါသည်။
 
 Baseline သည် machine-dependent ဖြစ်ပါသည်။ တူညီသော runner နှင့် တူညီသော toolchain ပေါ်တွင် repeated measurement အတွက်သာ ရည်ရွယ်ပါသည်။ Cross-target comparison ကို runner ကို platform တစ်ခုချင်းစီတွင် လုပ်ဆောင်ခဲ့ကြောင်း evidence အဖြစ် မှတ်တမ်းတင်ထားပြီး performance portability ကို claim မလုပ်ပါ။
 
 ## References
 
 [1]: ../scripts/test_p105_layers.sh "P1-05 deterministic test-layer runner"
-[2]: ../.github/workflows/ci.yml "Zap CI quality နှင့် cross-platform build matrix"
+[2]: ../.github/workflows/ci.yml "Zepa CI quality နှင့် cross-platform build matrix"
 [3]: ../scripts/benchmark_native.sh "Native benchmark runner နှင့် provenance sidecar"
 [4]: ../scripts/aggregate_benchmark.sh "Variance field များပါသော deterministic benchmark aggregation"
 [5]: ../scripts/check_benchmark_regression.sh "Mean နှင့် p95 benchmark regression comparator"

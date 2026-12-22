@@ -1,7 +1,7 @@
-# Zap registry production-boundary contract.
+# Zepa registry production-boundary contract.
 # This is a reference policy, not a credential store or a deployment secret.
 version = 1
-service = "zap-registry"
+service = "zepa-registry"
 bind_address = "127.0.0.1:8787"
 public_ingress = "tls-terminating-proxy-only"
 http_redirect = true
@@ -11,14 +11,14 @@ request_timeout_seconds = 10
 upstream_timeout_seconds = 15
 
 [sandbox]
-user = "zap-registry"
+user = "zepa-registry"
 dynamic_user = true
 no_new_privileges = true
 private_tmp = true
 private_devices = true
 protect_system = "strict"
 protect_home = true
-writable_paths = ["/var/lib/zap-registry"]
+writable_paths = ["/var/lib/zepa-registry"]
 
 [quotas]
 memory_bytes = 268435456
@@ -29,7 +29,7 @@ open_files = 1024
 [credentials]
 source = "deployment-secret-manager"
 file_mode = "0600"
-required = ["ZAP_REGISTRY_TOKEN", "ZAP_REGISTRY_SIGNING_SECRET"]
+required = ["ZEPA_REGISTRY_TOKEN", "ZEPA_REGISTRY_SIGNING_SECRET"]
 redacted_from_logs = true
 
 [egress]

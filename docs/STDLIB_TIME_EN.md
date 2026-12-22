@@ -1,4 +1,4 @@
-# Zap Time Standard Library
+# Zepa Time Standard Library
 
 The `time` domain provides deterministic UTC timestamps and integer-millisecond duration helpers. These APIs are available as direct builtins in the current release line.
 
@@ -19,7 +19,7 @@ The `time` domain provides deterministic UTC timestamps and integer-millisecond 
 
 ## Example
 
-```zap
+```zepa
 let now = utc_now()
 say now["unix_seconds"]
 say now["unix_millis"]

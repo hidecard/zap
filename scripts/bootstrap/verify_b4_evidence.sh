@@ -19,7 +19,7 @@ for arg in "$@"; do
   esac
 done
 
-# Auto-detect Zap-produced seed if not explicitly provided
+# Auto-detect Zepa-produced seed if not explicitly provided
 if [[ -z "$seed_path" ]]; then
   platform_triple=""
   case "$(uname -s)" in
@@ -34,15 +34,15 @@ if [[ -z "$seed_path" ]]; then
     CYGWIN*|MINGW*|MSYS*) platform_triple="x86_64-pc-windows-msvc" ;;
   esac
   if [[ -n "$platform_triple" ]]; then
-    candidate="$ROOT_DIR/target/seeds/$platform_triple/zap"
+    candidate="$ROOT_DIR/target/seeds/$platform_triple/zepa"
     [[ -x "$candidate" ]] && seed_path="$candidate"
-    candidate="$ROOT_DIR/target/seeds/$platform_triple/zap.exe"
+    candidate="$ROOT_DIR/target/seeds/$platform_triple/zepa.exe"
     [[ -x "$candidate" ]] && seed_path="$candidate"
   fi
   # Fallback to native release binary
   if [[ -z "$seed_path" ]]; then
-    [[ -x "$ROOT_DIR/native/target/release/zap" ]] && seed_path="$ROOT_DIR/native/target/release/zap"
-    [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]] && seed_path="$ROOT_DIR/native/target/release/zap.exe"
+    [[ -x "$ROOT_DIR/native/target/release/zepa" ]] && seed_path="$ROOT_DIR/native/target/release/zepa"
+    [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]] && seed_path="$ROOT_DIR/native/target/release/zepa.exe"
   fi
 fi
 
@@ -67,9 +67,9 @@ contract_status=$(grep -m1 '^status = ' "$CONTRACT" | cut -d'"' -f2)
 for required in \
   'full_language_surface = true' \
   'rust_or_cargo_in_compiler_path = false' \
-  'user_facing_cli_owned_by_zap = true' \
-  'build_path_owned_by_zap = true' \
-  'test_path_owned_by_zap = true'; do
+  'user_facing_cli_owned_by_zepa = true' \
+  'build_path_owned_by_zepa = true' \
+  'test_path_owned_by_zepa = true'; do
   grep -q "^${required}$" "$CONTRACT" || fail "missing contract requirement: $required"
 done
 pass "contract integrity"
@@ -111,8 +111,8 @@ echo "Acceptance rows: $rows (pass=$passing provisional=$provisional missing_evi
 pass "acceptance rows verified"
 
 for ref in \
-  "host/zap-bootstrap/c_backend.py" \
-  "host/zap-bootstrap/verify_b4_c_backend_acceptance.py" \
+  "host/zepa-bootstrap/c_backend.py" \
+  "host/zepa-bootstrap/verify_b4_c_backend_acceptance.py" \
   "scripts/bootstrap/verify_b4_c_backend_acceptance.sh" \
   "bootstrap/fixtures/b4/c_backend_cli.zp" \
   "bootstrap/fixtures/b4/c_backend_datastructures.zp" \
@@ -125,15 +125,15 @@ done
 pass "evidence document references"
 
 if [[ "$run_gates" == "true" ]]; then
-  echo "Running B4 C-backend acceptance (uses Python C backend, no Zap binary required)..."
+  echo "Running B4 C-backend acceptance (uses Python C backend, no Zepa binary required)..."
   bash scripts/bootstrap/verify_b4_c_backend_acceptance.sh
   
   if [[ -n "$seed_path" && -x "$seed_path" ]]; then
-    export ZAP_BOOTSTRAP_BIN="$seed_path"
-    echo "Using Zap seed: $seed_path"
-    # Check if seed is a general-purpose Zap VM or limited seed
-    if "$seed_path" --help 2>/dev/null | tr -d '\r' | grep -q "usage: zap"; then
-      echo "Seed appears to be a general-purpose Zap VM, running executable gates..."
+    export ZEPA_BOOTSTRAP_BIN="$seed_path" ZAP_BOOTSTRAP_BIN="$seed_path"
+    echo "Using Zepa seed: $seed_path"
+    # Check if seed is a general-purpose Zepa VM or limited seed
+    if "$seed_path" --help 2>/dev/null | tr -d '\r' | grep -q "usage: zepa"; then
+      echo "Seed appears to be a general-purpose Zepa VM, running executable gates..."
       echo "Executable gate: byte_determinism..."
     bash scripts/bootstrap/verify_b4_byte_determinism.sh
       echo "Executable gate: second_stage_rebuild..."
@@ -143,12 +143,12 @@ if [[ "$run_gates" == "true" ]]; then
       echo "Executable gate: three_stage_self_hosting..."
     bash scripts/bootstrap/verify_b4_three_stage_self_hosting.sh
     else
-      echo "INFO: Zap-produced seed is a specialized binary (executes embedded c_backend_seed.zp only)."
+      echo "INFO: Zepa-produced seed is a specialized binary (executes embedded c_backend_seed.zp only)."
       echo "      Executable gates (byte-determinism, second-stage, clean-env, three-stage) require"
-      echo "      a general-purpose Zap VM and are skipped. C-backend acceptance provides"
+      echo "      a general-purpose Zepa VM and are skipped. C-backend acceptance provides"
       echo "      cross-platform compiler pipeline evidence."
     fi
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" || -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" || -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
     echo "Using native Rust-built binary for executable gates..."
     echo "Executable gate: byte_determinism..."
     bash scripts/bootstrap/verify_b4_byte_determinism.sh
@@ -159,7 +159,7 @@ if [[ "$run_gates" == "true" ]]; then
     echo "Executable gate: three_stage_self_hosting..."
     bash scripts/bootstrap/verify_b4_three_stage_self_hosting.sh
   else
-    echo "INFO: No Zap binary available for executable gates (C-backend acceptance still runs)."
+    echo "INFO: No Zepa binary available for executable gates (C-backend acceptance still runs)."
   fi
   pass "B4 executable gates executed"
 fi

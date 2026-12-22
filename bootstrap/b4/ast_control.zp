@@ -445,7 +445,7 @@ export fn lower_ast_block(body, function_depth):
     return lower_ast_block_with_prefix(body, [], function_depth)
 
 export fn lower_ast_program(ast):
-    if ast["kind"] != "zap.ast":
+    if ast["kind"] != "zepa.ast":
         return {"error": "invalid_ast_kind", "instructions": []}
     let lowered = lower_ast_block({"statements": ast["ast"]["statements"]}, 0)
     if lowered["error"] != none:
@@ -455,4 +455,4 @@ export fn lower_ast_program(ast):
             return {"error": "unsupported_ast_statement:break", "instructions": []}
         if instruction["op"] == "continue_jump":
             return {"error": "unsupported_ast_statement:continue", "instructions": []}
-    return {"error": none, "instructions": append(lowered["instructions"], {"op": "halt"}), "kind": "zap.bytecode", "schema_version": 1}
+    return {"error": none, "instructions": append(lowered["instructions"], {"op": "halt"}), "kind": "zepa.bytecode", "schema_version": 1}

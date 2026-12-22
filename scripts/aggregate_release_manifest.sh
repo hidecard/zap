@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zap v2.1-E release artifact manifest and checksum aggregation
+# Zepa v2.1-E release artifact manifest and checksum aggregation
 #
 # This script consumes the platform archives produced by release.yml. It verifies
 # every archive against its sidecar checksum, requires the complete supported
@@ -56,18 +56,18 @@ command -v stat >/dev/null 2>&1 || fail "stat is required"
 
 archive_for_target() {
   case "$1" in
-    x86_64-unknown-linux-gnu) printf 'zap-%s-linux-x86_64.tar.gz' "$VERSION" ;;
-    aarch64-apple-darwin) printf 'zap-%s-macos-arm64.tar.gz' "$VERSION" ;;
-    x86_64-pc-windows-msvc) printf 'zap-%s-windows-x86_64.zip' "$VERSION" ;;
+    x86_64-unknown-linux-gnu) printf 'zepa-%s-linux-x86_64.tar.gz' "$VERSION" ;;
+    aarch64-apple-darwin) printf 'zepa-%s-macos-arm64.tar.gz' "$VERSION" ;;
+    x86_64-pc-windows-msvc) printf 'zepa-%s-windows-x86_64.zip' "$VERSION" ;;
     *) fail "unsupported release target: $1" ;;
   esac
 }
 
 target_for_archive() {
   case "$1" in
-    "zap-$VERSION-linux-x86_64.tar.gz") printf 'x86_64-unknown-linux-gnu' ;;
-    "zap-$VERSION-macos-arm64.tar.gz") printf 'aarch64-apple-darwin' ;;
-    "zap-$VERSION-windows-x86_64.zip") printf 'x86_64-pc-windows-msvc' ;;
+    "zepa-$VERSION-linux-x86_64.tar.gz") printf 'x86_64-unknown-linux-gnu' ;;
+    "zepa-$VERSION-macos-arm64.tar.gz") printf 'aarch64-apple-darwin' ;;
+    "zepa-$VERSION-windows-x86_64.zip") printf 'x86_64-pc-windows-msvc' ;;
     *) return 1 ;;
   esac
 }
@@ -105,7 +105,7 @@ if [[ "$ALLOW_EXTRA" != "1" ]]; then
     for archive in "${EXPECTED_ARCHIVES[@]}"; do
       [[ "$base" == "$archive" || "$base" == "$archive.sha256" ]] && expected=1
     done
-    [[ "$base" == "zap-$VERSION-manifest.json" || "$base" == "zap-$VERSION-checksums.sha256" ]] && expected=1
+    [[ "$base" == "zepa-$VERSION-manifest.json" || "$base" == "zepa-$VERSION-checksums.sha256" ]] && expected=1
     [[ "$expected" -eq 1 ]] || fail "unexpected file in artifact directory: $base"
   done < <(find "$ARTIFACT_DIR" -mindepth 1 -maxdepth 1 -type f -print0 | sort -z)
 else
@@ -121,8 +121,8 @@ done < <(printf '%s\n' "${EXPECTED_ARCHIVES[@]}" | LC_ALL=C sort)
 WORK_DIR="$(mktemp -d)"
 cleanup() { rm -rf "$WORK_DIR"; }
 trap cleanup EXIT
-CHECKSUMS_TMP="$WORK_DIR/zap-$VERSION-checksums.sha256"
-MANIFEST_TMP="$WORK_DIR/zap-$VERSION-manifest.json"
+CHECKSUMS_TMP="$WORK_DIR/zepa-$VERSION-checksums.sha256"
+MANIFEST_TMP="$WORK_DIR/zepa-$VERSION-manifest.json"
 
 : > "$CHECKSUMS_TMP"
 for archive in "${SORTED_ARCHIVES[@]}"; do
@@ -142,7 +142,7 @@ json_value() {
 
 {
   printf '{\n'
-  printf '  "schema": "zap.release-manifest.v1",\n'
+  printf '  "schema": "zepa.release-manifest.v1",\n'
   printf '  "version": "%s",\n' "$(json_value "$VERSION")"
   printf '  "release_ref": "%s",\n' "$(json_value "$RELEASE_REF")"
   printf '  "commit": "%s",\n' "$(json_value "$RELEASE_COMMIT")"
@@ -163,19 +163,19 @@ json_value() {
 } > "$MANIFEST_TMP"
 
 # Atomic publication prevents a partially-written manifest from being consumed.
-install -m 0644 "$CHECKSUMS_TMP" "$OUTPUT_DIR/zap-$VERSION-checksums.sha256"
-install -m 0644 "$MANIFEST_TMP" "$OUTPUT_DIR/zap-$VERSION-manifest.json"
+install -m 0644 "$CHECKSUMS_TMP" "$OUTPUT_DIR/zepa-$VERSION-checksums.sha256"
+install -m 0644 "$MANIFEST_TMP" "$OUTPUT_DIR/zepa-$VERSION-manifest.json"
 
 # Validate the generated JSON structure when jq is available; the script does
 # not require jq so it remains usable on minimal release runners.
 if command -v jq >/dev/null 2>&1; then
   jq -e --arg version "$VERSION" \
-    '.schema == "zap.release-manifest.v1" and .version == $version and (.artifacts | length > 0)' \
-    "$OUTPUT_DIR/zap-$VERSION-manifest.json" >/dev/null || fail "generated manifest failed jq validation"
+    '.schema == "zepa.release-manifest.v1" and .version == $version and (.artifacts | length > 0)' \
+    "$OUTPUT_DIR/zepa-$VERSION-manifest.json" >/dev/null || fail "generated manifest failed jq validation"
 fi
 
 printf '%s\n' "artifact manifest: generated"
-printf '  manifest: %s\n' "$OUTPUT_DIR/zap-$VERSION-manifest.json"
-printf '  checksums: %s\n' "$OUTPUT_DIR/zap-$VERSION-checksums.sha256"
+printf '  manifest: %s\n' "$OUTPUT_DIR/zepa-$VERSION-manifest.json"
+printf '  checksums: %s\n' "$OUTPUT_DIR/zepa-$VERSION-checksums.sha256"
 printf '  artifacts: %d\n' "${#SORTED_ARCHIVES[@]}"
 printf '%s\n' 'artifact manifest: passed'

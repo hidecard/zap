@@ -5,12 +5,12 @@ ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
 
 # Track every temp file created during the run so the EXIT trap can clean
-# them all up. Without this, leftover .zap-b1-runner.XXXXXX.zp files would
+# them all up. Without this, leftover .zepa-b1-runner.XXXXXX.zp files would
 # pollute the repository root if the script aborts mid-loop.
-zap_lexer_temp_files=()
+zepa_lexer_temp_files=()
 cleanup_lexer_temps() {
   local f
-  for f in "${zap_lexer_temp_files[@]:-}"; do
+  for f in "${zepa_lexer_temp_files[@]:-}"; do
     [[ -n "$f" ]] && rm -f "$f"
   done
 }
@@ -18,24 +18,24 @@ trap cleanup_lexer_temps EXIT
 
 # Detect platform and set appropriate binary name.
 # Use MSYSTEM/mingw/msys/cygwin detection for Windows-bash environments,
-# otherwise fall back to uname. Allow override via ZAP_BIN_OVERRIDE.
+# otherwise fall back to uname. Allow override via ZEPA_BIN_OVERRIDE.
 uname_s=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')
 if [[ -n "${MSYSTEM:-}" || "$uname_s" == *"mingw"* || "$uname_s" == *"msys"* || "$uname_s" == *"cygwin"* ]]; then
-  ZAP_BIN="$ROOT_DIR/native/target/release/zap.exe"
+  ZEPA_BIN="$ROOT_DIR/native/target/release/zepa.exe"
 else
   case "$uname_s" in
-    linux*)     ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
-    darwin*)    ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
-    *)          ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
+    linux*)     ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
+    darwin*)    ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
+    *)          ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
   esac
 fi
 
-if [[ -n "${ZAP_BIN_OVERRIDE:-}" ]]; then
-  ZAP_BIN="$ZAP_BIN_OVERRIDE"
+if [[ -n "${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}" ]]; then
+  ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}"
 fi
 
-if [ ! -x "$ZAP_BIN" ]; then
-  printf 'missing zap binary: %s\n' "$ZAP_BIN" >&2
+if [ ! -x "$ZEPA_BIN" ]; then
+  printf 'missing zepa binary: %s\n' "$ZEPA_BIN" >&2
   exit 2
 fi
 
@@ -91,10 +91,10 @@ for fixture in "$@"; do
     exit 2
   }
 
-  runner=$(mktemp "$ROOT_DIR/.zap-b1-runner.XXXXXX.zp")
+  runner=$(mktemp "$ROOT_DIR/.zepa-b1-runner.XXXXXX.zp")
   runner_rel=$(basename "$runner")
-  output=$(mktemp "${TMPDIR:-/tmp}/zap-b1-output.XXXXXX")
-  zap_lexer_temp_files+=("$runner" "$output")
+  output=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-output.XXXXXX")
+  zepa_lexer_temp_files+=("$runner" "$output")
   # Use a quoted heredoc with a placeholder. The standalone run does the
   # `sed` substitution below; the aggregate runner picks up the literal
   # `__FIXTURE__` form, which still triggers a read_text error but cleanly
@@ -105,7 +105,7 @@ let source = read_text("__FIXTURE__")
 say lex(source, "__FIXTURE__")
 EOF
   sed "s|__FIXTURE__|$fixture|g" "$runner" > "$runner.tmp" && mv "$runner.tmp" "$runner"
-  if ! "$ZAP_BIN" "$runner_rel" > "$output"; then
+  if ! "$ZEPA_BIN" "$runner_rel" > "$output"; then
     exit 1
   fi
   if ! cmp "$output" "$expected"; then

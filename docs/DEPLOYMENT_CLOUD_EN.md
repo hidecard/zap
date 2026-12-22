@@ -1,9 +1,9 @@
-# Zap Cloud and Container Deployment Guide
+# Zepa Cloud and Container Deployment Guide
 
-**Baseline:** Zap v2.11.18
+**Baseline:** Zepa v2.11.18
 **Companion:** [Production Deployment Runbook](PRODUCTION_DEPLOYMENT_EN.md) · [Registry Deployment Boundaries](DEPLOYMENT_EN.md) · [Security Policy](../SECURITY.md)
 
-This guide extends the on-premise Ubuntu deployment runbook with platform-specific deployment patterns for Docker, Kubernetes, AWS, Azure, and GCP. The core principle is identical across platforms: **Zap stays on loopback; the TLS proxy faces public traffic; secrets come from the platform; the registry backend never touches the public network directly.**
+This guide extends the on-premise Ubuntu deployment runbook with platform-specific deployment patterns for Docker, Kubernetes, AWS, Azure, and GCP. The core principle is identical across platforms: **Zepa stays on loopback; the TLS proxy faces public traffic; secrets come from the platform; the registry backend never touches the public network directly.**
 
 ---
 
@@ -26,14 +26,14 @@ Public Internet
                                                 │ loopback
                                                 ▼
                                        ┌────────────────┐
-                                       │  zap registry   │
+                                       │  zepa registry   │
                                        │  (127.0.0.1:8787)│
                                        └────────┬───────┘
                                                 │
                                                 ▼
                                        ┌────────────────┐
                                        │  SQLite / DB    │
-                                       │  /var/lib/zap/  │
+                                       │  /var/lib/zepa/  │
                                        └────────────────┘
 ```
 
@@ -53,22 +53,22 @@ RUN apt-get update && \
         sqlite3 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN groupadd --system zap && \
-    useradd --system --gid zap --home /srv/zap --shell /usr/sbin/nologin zap
+RUN groupadd --system zepa && \
+    useradd --system --gid zepa --home /srv/zepa --shell /usr/sbin/nologin zepa
 
-COPY bin/zap /usr/local/bin/zap
-RUN chmod 0755 /usr/local/bin/zap
+COPY bin/zepa /usr/local/bin/zepa
+RUN chmod 0755 /usr/local/bin/zepa
 
-RUN install -d -o zap -g zap -m 0750 /srv/zap/app/data
-RUN install -d -o root -g root -m 0755 /etc/zap/tls
-RUN install -d -o root -g zap -m 0700 /etc/zap
+RUN install -d -o zepa -g zepa -m 0750 /srv/zepa/app/data
+RUN install -d -o root -g root -m 0755 /etc/zepa/tls
+RUN install -d -o root -g zepa -m 0700 /etc/zepa
 
 COPY deploy/zap-web.service /etc/systemd/system/
 COPY deploy/zap-web-migrate.service /etc/systemd/system/
-COPY deploy/zap-web.nginx.conf /etc/nginx/sites-available/zap-web.conf
+COPY deploy/zap-web.nginx.conf /etc/nginx/sites-available/zepa-web.conf
 
-USER zap
-WORKDIR /srv/zap/app
+USER zepa
+WORKDIR /srv/zepa/app
 ```
 
 ### 1.2 Docker Compose
@@ -78,57 +78,57 @@ WORKDIR /srv/zap/app
 version: "3.9"
 
 services:
-  zap-web:
+  zepa-web:
     build: .
-    container_name: zap-web
+    container_name: zepa-web
     restart: unless-stopped
     read_only: true
     tmpfs:
       - /tmp:size=64m
     volumes:
-      - zap-data:/srv/zap/app/data
-      - zap-tls:/etc/zap/tls:ro
-      - ./deploy/zap-web.env:/etc/zap/zap-web.env:ro
+      - zepa-data:/srv/zepa/app/data
+      - zepa-tls:/etc/zepa/tls:ro
+      - ./deploy/zepa-web.env:/etc/zepa/zepa-web.env:ro
     networks:
       - backend
     depends_on:
       - registry
 
   registry:
-    image: ghcr.io/hidecard/zap-registry:latest
-    container_name: zap-registry
+    image: ghcr.io/hidecard/zepa-registry:latest
+    container_name: zepa-registry
     restart: unless-stopped
     read_only: true
     tmpfs:
       - /tmp:size=32m
     volumes:
-      - registry-data:/var/lib/zap-registry
-      - ./deploy/registry.env:/etc/zap/registry.env:ro
+      - registry-data:/var/lib/zepa-registry
+      - ./deploy/registry.env:/etc/zepa/registry.env:ro
     networks:
       - backend
     environment:
-      - ZAP_REGISTRY_BIND=127.0.0.1:8787
+      - ZEPA_REGISTRY_BIND=127.0.0.1:8787
 
   nginx:
     image: nginx:alpine
-    container_name: zap-nginx
+    container_name: zepa-nginx
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./deploy/zap-web.nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - zap-tls:/etc/zap/tls:ro
+      - zepa-tls:/etc/zepa/tls:ro
     networks:
       - backend
       - public
     depends_on:
-      - zap-web
+      - zepa-web
 
 volumes:
-  zap-data:
+  zepa-data:
   registry-data:
-  zap-tls:
+  zepa-tls:
 
 networks:
   backend:
@@ -150,7 +150,7 @@ curl -fsS https://localhost/health
 curl -fsS http://127.0.0.1:8787/healthz
 
 # Logs
-docker compose logs -f zap-web
+docker compose logs -f zepa-web
 docker compose logs -f registry
 
 # Stop
@@ -168,9 +168,9 @@ docker compose down
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: zap
+  name: zepa
   labels:
-    app: zap
+    app: zepa
 ```
 
 ### 2.2 Registry Deployment
@@ -180,26 +180,26 @@ metadata:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: zap-registry
-  namespace: zap
+  name: zepa-registry
+  namespace: zepa
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: zap-registry
+      app: zepa-registry
   template:
     metadata:
       labels:
-        app: zap-registry
+        app: zepa-registry
     spec:
       containers:
         - name: registry
-          image: ghcr.io/hidecard/zap-registry:latest
+          image: ghcr.io/hidecard/zepa-registry:latest
           ports:
             - containerPort: 8787
           envFrom:
             - secretRef:
-                name: zap-registry-secrets
+                name: zepa-registry-secrets
           resources:
             requests:
               memory: "128Mi"
@@ -216,13 +216,13 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: registry-data
-              mountPath: /var/lib/zap-registry
+              mountPath: /var/lib/zepa-registry
             - name: tmp
               mountPath: /tmp
       volumes:
         - name: registry-data
           persistentVolumeClaim:
-            claimName: zap-registry-data
+            claimName: zepa-registry-data
         - name: tmp
           emptyDir:
             sizeLimit: 32Mi
@@ -230,11 +230,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: zap-registry
-  namespace: zap
+  name: zepa-registry
+  namespace: zepa
 spec:
   selector:
-    app: zap-registry
+    app: zepa-registry
   ports:
     - port: 8787
       targetPort: 8787
@@ -248,26 +248,26 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: zap-web
-  namespace: zap
+  name: zepa-web
+  namespace: zepa
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: zap-web
+      app: zepa-web
   template:
     metadata:
       labels:
-        app: zap-web
+        app: zepa-web
     spec:
       containers:
         - name: web
-          image: ghcr.io/hidecard/zap-web:latest
+          image: ghcr.io/hidecard/zepa-web:latest
           ports:
             - containerPort: 3000
           envFrom:
             - secretRef:
-                name: zap-web-secrets
+                name: zepa-web-secrets
           resources:
             requests:
               memory: "128Mi"
@@ -284,13 +284,13 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: app-data
-              mountPath: /srv/zap/app/data
+              mountPath: /srv/zepa/app/data
             - name: tmp
               mountPath: /tmp
       volumes:
         - name: app-data
           persistentVolumeClaim:
-            claimName: zap-web-data
+            claimName: zepa-web-data
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
@@ -298,11 +298,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: zap-web
-  namespace: zap
+  name: zepa-web
+  namespace: zepa
 spec:
   selector:
-    app: zap-web
+    app: zepa-web
   ports:
     - port: 3000
       targetPort: 3000
@@ -316,8 +316,8 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: zap-ingress
-  namespace: zap
+  name: zepa-ingress
+  namespace: zepa
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
@@ -330,7 +330,7 @@ spec:
   tls:
     - hosts:
         - app.example.com
-      secretName: zap-tls-secret
+      secretName: zepa-tls-secret
   rules:
     - host: app.example.com
       http:
@@ -339,7 +339,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: zap-web
+                name: zepa-web
                 port:
                   number: 3000
 ```
@@ -351,8 +351,8 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: zap-web-data
-  namespace: zap
+  name: zepa-web-data
+  namespace: zepa
 spec:
   accessModes:
     - ReadWriteOnce
@@ -363,8 +363,8 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: zap-registry-data
-  namespace: zap
+  name: zepa-registry-data
+  namespace: zepa
 spec:
   accessModes:
     - ReadWriteOnce
@@ -380,23 +380,23 @@ spec:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: zap-registry-secrets
-  namespace: zap
+  name: zepa-registry-secrets
+  namespace: zepa
 type: Opaque
 stringData:
-  ZAP_REGISTRY_TOKEN: "<replace-with-platform-managed-secret>"
-  ZAP_REGISTRY_SIGNING_SECRET: "<replace-with-platform-managed-secret>"
+  ZEPA_REGISTRY_TOKEN: "<replace-with-platform-managed-secret>"
+  ZEPA_REGISTRY_SIGNING_SECRET: "<replace-with-platform-managed-secret>"
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: zap-web-secrets
-  namespace: zap
+  name: zepa-web-secrets
+  namespace: zepa
 type: Opaque
 stringData:
-  ZAP_DB_MAX_CONNECTIONS: "32"
-  ZAP_DB_ACQUIRE_TIMEOUT_MS: "5000"
-  ZAP_DB_QUERY_TIMEOUT_MS: "30000"
+  ZEPA_DB_MAX_CONNECTIONS: "32"
+  ZEPA_DB_ACQUIRE_TIMEOUT_MS: "5000"
+  ZEPA_DB_QUERY_TIMEOUT_MS: "30000"
 ```
 
 ### 2.7 Deployment commands
@@ -409,9 +409,9 @@ kubectl apply -f k8s/registry-deployment.yaml
 kubectl apply -f k8s/web-deployment.yaml
 kubectl apply -f k8s/ingress.yaml
 
-kubectl -n zap get pods
-kubectl -n zap logs -l app=zap-web
-kubectl -n zap logs -l app=zap-registry
+kubectl -n zepa get pods
+kubectl -n zepa logs -l app=zepa-web
+kubectl -n zepa logs -l app=zepa-registry
 ```
 
 ---
@@ -436,22 +436,22 @@ Route 53 (app.example.com)
        │
        ▼
 ┌──────────────┐
-│  ECS Fargate  │  zap-web task (2+ tasks)
+│  ECS Fargate  │  zepa-web task (2+ tasks)
 │  or EC2       │
 └──────┬───────┘
        │ VPC loopback/VPC
        ▼
 ┌──────────────┐
 │  RDS PostgreSQL│ (or S3 + SQLite for smaller workloads)
-│  or ECS Registry│  zap-registry task (loopback within task)
+│  or ECS Registry│  zepa-registry task (loopback within task)
 └──────────────┘
 ```
 
-### 3.2 ECS Fargate Task Definition (zap-web)
+### 3.2 ECS Fargate Task Definition (zepa-web)
 
 ```json
 {
-  "family": "zap-web",
+  "family": "zepa-web",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "256",
@@ -459,8 +459,8 @@ Route 53 (app.example.com)
   "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
   "containerDefinitions": [
     {
-      "name": "zap-web",
-      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/zap-web:latest",
+      "name": "zepa-web",
+      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/zepa-web:latest",
       "portMappings": [
         {
           "containerPort": 3000,
@@ -468,27 +468,27 @@ Route 53 (app.example.com)
         }
       ],
       "environment": [
-        { "name": "ZAP_DB_MAX_CONNECTIONS", "value": "32" },
-        { "name": "ZAP_DB_ACQUIRE_TIMEOUT_MS", "value": "5000" },
-        { "name": "ZAP_DB_QUERY_TIMEOUT_MS", "value": "30000" }
+        { "name": "ZEPA_DB_MAX_CONNECTIONS", "value": "32" },
+        { "name": "ZEPA_DB_ACQUIRE_TIMEOUT_MS", "value": "5000" },
+        { "name": "ZEPA_DB_QUERY_TIMEOUT_MS", "value": "30000" }
       ],
       "secrets": [
         {
-          "name": "ZAP_REGISTRY_TOKEN",
-          "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:zap-registry-token"
+          "name": "ZEPA_REGISTRY_TOKEN",
+          "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:zepa-registry-token"
         },
         {
-          "name": "ZAP_REGISTRY_SIGNING_SECRET",
-          "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:zap-registry-signing"
+          "name": "ZEPA_REGISTRY_SIGNING_SECRET",
+          "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:zepa-registry-signing"
         }
       ],
       "essential": true,
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
-          "awslogs-group": "/ecs/zap-web",
+          "awslogs-group": "/ecs/zepa-web",
           "awslogs-region": "REGION",
-          "awslogs-stream-prefix": "zap"
+          "awslogs-stream-prefix": "zepa"
         }
       }
     }
@@ -515,13 +515,13 @@ Route 53 (app.example.com)
 ```bash
 # Build and push image
 aws ecr get-login-password | docker login --username AWS --password-stdin ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com
-docker build -t zap-web:latest .
-docker tag zap-web:latest ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/zap-web:latest
-docker push ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/zap-web:latest
+docker build -t zepa-web:latest .
+docker tag zepa-web:latest ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/zepa-web:latest
+docker push ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/zepa-web:latest
 
 # Deploy via CloudFormation or Terraform
 aws cloudformation create-stack \
-  --stack-name zap-web \
+  --stack-name zepa-web \
   --template-body file://aws/cloudformation-template.yaml \
   --parameters ParameterKey=ImageTag,ParameterValue=latest \
   --capabilities CAPABILITY_IAM
@@ -561,7 +561,7 @@ Azure DNS (app.example.com)
            │
            ▼
 ┌───────────────────┐
-│  Azure Container   │  zap-web (2+ instances)
+│  Azure Container   │  zepa-web (2+ instances)
 │  Apps (Linux)      │  or Azure Virtual Machine Scale Set
 └──────────┬────────┘
            │ VNET internal
@@ -579,8 +579,8 @@ Azure DNS (app.example.com)
 apiVersion: apps.azure.com/v1
 kind: ContainerApp
 metadata:
-  name: zap-web
-  namespace: zap
+  name: zepa-web
+  namespace: zepa
 spec:
   location: eastus
   configuration:
@@ -592,14 +592,14 @@ spec:
       transport: httpsOnly
       customDomains:
         - name: app.example.com
-          secretRef: zap-tls-secret
+          secretRef: zepa-tls-secret
     registry:
       server: ACR_SERVER.azurecr.io
-      identity: zap-caas-runtime
+      identity: zepa-caas-runtime
   template:
     containers:
-      - name: zap-web
-        image: ACR_SERVER.azurecr.io/zap-web:latest
+      - name: zepa-web
+        image: ACR_SERVER.azurecr.io/zepa-web:latest
         resources:
           requests:
             cpu: 0.25
@@ -608,28 +608,28 @@ spec:
             cpu: 0.5
             memory: 0.5Gi
         env:
-          - name: ZAP_DB_MAX_CONNECTIONS
+          - name: ZEPA_DB_MAX_CONNECTIONS
             value: "32"
-          - name: ZAP_DB_ACQUIRE_TIMEOUT_MS
+          - name: ZEPA_DB_ACQUIRE_TIMEOUT_MS
             value: "5000"
         envSrcs:
-          - name: zap-registry-secrets
-            secretRef: zap-registry-token
-            secretRef: zap-registry-signing
+          - name: zepa-registry-secrets
+            secretRef: zepa-registry-token
+            secretRef: zepa-registry-signing
 ```
 
 ### 4.3 Azure Key Vault Integration
 
 | Secret | Key Vault Name |
 |---|---|
-| Registry Token | `zap-registry-token` |
-| Registry Signing Secret | `zap-registry-signing` |
-| Database Connection String | `zap-db-connection` |
-| TLS Certificate | `zap-tls-cert` |
+| Registry Token | `zepa-registry-token` |
+| Registry Signing Secret | `zepa-registry-signing` |
+| Database Connection String | `zepa-db-connection` |
+| TLS Certificate | `zepa-tls-cert` |
 
 ```bash
 az keyvault set-attributes \
-  --name zap-kv \
+  --name zepa-kv \
   --enabled-for-deployment true \
   --enabled-for-template-deployment true
 ```
@@ -639,20 +639,20 @@ az keyvault set-attributes \
 ```bash
 # Login and create resources
 az login
-az group create --name zap-rg --location eastus
+az group create --name zepa-rg --location eastus
 
 # Create Container App Environment
 az containerapp env create \
-  --name zap-env \
-  --resource-group zap-rg \
+  --name zepa-env \
+  --resource-group zepa-rg \
   --location eastus
 
 # Deploy web app
 az containerapp create \
-  --name zap-web \
-  --resource-group zap-rg \
-  --environment zap-env \
-  --image ACR_SERVER.azurecr.io/zap-web:latest \
+  --name zepa-web \
+  --resource-group zepa-rg \
+  --environment zepa-env \
+  --image ACR_SERVER.azurecr.io/zepa-web:latest \
   --target-port 3000 \
   --ingress external \
   --min-replicas 2 \
@@ -662,10 +662,10 @@ az containerapp create \
 
 # Deploy registry (internal only)
 az containerapp create \
-  --name zap-registry \
-  --resource-group zap-rg \
-  --environment zap-env \
-  --image ACR_SERVER.azurecr.io/zap-registry:latest \
+  --name zepa-registry \
+  --resource-group zepa-rg \
+  --environment zepa-env \
+  --image ACR_SERVER.azurecr.io/zepa-registry:latest \
   --target-port 8787 \
   --ingress none \
   --cpu 0.25 \
@@ -688,7 +688,7 @@ Cloud DNS (app.example.com)
            │
            ▼
 ┌───────────────────┐
-│  Cloud Run         │  zap-web (2+ instances, min instances ≥ 2)
+│  Cloud Run         │  zepa-web (2+ instances, min instances ≥ 2)
 │  or GKE            │  or Compute Engine Managed Instance Group
 └──────────┬────────┘
            │ VPC internal
@@ -706,8 +706,8 @@ Cloud DNS (app.example.com)
 apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
-  name: zap-web
-  namespace: zap
+  name: zepa-web
+  namespace: zepa
   annotations:
     run.googleapis.com/max-instances: 20
     run.googleapis.com/min-instances: 2
@@ -721,20 +721,20 @@ spec:
         autoscaling.knative.dev/target: 100
     spec:
       containers:
-        - image: us-docker.pkg.dev/PROJECT_ID/zap-registry/zap-web:latest
+        - image: us-docker.pkg.dev/PROJECT_ID/zepa-registry/zepa-web:latest
           ports:
             - containerPort: 3000
           env:
-            - name: ZAP_DB_MAX_CONNECTIONS
+            - name: ZEPA_DB_MAX_CONNECTIONS
               value: "32"
-            - name: ZAP_DB_ACQUIRE_TIMEOUT_MS
+            - name: ZEPA_DB_ACQUIRE_TIMEOUT_MS
               value: "5000"
           envFrom:
             - secretKeyRef:
-                name: zap-registry-secrets
+                name: zepa-registry-secrets
                 path: registry.env
       vpc-access:
-        connector: projects/PROJECT_ID/locations/us-central1/connectors/zap-vpc
+        connector: projects/PROJECT_ID/locations/us-central1/connectors/zepa-vpc
         egress: all-traffic
 ```
 
@@ -743,37 +743,37 @@ spec:
 ```bash
 # Build and push to Artifact Registry
 gcloud auth configure-docker us-central1-docker.pkg.dev
-docker build -t us-central1-docker.pkg.dev/PROJECT_ID/zap-registry/zap-web:latest .
-docker push us-central1-docker.pkg.dev/PROJECT_ID/zap-registry/zap-web:latest
+docker build -t us-central1-docker.pkg.dev/PROJECT_ID/zepa-registry/zepa-web:latest .
+docker push us-central1-docker.pkg.dev/PROJECT_ID/zepa-registry/zepa-web:latest
 
 # Deploy to Cloud Run
-gcloud run deploy zap-web \
-  --image us-central1-docker.pkg.dev/PROJECT_ID/zap-registry/zap-web:latest \
+gcloud run deploy zepa-web \
+  --image us-central1-docker.pkg.dev/PROJECT_ID/zepa-registry/zepa-web:latest \
   --platform managed \
   --region us-central1 \
   --allow-unauthenticated \
   --min-instances 2 \
   --memory 512Mi \
   --cpu 1 \
-  --set-env-vars ZAP_DB_MAX_CONNECTIONS=32,ZAP_DB_ACQUIRE_TIMEOUT_MS=5000 \
-  --vpc-connector zap-vpc \
+  --set-env-vars ZEPA_DB_MAX_CONNECTIONS=32,ZEPA_DB_ACQUIRE_TIMEOUT_MS=5000 \
+  --vpc-connector zepa-vpc \
   --no-auto-gen-certificates
 
 # Set up managed SSL certificate
-gcloud compute ssl-certificates create zap-tls \
+gcloud compute ssl-certificates create zepa-tls \
   --domains app.example.com
 
 # Cloud Load Balancer
-gcloud compute addresses create zap-ip --global
-gcloud compute backend-services create zap-backend \
+gcloud compute addresses create zepa-ip --global
+gcloud compute backend-services create zepa-backend \
   --protocol HTTPS \
   --port-name https \
-  --health-checks zap-health-check
-gcloud compute url-maps create zap-map \
-  --default-service zap-backend
-gcloud compute target-https-proxies create zap-proxy \
-  --url-map zap-map \
-  --ssl-certificates zap-tls
+  --health-checks zepa-health-check
+gcloud compute url-maps create zepa-map \
+  --default-service zepa-backend
+gcloud compute target-https-proxies create zepa-proxy \
+  --url-map zepa-map \
+  --ssl-certificates zepa-tls
 ```
 
 ### 5.4 GCP Networking Rules
@@ -798,7 +798,7 @@ Cloud SQL:
 
 | Item | Docker | Kubernetes | AWS | Azure | GCP |
 |---|---|---|---|---|---|
-| Loopback Zap | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Loopback Zepa | ✅ | ✅ | ✅ | ✅ | ✅ |
 | TLS termination | Nginx container | Ingress ALB/Nginx | ALB + ACM | App Gateway | LB + Managed Cert |
 | Secret management | Docker secrets | K8s Secrets / External Secrets | AWS Secrets Manager | Key Vault | Secret Manager |
 | DB | SQLite volume | PVC | RDS PostgreSQL | Cloud SQL | Cloud SQL |
@@ -813,9 +813,9 @@ Cloud SQL:
 
 ## 7. Universal Deployment Principles
 
-1. **Zap process never faces the public internet.** Always place a TLS proxy (Nginx, ALB, App Gateway, Cloud Load Balancer) in front.
+1. **Zepa process never faces the public internet.** Always place a TLS proxy (Nginx, ALB, App Gateway, Cloud Load Balancer) in front.
 
-2. **Secrets come from the platform.** Never bake `ZAP_REGISTRY_TOKEN`, `ZAP_REGISTRY_SIGNING_SECRET`, or database credentials into container images or repository files.
+2. **Secrets come from the platform.** Never bake `ZEPA_REGISTRY_TOKEN`, `ZEPA_REGISTRY_SIGNING_SECRET`, or database credentials into container images or repository files.
 
 3. **Registry backend is loopback-only.** Whether in Docker, Kubernetes, or cloud, the registry service binds to `127.0.0.1` within its network namespace.
 

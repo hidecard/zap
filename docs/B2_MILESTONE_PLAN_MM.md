@@ -2,12 +2,12 @@
 
 **Created:** 2026-08-31  
 **Current stage:** B1 lexer milestone reached; B2 remains candidate/provisional  
-**Target:** B2 Zap-owned type checker and validated typed IR  
+**Target:** B2 Zepa-owned type checker and validated typed IR  
 **Source plan:** `pasted_content.txt` နှင့် `SECTION_A_NEXT10_QUEUE.md`
 
 ## ရည်ရွယ်ချက်
 
-B2 milestone ၏ အဓိကရည်ရွယ်ချက်မှာ parser မှရရှိသော AST ကို Zap type checker ဖြင့် စစ်ဆေးပြီး deterministic typed IR အဖြစ် ထုတ်ပေးနိုင်ရန် ဖြစ်သည်။ Native Rust implementation သည် differential/reference oracle အဖြစ်သာ ဆက်လက်အသုံးပြုမည်ဖြစ်ပြီး B2 candidate သည် Rust သို့ fallback မလုပ်ရပါ။
+B2 milestone ၏ အဓိကရည်ရွယ်ချက်မှာ parser မှရရှိသော AST ကို Zepa type checker ဖြင့် စစ်ဆေးပြီး deterministic typed IR အဖြစ် ထုတ်ပေးနိုင်ရန် ဖြစ်သည်။ Native Rust implementation သည် differential/reference oracle အဖြစ်သာ ဆက်လက်အသုံးပြုမည်ဖြစ်ပြီး B2 candidate သည် Rust သို့ fallback မလုပ်ရပါ။
 
 ## Acceptance gates
 
@@ -27,13 +27,13 @@ B2 milestone ၏ အဓိကရည်ရွယ်ချက်မှာ parser �
 - [ ] Fix the reproducible `index out of range` failure in the B2 type-checker candidate runner.
 - [ ] Add typed-IR validation as an explicit pass, not only fixture-level shape assertions.
 - [ ] Add deterministic B2 aggregate report with one row per gate and failure output retained.
-- [ ] Transfer only verified B2 rules to Zap ownership; retain Rust as reference owner for unverified rules.
+- [ ] Transfer only verified B2 rules to Zepa ownership; retain Rust as reference owner for unverified rules.
 - [ ] Keep `bootstrap.stage = "B0"` until the full B2 acceptance gate, including no-Rust execution, passes.
 - [ ] Run the complete CI-equivalent local matrix and rerun GitHub Actions after push.
 
 ## B2 definition of done
 
-B2 သည် အောက်ပါအချက်အားလုံး ပြည့်စုံမှသာ complete ဟု သတ်မှတ်မည်။ Zap source သည် parser/type checker/typed-IR pipeline ကို Rust fallback မပါဘဲ run နိုင်ရမည်။ Repeated runs များ၏ typed-IR bytes သည် တူညီရမည်။ Valid AST construct တိုင်းတွင် type metadata နှင့် source span ပါရမည်။ Invalid program များသည် stable diagnostic code နှင့် deterministic location ပြန်ပေးရမည်။ Reference differential corpus နှင့် Zap-owned candidate corpus နှစ်မျိုးစလုံးသည် CI တွင် အောင်မြင်ရမည်။
+B2 သည် အောက်ပါအချက်အားလုံး ပြည့်စုံမှသာ complete ဟု သတ်မှတ်မည်။ Zepa source သည် parser/type checker/typed-IR pipeline ကို Rust fallback မပါဘဲ run နိုင်ရမည်။ Repeated runs များ၏ typed-IR bytes သည် တူညီရမည်။ Valid AST construct တိုင်းတွင် type metadata နှင့် source span ပါရမည်။ Invalid program များသည် stable diagnostic code နှင့် deterministic location ပြန်ပေးရမည်။ Reference differential corpus နှင့် Zepa-owned candidate corpus နှစ်မျိုးစလုံးသည် CI တွင် အောင်မြင်ရမည်။
 
 ## လက်ရှိအခြေအနေ
 

@@ -3,12 +3,12 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 SOURCE_VALIDATOR="$ROOT_DIR/scripts/validate_documentation_consistency.sh"
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zap-doc-consistency.XXXXXX")
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zepa-doc-consistency.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 mkdir -p "$TMP_DIR/scripts" "$TMP_DIR/native" "$TMP_DIR/docs"
 cp "$SOURCE_VALIDATOR" "$TMP_DIR/scripts/validate_documentation_consistency.sh"
 chmod +x "$TMP_DIR/scripts/validate_documentation_consistency.sh"
-printf '[package]\nname = "zap-native"\nversion = "2.1.14"\n' > "$TMP_DIR/native/Cargo.toml"
+printf '[package]\nname = "zepa-native"\nversion = "2.1.14"\n' > "$TMP_DIR/native/Cargo.toml"
 printf '%s\n' 'documentation navigation' > "$TMP_DIR/README.md"
 printf '%s\n' 'documentation navigation' > "$TMP_DIR/README_MM.md"
 
@@ -28,9 +28,9 @@ pairs=(
   P2_PROGRESS P2_PROGRESS_MM
   FRAMEWORK_EN FRAMEWORK_MM
   WEB_FRAMEWORK_EN WEB_FRAMEWORK_MM
-  ZAP_HOST_EN ZAP_HOST_MM
-  ZAP_HOST_QUICKSTART_EN ZAP_HOST_QUICKSTART_MM
-  ZAP_WEB_NATIVE_EN ZAP_WEB_NATIVE_MM
+  ZEPA_HOST_EN ZEPA_HOST_MM
+  ZEPA_HOST_QUICKSTART_EN ZEPA_HOST_QUICKSTART_MM
+  ZEPA_WEB_NATIVE_EN ZEPA_WEB_NATIVE_MM
   CURRENT_STATUS_EN CURRENT_STATUS_MM
   POST_V2.2.0_REMEDIATION_EN POST_V2.2.0_REMEDIATION_MM
   POST_V2.4.0_REMEDIATION_EN POST_V2.4.0_REMEDIATION_MM
@@ -39,7 +39,7 @@ pairs=(
 )
 for file in "${pairs[@]}"; do
   cat >"$TMP_DIR/docs/$file.md" <<'DOC'
-# Zap v2.1.14
+# Zepa v2.1.14
 
 ## Contract
 
@@ -54,12 +54,12 @@ printf '%s\n' 'FRAMEWORK_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md
 printf '%s\n' 'FRAMEWORK_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
 printf '%s\n' 'WEB_FRAMEWORK_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
 printf '%s\n' 'WEB_FRAMEWORK_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
-printf '%s\n' 'ZAP_HOST_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
-printf '%s\n' 'ZAP_HOST_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
-printf '%s\n' 'ZAP_HOST_QUICKSTART_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
-printf '%s\n' 'ZAP_HOST_QUICKSTART_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
-printf '%s\n' 'ZAP_WEB_NATIVE_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
-printf '%s\n' 'ZAP_WEB_NATIVE_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
+printf '%s\n' 'ZEPA_HOST_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
+printf '%s\n' 'ZEPA_HOST_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
+printf '%s\n' 'ZEPA_HOST_QUICKSTART_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
+printf '%s\n' 'ZEPA_HOST_QUICKSTART_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
+printf '%s\n' 'ZEPA_WEB_NATIVE_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
+printf '%s\n' 'ZEPA_WEB_NATIVE_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
 printf '%s\n' 'CURRENT_STATUS_EN.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_EN.md"
 printf '%s\n' 'CURRENT_STATUS_MM.md' >> "$TMP_DIR/docs/DOCUMENTATION_NAVIGATION_MM.md"
 printf '%s\n' 'docs/DOCUMENTATION_NAVIGATION_EN.md' >> "$TMP_DIR/README.md"
@@ -67,7 +67,7 @@ printf '%s\n' 'docs/DOCUMENTATION_NAVIGATION_MM.md' >> "$TMP_DIR/README.md"
 printf '%s\n' 'docs/DOCUMENTATION_NAVIGATION_EN.md' >> "$TMP_DIR/README_MM.md"
 printf '%s\n' 'docs/DOCUMENTATION_NAVIGATION_MM.md' >> "$TMP_DIR/README_MM.md"
 
-(cd "$TMP_DIR" && EXPECTED_VERSION=2.1.14 ZAP_DOCS_REPORT="$TMP_DIR/positive.tsv" scripts/validate_documentation_consistency.sh >/dev/null)
+(cd "$TMP_DIR" && EXPECTED_VERSION=2.1.14 ZEPA_DOCS_REPORT="$TMP_DIR/positive.tsv" scripts/validate_documentation_consistency.sh >/dev/null)
 
 sed -i 's/v2\.1\.14/v2.1.13/' "$TMP_DIR/docs/SYNTAX_GUIDE_EN.md"
 if (cd "$TMP_DIR" && EXPECTED_VERSION=2.1.14 scripts/validate_documentation_consistency.sh >/dev/null 2>&1); then

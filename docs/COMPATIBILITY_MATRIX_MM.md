@@ -1,6 +1,6 @@
-# Zap လုံးချုံညီသုံးနိုင်မှု ကွန်ပလ accretion
+# Zepa လုံးချုံညီသုံးနိုင်မှု ကွန်ပလ accretion
 
-ဤစာရွက်စာတမ်းသည် Zap အစိတ်အပိုင်းများနှင့် ပလတ်ဖောင်းများအကြား ဗားရှင်း လုံးချုံညီသုံးနိုင်မှုကို မှတ်တမ်းတင်ထားပါသည်။
+ဤစာရွက်စာတမ်းသည် Zepa အစိတ်အပိုင်းများနှင့် ပလတ်ဖောင်းများအကြား ဗားရှင်း လုံးချုံညီသုံးနိုင်မှုကို မှတ်တမ်းတင်ထားပါသည်။
 
 ## လက်ရှိ ပြန်လည်လွှာရှင်မှာ
 
@@ -9,18 +9,18 @@
 | Compiler | 2.11.19 | Native Rust implementation |
 | Language | 2.11.19 | AST schema v1 |
 | Standard Library | 2.11.19 | 9 ဒိုမိန်းအတွက် 68 entries |
-| Package Format | 2.11.19 | `zap.toml` manifest |
-| LSP | 2.11.19 | `zap lsp` |
-| Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zap-produced-seed evidence Linux/Windows/macOS အောင်ပြီး, CI run 50457457324; Rust က reference owner ဆက်ရှိ |
+| Package Format | 2.11.19 | `zepa.toml` manifest |
+| LSP | 2.11.19 | `zepa lsp` |
+| Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zepa-produced-seed evidence Linux/Windows/macOS အောင်ပြီး, CI run 50457457324; Rust က reference owner ဆက်ရှိ |
 
 ## ပလတ်ဖောင်း ထောက်ခံမှု
 
 | ပလတ်ဖောင်း | အကွဲအ�ကား | Binary | CI |
 |-------------|----------------|--------|-----|
-| Linux x86_64 | ✅ Supported | `zap` | ✅ |
-| macOS x86_64 | ✅ Supported | `zap` | ✅ |
-| macOS ARM64 | ✅ Supported | `zap` | ✅ |
-| Windows x86_64 | ✅ Supported | `zap.exe` | ✅ |
+| Linux x86_64 | ✅ Supported | `zepa` | ✅ |
+| macOS x86_64 | ✅ Supported | `zepa` | ✅ |
+| macOS ARM64 | ✅ Supported | `zepa` | ✅ |
+| Windows x86_64 | ✅ Supported | `zepa.exe` | ✅ |
 | Linux ARM64 | ⏳ လာမည် | - | ❌ |
 | Windows ARM64 | ⏳ လာမည် | - | ❌ |
 

@@ -1,18 +1,18 @@
-# Zap v0.6.0 Roadmap
+# Zepa v0.6.0 Roadmap
 
 **Status:** In development  
 **Target:** Reliable native foundation for Web, AI, Mobile and IoT applications
 
-Zap v0.6.0 သည် feature အများကြီးကို တစ်ခါတည်း ထည့်သွင်းသည့် release မဟုတ်ဘဲ v0.5.0 native runtime ကို real-world application များအတွက် ပိုမိုအသုံးဝင်၊ စမ်းသပ်ရလွယ်ကူပြီး cross-platform ဖြစ်စေမည့် foundation release ဖြစ်သည်။
+Zepa v0.6.0 သည် feature အများကြီးကို တစ်ခါတည်း ထည့်သွင်းသည့် release မဟုတ်ဘဲ v0.5.0 native runtime ကို real-world application များအတွက် ပိုမိုအသုံးဝင်၊ စမ်းသပ်ရလွယ်ကူပြီး cross-platform ဖြစ်စေမည့် foundation release ဖြစ်သည်။
 
 ## v0.6.0 တွင် အကောင်အထည်ဖော်ပြီးသောအရာများ
 
-Native runtime တွင် `now()`၊ `sleep(milliseconds)`၊ `env(name)`၊ `has_env(name)`၊ `exists(path)`၊ `path_join()`၊ `basename()`၊ `dirname()`၊ `pow()` နှင့် `sqrt()` built-ins များ ထည့်သွင်းထားသည်။ ထို့အပြင် `zap build [dir]` command သည် project manifest နှင့် entry file ကို စစ်ဆေးပြီး build validation result ပြသနိုင်သည်။ `zap --version` သည် `0.6.0` ကို ပြသမည်ဖြစ်သည်။
+Native runtime တွင် `now()`၊ `sleep(milliseconds)`၊ `env(name)`၊ `has_env(name)`၊ `exists(path)`၊ `path_join()`၊ `basename()`၊ `dirname()`၊ `pow()` နှင့် `sqrt()` built-ins များ ထည့်သွင်းထားသည်။ ထို့အပြင် `zepa build [dir]` command သည် project manifest နှင့် entry file ကို စစ်ဆေးပြီး build validation result ပြသနိုင်သည်။ `zepa --version` သည် `0.6.0` ကို ပြသမည်ဖြစ်သည်။
 
 Optional type annotation ၏ ပထမအဆင့်အနေဖြင့် variable declaration တွင် အောက်ပါ syntax ကို အသုံးပြုနိုင်သည်။
 
-```zap
-let name: text = "Zap"
+```zepa
+let name: text = "Zepa"
 let count: number = 3
 let enabled: bool = true
 ```
@@ -23,7 +23,7 @@ let enabled: bool = true
 
 v0.6.0 native runtime တွင် class-based OOP foundation ကို အကောင်အထည်ဖော်ပြီးဖြစ်သည်။ လက်ရှိ support အတွင်း `class` declaration၊ `new()` object creation၊ `init()` constructor၊ `self` receiver၊ property read/write၊ method arguments၊ single inheritance နှင့် method override ပါဝင်သည်။
 
-```zap
+```zepa
 class Animal:
     fn speak(self):
         return "sound"
@@ -54,7 +54,7 @@ OOP boundary တွင် interfaces၊ abstract classes၊ private modifiers၊
 
 v0.6.0 တွင် concurrency API ကို တစ်ခါတည်း အပြည့်အစုံထည့်မည့်အစား design နှင့် runtime boundary ကို အရင်သတ်မှတ်မည်။ ပထမဆုံး အကောင်အထည်ဖော်မည့် model သည် shared mutable memory မဟုတ်ဘဲ `async`/`await`၊ task နှင့် channel အခြေခံ model ဖြစ်မည်။
 
-```zap
+```zepa
 async fn fetch_data(url: text) -> text:
     let response = await http.get(url)
     return response.body
@@ -69,15 +69,15 @@ Threads၊ locks၊ shared mutable state၊ actor framework နှင့် para
 ## CLI နှင့် Quality Workflow
 
 ```text
-zap init <dir>       project scaffold ဖန်တီးခြင်း
-zap check [dir]      zap.toml နှင့် main file စစ်ဆေးခြင်း
-zap build [dir]      build-ready project validation
-zap fmt <file.zp>    source format ပြုလုပ်ခြင်း
-zap test [dir]       *_test.zp များကို recursive run ပြုလုပ်ခြင်း
-zap <file.zp>        Zap program run ပြုလုပ်ခြင်း
+zepa init <dir>       project scaffold ဖန်တီးခြင်း
+zepa check [dir]      zepa.toml နှင့် main file စစ်ဆေးခြင်း
+zepa build [dir]      build-ready project validation
+zepa fmt <file.zp>    source format ပြုလုပ်ခြင်း
+zepa test [dir]       *_test.zp များကို recursive run ပြုလုပ်ခြင်း
+zepa <file.zp>        Zepa program run ပြုလုပ်ခြင်း
 ```
 
-နောက်ထပ် quality tooling အဖြစ် `zap lint`၊ `zap check --json`၊ `zap test --watch` နှင့် `zap doc` တို့ကို v0.6.x အတွင်း ထည့်သွင်းရန် စီစဉ်ထားသည်။
+နောက်ထပ် quality tooling အဖြစ် `zepa lint`၊ `zepa check --json`၊ `zepa test --watch` နှင့် `zepa doc` တို့ကို v0.6.x အတွင်း ထည့်သွင်းရန် စီစဉ်ထားသည်။
 
 ## Release Acceptance Criteria
 
@@ -96,4 +96,4 @@ zap <file.zp>        Zap program run ပြုလုပ်ခြင်း
 
 Package registry၊ lockfile၊ generics၊ full static type checker၊ HTTP server framework၊ database modules၊ FFI၊ bytecode compiler နှင့် native mobile/device bindings များကို v0.7.0 သို့မဟုတ် နောက်ပိုင်း release များတွင် ဆက်လက်လုပ်ဆောင်မည်။
 
-Zap ၏ ရည်ရွယ်ချက်မှာ syntax ကို ရိုးရှင်းစွာ ထိန်းသိမ်းပြီး standard library၊ tooling နှင့် native runtime ကို တဖြည်းဖြည်း ခိုင်မာစေရန် ဖြစ်သည်။
+Zepa ၏ ရည်ရွယ်ချက်မှာ syntax ကို ရိုးရှင်းစွာ ထိန်းသိမ်းပြီး standard library၊ tooling နှင့် native runtime ကို တဖြည်းဖြည်း ခိုင်မာစေရန် ဖြစ်သည်။

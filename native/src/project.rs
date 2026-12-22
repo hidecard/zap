@@ -19,6 +19,74 @@ use super::{
     validate_function_returns, validate_function_signatures,
 };
 
+/// Resolve the project manifest: `zepa.toml` is primary; a legacy
+/// `zap.toml` is read as a fallback (with a one-time warning) when the
+/// primary file is absent. When both exist, `zepa.toml` wins and the
+/// stale legacy file is warned about, never silently merged.
+pub(crate) fn manifest_path(dir: &Path) -> PathBuf {
+    config_file_path(dir, "zepa.toml", "zap.toml")
+}
+
+/// Resolve the project lockfile: `zepa.lock` is primary, with the same
+/// legacy `zap.lock` read fallback as [`manifest_path`]. Writers always
+/// write `zepa.lock`; the legacy file is left in place for the user.
+pub(crate) fn lockfile_path(dir: &Path) -> PathBuf {
+    config_file_path(dir, "zepa.lock", "zap.lock")
+}
+
+fn config_file_path(dir: &Path, primary: &str, legacy: &str) -> PathBuf {
+    let primary_path = dir.join(primary);
+    let legacy_path = dir.join(legacy);
+    if primary_path.is_file() {
+        if legacy_path.is_file() {
+            warn_legacy_config_once(&format!(
+                "warning: both {primary} and legacy {legacy} exist in {}; using {primary} - please remove {legacy}",
+                dir.display()
+            ));
+        }
+        primary_path
+    } else if legacy_path.is_file() {
+        warn_legacy_config_once(&format!(
+            "warning: using legacy {legacy} in {}; rename it to {primary}",
+            dir.display()
+        ));
+        legacy_path
+    } else {
+        primary_path
+    }
+}
+
+fn warn_legacy_config_once(message: &str) {
+    use std::sync::{Mutex, OnceLock};
+    static WARNED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    let warned = WARNED.get_or_init(|| Mutex::new(HashSet::new()));
+    if let Ok(mut warned) = warned.lock() {
+        if warned.insert(message.to_string()) {
+            eprintln!("{message}");
+        }
+    }
+}
+
+/// Registry cache root for a project: `ZEPA_CACHE_DIR` (legacy
+/// `ZAP_CACHE_DIR` fallback) wins; otherwise `.zepa/cache`, falling back
+/// to an existing legacy `.zap/cache` so offline locked packages keep
+/// working after the rename.
+pub(crate) fn project_cache_root(dir: &Path) -> PathBuf {
+    if let Some(path) = crate::env_compat::env_var_os("ZEPA_CACHE_DIR") {
+        return PathBuf::from(path);
+    }
+    let primary = dir.join(".zepa/cache");
+    let legacy = dir.join(".zap/cache");
+    if !primary.is_dir() && legacy.is_dir() {
+        warn_legacy_config_once(&format!(
+            "warning: using legacy .zap/cache in {}; new caches use .zepa/cache",
+            dir.display()
+        ));
+        return legacy;
+    }
+    primary
+}
+
 /// Security validation for path operations to prevent directory traversal attacks
 #[allow(dead_code)]
 pub(crate) fn validate_path_security(path: &Path, project_root: &Path) -> Result<(), String> {
@@ -153,14 +221,15 @@ pub(crate) fn validate_project_locked(dir: &Path) -> Result<String, String> {
 }
 
 fn validate_project_with_lock_mode(dir: &Path, require_lockfile: bool) -> Result<String, String> {
-    let manifest = dir.join("zap.toml");
+    let manifest = manifest_path(dir);
     let text = read_limited_text(&manifest, "manifest read")?;
     validate_manifest_syntax(&text)?;
     validate_database_manifest(&text)?;
-    let name = manifest_value(&text, "name").ok_or("zap.toml: missing package name".to_string())?;
+    let name =
+        manifest_value(&text, "name").ok_or("zepa.toml: missing package name".to_string())?;
     let version =
-        manifest_value(&text, "version").ok_or("zap.toml: missing package version".to_string())?;
-    validate_package_metadata(&text, "zap.toml")?;
+        manifest_value(&text, "version").ok_or("zepa.toml: missing package version".to_string())?;
+    validate_package_metadata(&text, "zepa.toml")?;
     validate_web_manifest(dir, &text)?;
     validate_frontend_manifest(dir, &text)?;
     validate_module_manifest(dir, &text)?;
@@ -168,7 +237,7 @@ fn validate_project_with_lock_mode(dir: &Path, require_lockfile: bool) -> Result
     let main_path = dir.join(&main);
     if !main_path.is_file() {
         return Err(format!(
-            "zap.toml: main file not found: {}",
+            "zepa.toml: main file not found: {}",
             main_path.display()
         ));
     }
@@ -179,7 +248,7 @@ fn validate_project_with_lock_mode(dir: &Path, require_lockfile: bool) -> Result
     validate_function_returns(&source, &main_path)?;
     let imported_signatures = collect_imported_signatures(dir, &text, &main_path, &source)?;
     validate_function_calls(&source, &main_path, &imported_signatures)?;
-    // `zap check` must reject a main source the parser rejects (e.g. a
+    // `zepa check` must reject a main source the parser rejects (e.g. a
     // missing block colon); the line-based validators above never parse
     // it, so syntax errors used to pass as a valid project. Parse last
     // so signature/call TypeErrors keep their existing kind and line.
@@ -519,7 +588,7 @@ fn validate_module_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
             continue;
         }
         let Some((key, raw_value)) = line.split_once('=') else {
-            return Err(format!("zap.toml: invalid module entry `{line}`"));
+            return Err(format!("zepa.toml: invalid module entry `{line}`"));
         };
         let key = key.trim();
         let value = raw_value.trim();
@@ -527,7 +596,7 @@ fn validate_module_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
             "root" => {
                 let value = value.trim_matches('"');
                 if value.is_empty() || value.contains(['\n', '\r']) {
-                    return Err("zap.toml: module root must be a non-empty path".into());
+                    return Err("zepa.toml: module root must be a non-empty path".into());
                 }
                 root = Some(value.to_string());
             }
@@ -535,7 +604,7 @@ fn validate_module_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
                 let body = value
                     .strip_prefix('[')
                     .and_then(|value| value.strip_suffix(']'))
-                    .ok_or("zap.toml: module entries must be an array".to_string())?;
+                    .ok_or("zepa.toml: module entries must be an array".to_string())?;
                 let mut parsed = Vec::new();
                 for item in body.split(',') {
                     let item = item.trim();
@@ -544,13 +613,13 @@ fn validate_module_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
                     }
                     let path = item.trim_matches('"');
                     if path.is_empty() {
-                        return Err("zap.toml: module entries cannot contain empty paths".into());
+                        return Err("zepa.toml: module entries cannot contain empty paths".into());
                     }
                     parsed.push(path.to_string());
                 }
                 entries = Some(parsed);
             }
-            _ => return Err(format!("zap.toml: unknown module field `{key}`")),
+            _ => return Err(format!("zepa.toml: unknown module field `{key}`")),
         }
     }
     let Some(root) = root else {
@@ -562,12 +631,12 @@ fn validate_module_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
             .components()
             .any(|component| component == std::path::Component::ParentDir)
     {
-        return Err("zap.toml: module root must be a relative path without `..`".into());
+        return Err("zepa.toml: module root must be a relative path without `..`".into());
     }
     let root_dir = dir.join(root_path);
     if !root_dir.is_dir() {
         return Err(format!(
-            "zap.toml: module root not found: {}",
+            "zepa.toml: module root not found: {}",
             root_dir.display()
         ));
     }
@@ -580,15 +649,15 @@ fn validate_module_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
                 .any(|component| component == std::path::Component::ParentDir)
             || entry_path.extension().and_then(|value| value.to_str()) != Some("zp")
         {
-            return Err(format!("zap.toml: invalid module entry `{entry}`"));
+            return Err(format!("zepa.toml: invalid module entry `{entry}`"));
         }
         if !seen.insert(entry.clone()) {
-            return Err(format!("zap.toml: duplicate module entry `{entry}`"));
+            return Err(format!("zepa.toml: duplicate module entry `{entry}`"));
         }
         let path = root_dir.join(entry_path);
         if !path.is_file() {
             return Err(format!(
-                "zap.toml: module entry not found: {}",
+                "zepa.toml: module entry not found: {}",
                 path.display()
             ));
         }
@@ -658,13 +727,13 @@ fn parse_dependencies(manifest: &str) -> Result<BTreeMap<String, DependencySpec>
         }
         let (name, value) = line
             .split_once('=')
-            .ok_or_else(|| format!("zap.toml: invalid dependency entry `{line}`"))?;
+            .ok_or_else(|| format!("zepa.toml: invalid dependency entry `{line}`"))?;
         let name = name.trim();
         let raw_value = value.trim();
         if name.is_empty() || raw_value.is_empty() || name.contains(char::is_whitespace) {
-            return Err(format!("zap.toml: invalid dependency entry `{line}`"));
+            return Err(format!("zepa.toml: invalid dependency entry `{line}`"));
         }
-        validate_package_name(name).map_err(|error| format!("zap.toml: {error}"))?;
+        validate_package_name(name).map_err(|error| format!("zepa.toml: {error}"))?;
         let spec = if raw_value.starts_with('{') {
             let path = raw_value
                 .strip_prefix('{')
@@ -673,17 +742,17 @@ fn parse_dependencies(manifest: &str) -> Result<BTreeMap<String, DependencySpec>
                 .and_then(|(_, value)| value.split_once('='))
                 .map(|(_, value)| value.trim().trim_matches('"').to_string())
                 .filter(|path| !path.is_empty())
-                .ok_or_else(|| format!("zap.toml: invalid local path dependency `{line}`"))?;
+                .ok_or_else(|| format!("zepa.toml: invalid local path dependency `{line}`"))?;
             DependencySpec::LocalPath(path)
         } else {
             let requirement = raw_value.trim_matches('"').to_string();
             if requirement.contains('\n') || requirement.is_empty() {
-                return Err(format!("zap.toml: invalid dependency entry `{line}`"));
+                return Err(format!("zepa.toml: invalid dependency entry `{line}`"));
             }
             DependencySpec::Requirement(requirement)
         };
         if dependencies.insert(name.to_string(), spec).is_some() {
-            return Err(format!("zap.toml: duplicate dependency `{name}`"));
+            return Err(format!("zepa.toml: duplicate dependency `{name}`"));
         }
     }
     Ok(dependencies)
@@ -717,19 +786,19 @@ fn validate_web_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
             continue;
         }
         let Some((key, raw_value)) = line.split_once('=') else {
-            return Err(format!("zap.toml: invalid Web entry `{line}`"));
+            return Err(format!("zepa.toml: invalid Web entry `{line}`"));
         };
         let key = key.trim();
         let value = raw_value.trim();
         if !known.contains(&key) {
-            return Err(format!("zap.toml: unknown Web field `{key}`"));
+            return Err(format!("zepa.toml: unknown Web field `{key}`"));
         }
         if values.insert(key.to_string(), value.to_string()).is_some() {
-            return Err(format!("zap.toml: duplicate Web field `{key}`"));
+            return Err(format!("zepa.toml: duplicate Web field `{key}`"));
         }
         if value.len() < 2 || !value.starts_with('"') || !value.ends_with('"') {
             return Err(format!(
-                "zap.toml: Web field `{key}` must be a quoted string"
+                "zepa.toml: Web field `{key}` must be a quoted string"
             ));
         }
         if key != "serialization" {
@@ -742,12 +811,12 @@ fn validate_web_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
                     .any(|component| component == std::path::Component::ParentDir)
             {
                 return Err(format!(
-                    "zap.toml: Web field `{key}` must be a safe relative path"
+                    "zepa.toml: Web field `{key}` must be a safe relative path"
                 ));
             }
         } else if value.trim_matches('"') != "json-by-default" {
             return Err(
-                "zap.toml: Web serialization must be `json-by-default` for the first Web profile"
+                "zepa.toml: Web serialization must be `json-by-default` for the first Web profile"
                     .into(),
             );
         }
@@ -765,7 +834,7 @@ fn validate_web_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
         "assets",
     ] {
         let Some(raw_value) = values.get(key) else {
-            return Err(format!("zap.toml: Web field `{key}` is required"));
+            return Err(format!("zepa.toml: Web field `{key}` is required"));
         };
         let path = dir.join(raw_value.trim_matches('"'));
         let valid = if key == "models" || key == "migrations" || key == "assets" {
@@ -775,7 +844,7 @@ fn validate_web_manifest(dir: &Path, manifest: &str) -> Result<(), String> {
         };
         if !valid {
             return Err(format!(
-                "zap.toml: Web {key} path not found: {}",
+                "zepa.toml: Web {key} path not found: {}",
                 path.display()
             ));
         }
@@ -802,19 +871,19 @@ fn validate_frontend_manifest(dir: &Path, manifest: &str) -> Result<(), String> 
             continue;
         }
         let Some((key, raw_value)) = line.split_once('=') else {
-            return Err(format!("zap.toml: invalid Frontend entry `{line}`"));
+            return Err(format!("zepa.toml: invalid Frontend entry `{line}`"));
         };
         let key = key.trim();
         let value = raw_value.trim();
         if !allowed.contains(&key) {
-            return Err(format!("zap.toml: unknown Frontend field `{key}`"));
+            return Err(format!("zepa.toml: unknown Frontend field `{key}`"));
         }
         if values.insert(key.to_string(), value.to_string()).is_some() {
-            return Err(format!("zap.toml: duplicate Frontend field `{key}`"));
+            return Err(format!("zepa.toml: duplicate Frontend field `{key}`"));
         }
         if value.len() < 2 || !value.starts_with('"') || !value.ends_with('"') {
             return Err(format!(
-                "zap.toml: Frontend field `{key}` must be a quoted string"
+                "zepa.toml: Frontend field `{key}` must be a quoted string"
             ));
         }
         if key != "framework" {
@@ -827,7 +896,7 @@ fn validate_frontend_manifest(dir: &Path, manifest: &str) -> Result<(), String> 
                     .any(|component| component == std::path::Component::ParentDir)
             {
                 return Err(format!(
-                    "zap.toml: Frontend field `{key}` must be a safe relative path"
+                    "zepa.toml: Frontend field `{key}` must be a safe relative path"
                 ));
             }
         }
@@ -836,35 +905,35 @@ fn validate_frontend_manifest(dir: &Path, manifest: &str) -> Result<(), String> 
         return Ok(());
     }
     if !manifest.lines().any(|line| line.trim() == "[web]") {
-        return Err("zap.toml: [frontend] requires a [web] section".into());
+        return Err("zepa.toml: [frontend] requires a [web] section".into());
     }
     let framework = values
         .get("framework")
-        .ok_or("zap.toml: Frontend field `framework` is required".to_string())?
+        .ok_or("zepa.toml: Frontend field `framework` is required".to_string())?
         .trim_matches('"');
     if !matches!(framework, "plain" | "react" | "vue" | "svelte" | "other") {
         return Err(
-            "zap.toml: Frontend framework must be plain, react, vue, svelte, or other".into(),
+            "zepa.toml: Frontend framework must be plain, react, vue, svelte, or other".into(),
         );
     }
     let output = values
         .get("output")
-        .ok_or("zap.toml: Frontend field `output` is required".to_string())?
+        .ok_or("zepa.toml: Frontend field `output` is required".to_string())?
         .trim_matches('"');
     let output_path = dir.join(output);
     if !output_path.is_dir() {
         return Err(format!(
-            "zap.toml: Frontend output directory not found: {}",
+            "zepa.toml: Frontend output directory not found: {}",
             output_path.display()
         ));
     }
     let fallback = values
         .get("spa_fallback")
-        .ok_or("zap.toml: Frontend field `spa_fallback` is required".to_string())?
+        .ok_or("zepa.toml: Frontend field `spa_fallback` is required".to_string())?
         .trim_matches('"');
     if !output_path.join(fallback).is_file() {
         return Err(format!(
-            "zap.toml: Frontend SPA fallback not found: {}",
+            "zepa.toml: Frontend SPA fallback not found: {}",
             output_path.join(fallback).display()
         ));
     }
@@ -890,31 +959,31 @@ fn validate_manifest_syntax(manifest: &str) -> Result<(), String> {
         if line.starts_with('[') {
             if !line.ends_with(']') {
                 return Err(format!(
-                    "zap.toml: unterminated section at line {line_number}"
+                    "zepa.toml: unterminated section at line {line_number}"
                 ));
             }
             section = line.trim_start_matches('[').trim_end_matches(']');
             if !allowed_sections.contains(&section) {
-                return Err(format!("zap.toml: unknown section `[{section}]`"));
+                return Err(format!("zepa.toml: unknown section `[{section}]`"));
             }
             keys.clear();
             continue;
         }
         let Some((key, value)) = line.split_once('=') else {
-            return Err(format!("zap.toml: invalid entry at line {line_number}"));
+            return Err(format!("zepa.toml: invalid entry at line {line_number}"));
         };
         let key = key.trim();
         let value = value.trim();
         if key.is_empty() {
-            return Err(format!("zap.toml: invalid entry at line {line_number}"));
+            return Err(format!("zepa.toml: invalid entry at line {line_number}"));
         }
         if !keys.insert(key.to_string()) {
-            return Err(format!("zap.toml: duplicate key `{key}` in [{section}]"));
+            return Err(format!("zepa.toml: duplicate key `{key}` in [{section}]"));
         }
         let quote_count = value.chars().filter(|character| *character == '"').count();
         if quote_count % 2 != 0 {
             return Err(format!(
-                "zap.toml: unterminated quote at line {line_number}"
+                "zepa.toml: unterminated quote at line {line_number}"
             ));
         }
     }
@@ -997,7 +1066,7 @@ fn canonical_lockfile(
 ) -> String {
     let lockfile_version = if resolved.is_empty() { 1 } else { 2 };
     let mut output = format!(
-        "# This file is generated by Zap. Do not edit manually.\nlockfile_version = {lockfile_version}\n\n[package]\n"
+        "# This file is generated by Zepa. Do not edit manually.\nlockfile_version = {lockfile_version}\n\n[package]\n"
     );
     output.push_str(&format!(
         "name = \"{}\"\nversion = \"{}\"\n\n[dependencies]\n",
@@ -1027,7 +1096,7 @@ fn canonical_lockfile(
 fn parse_lockfile_quoted(value: &str, context: &str) -> Result<String, String> {
     let value = value.trim();
     if !value.starts_with('"') || !value.ends_with('"') || value.len() < 2 {
-        return Err(format!("zap.lock: {context} must be a quoted string"));
+        return Err(format!("zepa.lock: {context} must be a quoted string"));
     }
     let body = &value[1..value.len() - 1];
     let mut output = String::new();
@@ -1039,7 +1108,7 @@ fn parse_lockfile_quoted(value: &str, context: &str) -> Result<String, String> {
                 'r' => output.push('\r'),
                 '"' => output.push('"'),
                 '\\' => output.push('\\'),
-                _ => return Err(format!("zap.lock: invalid escape in {context}")),
+                _ => return Err(format!("zepa.lock: invalid escape in {context}")),
             }
             escaped = false;
         } else if character == '\\' {
@@ -1049,7 +1118,7 @@ fn parse_lockfile_quoted(value: &str, context: &str) -> Result<String, String> {
         }
     }
     if escaped {
-        return Err(format!("zap.lock: invalid escape in {context}"));
+        return Err(format!("zepa.lock: invalid escape in {context}"));
     }
     Ok(output)
 }
@@ -1059,14 +1128,14 @@ pub fn parse_resolved_lockfile(text: &str) -> Result<Vec<LockedRegistryPackage>,
     let version = text
         .lines()
         .find_map(|line| line.trim().strip_prefix("lockfile_version = "))
-        .ok_or("zap.lock: missing lockfile_version".to_string())?
+        .ok_or("zepa.lock: missing lockfile_version".to_string())?
         .parse::<u32>()
-        .map_err(|_| "zap.lock: invalid lockfile_version".to_string())?;
+        .map_err(|_| "zepa.lock: invalid lockfile_version".to_string())?;
     if version == 1 {
         return Ok(Vec::new());
     }
     if version != 2 {
-        return Err(format!("zap.lock: unsupported lockfile_version {version}"));
+        return Err(format!("zepa.lock: unsupported lockfile_version {version}"));
     }
 
     let mut in_resolved = false;
@@ -1085,17 +1154,17 @@ pub fn parse_resolved_lockfile(text: &str) -> Result<Vec<LockedRegistryPackage>,
         }
         let (key, raw_value) = line
             .split_once('=')
-            .ok_or_else(|| format!("zap.lock: invalid resolved entry `{line}`"))?;
+            .ok_or_else(|| format!("zepa.lock: invalid resolved entry `{line}`"))?;
         let (name, field) = key
             .trim()
             .split_once('.')
-            .ok_or_else(|| format!("zap.lock: invalid resolved key `{}`", key.trim()))?;
-        validate_package_name(name).map_err(|error| format!("zap.lock: {error}"))?;
+            .ok_or_else(|| format!("zepa.lock: invalid resolved key `{}`", key.trim()))?;
+        validate_package_name(name).map_err(|error| format!("zepa.lock: {error}"))?;
         let index = match field.trim() {
             "version" => 0,
             "source" => 1,
             "checksum" => 2,
-            other => return Err(format!("zap.lock: unknown resolved field `{other}`")),
+            other => return Err(format!("zepa.lock: unknown resolved field `{other}`")),
         };
         let value = parse_lockfile_quoted(raw_value, &format!("{name}.{field}"))?;
         let entry = entries
@@ -1103,7 +1172,7 @@ pub fn parse_resolved_lockfile(text: &str) -> Result<Vec<LockedRegistryPackage>,
             .or_insert([None, None, None]);
         if entry[index].replace(value).is_some() {
             return Err(format!(
-                "zap.lock: duplicate resolved field `{name}.{field}`"
+                "zepa.lock: duplicate resolved field `{name}.{field}`"
             ));
         }
     }
@@ -1112,16 +1181,16 @@ pub fn parse_resolved_lockfile(text: &str) -> Result<Vec<LockedRegistryPackage>,
     for (name, fields) in entries {
         let version = fields[0]
             .clone()
-            .ok_or_else(|| format!("zap.lock: resolved package `{name}` is missing version"))?;
+            .ok_or_else(|| format!("zepa.lock: resolved package `{name}` is missing version"))?;
         let source = fields[1]
             .clone()
-            .ok_or_else(|| format!("zap.lock: resolved package `{name}` is missing source"))?;
+            .ok_or_else(|| format!("zepa.lock: resolved package `{name}` is missing source"))?;
         let checksum = fields[2]
             .clone()
-            .ok_or_else(|| format!("zap.lock: resolved package `{name}` is missing checksum"))?;
+            .ok_or_else(|| format!("zepa.lock: resolved package `{name}` is missing checksum"))?;
         if source.is_empty() {
             return Err(format!(
-                "zap.lock: resolved package `{name}` has empty source"
+                "zepa.lock: resolved package `{name}` has empty source"
             ));
         }
         if checksum.len() != 64
@@ -1130,7 +1199,7 @@ pub fn parse_resolved_lockfile(text: &str) -> Result<Vec<LockedRegistryPackage>,
                 .all(|character| character.is_ascii_hexdigit())
         {
             return Err(format!(
-                "zap.lock: resolved package `{name}` has invalid checksum"
+                "zepa.lock: resolved package `{name}` has invalid checksum"
             ));
         }
         resolved.push(LockedRegistryPackage {
@@ -1141,7 +1210,7 @@ pub fn parse_resolved_lockfile(text: &str) -> Result<Vec<LockedRegistryPackage>,
         });
     }
     if resolved.is_empty() {
-        return Err("zap.lock: version 2 requires a resolved package section".into());
+        return Err("zepa.lock: version 2 requires a resolved package section".into());
     }
     Ok(resolved)
 }
@@ -1153,32 +1222,39 @@ fn validate_lockfile(
 ) -> Result<Vec<LockedRegistryPackage>, String> {
     let dependencies = parse_dependencies(manifest)?;
     validate_dependency_graph(dir, &dependencies)?;
-    let lock_path = dir.join("zap.lock");
+    let lock_path = lockfile_path(dir);
     if dependencies.is_empty() && !lock_path.exists() {
         if require_lockfile {
-            return Err("zap.lock: missing lockfile; run `zap lock` to generate it".into());
+            return Err("zepa.lock: missing lockfile; run `zepa lock` to generate it".into());
         }
         return Ok(Vec::new());
     }
     let name = manifest_value(manifest, "name").unwrap_or_default();
     let version = manifest_value(manifest, "version").unwrap_or_default();
     let actual = fs::read_to_string(&lock_path)
-        .map_err(|_| "zap.lock: missing lockfile; run `zap lock` to generate it".to_string())?;
+        .map_err(|_| "zepa.lock: missing lockfile; run `zepa lock` to generate it".to_string())?;
     let resolved = parse_resolved_lockfile(&actual).map_err(|_| {
-        "zap.lock: out of date or non-canonical; run `zap lock` to regenerate it".to_string()
+        "zepa.lock: out of date or non-canonical; run `zepa lock` to regenerate it".to_string()
     })?;
     let expected = canonical_lockfile(&name, &version, &dependencies, &resolved);
-    if actual != expected {
+    // Dual-read: lockfiles generated before the rename carry the legacy
+    // "generated by Zap" header; accept that exact variant too.
+    let legacy_expected = expected.replacen(
+        "# This file is generated by Zepa.",
+        "# This file is generated by Zap.",
+        1,
+    );
+    if actual != expected && actual != legacy_expected {
         return Err(
-            "zap.lock: out of date or non-canonical; run `zap lock` to regenerate it".into(),
+            "zepa.lock: out of date or non-canonical; run `zepa lock` to regenerate it".into(),
         );
     }
     Ok(resolved)
 }
 
 pub(crate) fn registry_packages_from_lockfile(dir: &Path) -> Result<Vec<RegistryPackage>, String> {
-    let manifest = fs::read_to_string(dir.join("zap.toml"))
-        .map_err(|_| "zap.toml: missing manifest".to_string())?;
+    let manifest = fs::read_to_string(manifest_path(dir))
+        .map_err(|_| "zepa.toml: missing manifest".to_string())?;
     validate_lockfile(dir, &manifest, false).map(|packages| {
         packages
             .into_iter()
@@ -1192,7 +1268,7 @@ pub(crate) fn add_dependency(dir: &Path, name: &str, requirement: &str) -> Resul
     if requirement.is_empty() || requirement.contains('"') || requirement.contains('\n') {
         return Err("dependency requirement must be a non-empty single-line value".to_string());
     }
-    let manifest_path = dir.join("zap.toml");
+    let manifest_path = manifest_path(dir);
     let manifest = read_limited_text(&manifest_path, "manifest read")?;
     let mut lines: Vec<String> = manifest.lines().map(str::to_string).collect();
     let mut section_start = None;
@@ -1237,11 +1313,13 @@ pub(crate) fn add_dependency(dir: &Path, name: &str, requirement: &str) -> Resul
     let mut updated = lines.join("\n");
     updated.push('\n');
     fs::write(&manifest_path, updated)
-        .map_err(|e| format!("zap.toml: cannot write manifest: {e}"))?;
-    let lock_path = dir.join("zap.lock");
-    if lock_path.exists() {
-        fs::remove_file(lock_path)
-            .map_err(|e| format!("zap.lock: cannot invalidate lockfile: {e}"))?;
+        .map_err(|e| format!("zepa.toml: cannot write manifest: {e}"))?;
+    for lock_name in ["zepa.lock", "zap.lock"] {
+        let lock_path = dir.join(lock_name);
+        if lock_path.exists() {
+            fs::remove_file(lock_path)
+                .map_err(|e| format!("zepa.lock: cannot invalidate lockfile: {e}"))?;
+        }
     }
     Ok(format!("added dependency `{name}` = \"{requirement}\""))
 }
@@ -1292,19 +1370,20 @@ fn visit_dependency(
     if completed.contains(&identity) {
         return Ok(());
     }
-    let manifest_path = dependency_dir.join("zap.toml");
+    let manifest_path = dependency_manifest_path(dir);
     if !manifest_path.is_file() {
         return Err(format!(
-            "dependency `{name}`: missing zap.toml at {}",
+            "dependency `{name}`: missing zepa.toml at {}",
             dependency_dir.display()
         ));
     }
     let text = read_limited_text(&manifest_path, "local dependency manifest read")?;
     validate_package_metadata(&text, &format!("dependency `{name}`"))?;
     let package_name = manifest_value(&text, "name")
-        .ok_or_else(|| format!("dependency `{name}`: local zap.toml is missing package name"))?;
-    manifest_value(&text, "version")
-        .ok_or_else(|| format!("dependency `{name}`: local zap.toml is missing package version"))?;
+        .ok_or_else(|| format!("dependency `{name}`: local zepa.toml is missing package name"))?;
+    manifest_value(&text, "version").ok_or_else(|| {
+        format!("dependency `{name}`: local zepa.toml is missing package version")
+    })?;
     let nested = parse_dependencies(&text)?;
     active.push((package_name, identity.clone()));
     for (nested_name, nested_spec) in &nested {
@@ -1316,77 +1395,78 @@ fn visit_dependency(
 }
 
 pub(crate) fn write_lockfile(dir: &Path) -> Result<String, String> {
-    let manifest_path = dir.join("zap.toml");
+    let manifest_path = manifest_path(dir);
     let manifest = read_limited_text(&manifest_path, "manifest read")?;
-    validate_package_metadata(&manifest, "zap.toml")?;
+    validate_package_metadata(&manifest, "zepa.toml")?;
     let name =
-        manifest_value(&manifest, "name").ok_or("zap.toml: missing package name".to_string())?;
+        manifest_value(&manifest, "name").ok_or("zepa.toml: missing package name".to_string())?;
     let version = manifest_value(&manifest, "version")
-        .ok_or("zap.toml: missing package version".to_string())?;
+        .ok_or("zepa.toml: missing package version".to_string())?;
     let dependencies = parse_dependencies(&manifest)?;
     validate_dependency_graph(dir, &dependencies)?;
     let resolved = resolve_registry_dependencies(dir, &dependencies, true, None)?;
     let content = canonical_lockfile(&name, &version, &dependencies, &resolved);
-    fs::write(dir.join("zap.lock"), content)
-        .map_err(|e| format!("zap.lock: cannot write lockfile: {e}"))?;
+    fs::write(dir.join("zepa.lock"), content)
+        .map_err(|e| format!("zepa.lock: cannot write lockfile: {e}"))?;
     Ok(format!(
-        "wrote zap.lock with {} dependencies",
+        "wrote zepa.lock with {} dependencies",
         dependencies.len()
     ))
 }
 
 pub(crate) fn migrate_lockfile(dir: &Path) -> Result<String, String> {
-    let manifest_path = dir.join("zap.toml");
+    let manifest_path = manifest_path(dir);
     let manifest = read_limited_text(&manifest_path, "manifest read")?;
-    validate_package_metadata(&manifest, "zap.toml")?;
+    validate_package_metadata(&manifest, "zepa.toml")?;
     let name =
-        manifest_value(&manifest, "name").ok_or("zap.toml: missing package name".to_string())?;
+        manifest_value(&manifest, "name").ok_or("zepa.toml: missing package name".to_string())?;
     let version = manifest_value(&manifest, "version")
-        .ok_or("zap.toml: missing package version".to_string())?;
+        .ok_or("zepa.toml: missing package version".to_string())?;
     let dependencies = parse_dependencies(&manifest)?;
     validate_dependency_graph(dir, &dependencies)?;
-    let lock_path = dir.join("zap.lock");
+    let lock_path = lockfile_path(dir);
     let existing = fs::read_to_string(&lock_path)
-        .map_err(|_| "zap.lock: missing lockfile; run `zap lock` first".to_string())?;
+        .map_err(|_| "zepa.lock: missing lockfile; run `zepa lock` first".to_string())?;
     let lockfile_version = existing
         .lines()
         .find_map(|line| line.trim().strip_prefix("lockfile_version = "))
         .and_then(|value| value.trim().parse::<u32>().ok())
-        .ok_or_else(|| "zap.lock: missing or invalid lockfile_version".to_string())?;
+        .ok_or_else(|| "zepa.lock: missing or invalid lockfile_version".to_string())?;
     if lockfile_version >= 2 {
-        return Ok("zap.lock is already at lockfile version 2".to_string());
+        return Ok("zepa.lock is already at lockfile version 2".to_string());
     }
     if lockfile_version != 1 {
         return Err(format!(
-            "zap.lock: unsupported lockfile version {lockfile_version}; upgrade Zap"
+            "zepa.lock: unsupported lockfile version {lockfile_version}; upgrade Zepa"
         ));
     }
     let has_registry_dependencies = dependencies
         .values()
         .any(|dependency| matches!(dependency, DependencySpec::Requirement(_)));
     if !has_registry_dependencies {
-        return Ok("zap.lock does not require migration; it has no registry dependencies".into());
+        return Ok("zepa.lock does not require migration; it has no registry dependencies".into());
     }
-    if std::env::var_os("ZAP_REGISTRY_INDEX").is_none() {
+    if crate::env_compat::env_var_os("ZEPA_REGISTRY_INDEX").is_none() {
         return Err(
-            "zap.lock: legacy registry lockfile requires migration; set ZAP_REGISTRY_INDEX and run `zap lock-migrate`".into(),
+            "zepa.lock: legacy registry lockfile requires migration; set ZEPA_REGISTRY_INDEX and run `zepa lock-migrate`".into(),
         );
     }
     let resolved = resolve_registry_dependencies(dir, &dependencies, true, None)?;
     let content = canonical_lockfile(&name, &version, &dependencies, &resolved);
-    fs::write(&lock_path, content)
-        .map_err(|e| format!("zap.lock: cannot write migrated lockfile: {e}"))?;
+    // Always write the primary name; a legacy zap.lock is left in place.
+    fs::write(dir.join("zepa.lock"), content)
+        .map_err(|e| format!("zepa.lock: cannot write migrated lockfile: {e}"))?;
     Ok(format!(
-        "migrated zap.lock from version 1 to version 2 with {} resolved registry packages",
+        "migrated zepa.lock from version 1 to version 2 with {} resolved registry packages",
         resolved.len()
     ))
 }
 
 pub(crate) fn install_dependencies(dir: &Path) -> Result<String, String> {
-    let manifest_path = dir.join("zap.toml");
+    let manifest_path = manifest_path(dir);
     let manifest = read_limited_text(&manifest_path, "manifest read")?;
-    manifest_value(&manifest, "name").ok_or("zap.toml: missing package name".to_string())?;
-    manifest_value(&manifest, "version").ok_or("zap.toml: missing package version".to_string())?;
+    manifest_value(&manifest, "name").ok_or("zepa.toml: missing package name".to_string())?;
+    manifest_value(&manifest, "version").ok_or("zepa.toml: missing package version".to_string())?;
     let dependencies = parse_dependencies(&manifest)?;
     let locked = validate_lockfile(dir, &manifest, false)?;
     let resolved = resolve_registry_dependencies(dir, &dependencies, false, Some(&locked))?;
@@ -1409,21 +1489,21 @@ fn format_install_report(packages: &[LockedRegistryPackage], fallback_count: usi
 }
 
 pub(crate) fn update_dependencies(dir: &Path) -> Result<String, String> {
-    let manifest_path = dir.join("zap.toml");
+    let manifest_path = manifest_path(dir);
     let manifest = read_limited_text(&manifest_path, "manifest read")?;
-    validate_package_metadata(&manifest, "zap.toml")?;
+    validate_package_metadata(&manifest, "zepa.toml")?;
     let name =
-        manifest_value(&manifest, "name").ok_or("zap.toml: missing package name".to_string())?;
+        manifest_value(&manifest, "name").ok_or("zepa.toml: missing package name".to_string())?;
     let version = manifest_value(&manifest, "version")
-        .ok_or("zap.toml: missing package version".to_string())?;
+        .ok_or("zepa.toml: missing package version".to_string())?;
     let dependencies = parse_dependencies(&manifest)?;
     validate_dependency_graph(dir, &dependencies)?;
     let resolved = resolve_registry_dependencies(dir, &dependencies, true, None)?;
     let content = canonical_lockfile(&name, &version, &dependencies, &resolved);
-    fs::write(dir.join("zap.lock"), content)
-        .map_err(|e| format!("zap.lock: cannot write lockfile: {e}"))?;
+    fs::write(dir.join("zepa.lock"), content)
+        .map_err(|e| format!("zepa.lock: cannot write lockfile: {e}"))?;
     Ok(format!(
-        "updated zap.lock with {} dependencies",
+        "updated zepa.lock with {} dependencies",
         dependencies.len()
     ))
 }
@@ -1444,7 +1524,7 @@ fn validate_locked_registry_set(
             return Ok(());
         }
         return Err(
-            "zap.lock: resolved registry packages exist but manifest has no registry dependencies"
+            "zepa.lock: resolved registry packages exist but manifest has no registry dependencies"
                 .into(),
         );
     }
@@ -1452,10 +1532,10 @@ fn validate_locked_registry_set(
         let package = locked
             .iter()
             .find(|package| package.name == *name)
-            .ok_or_else(|| format!("zap.lock: locked package `{name}` is missing"))?;
+            .ok_or_else(|| format!("zepa.lock: locked package `{name}` is missing"))?;
         if !version_satisfies_requirement(&package.version, requirement)? {
             return Err(format!(
-                "zap.lock: locked package `{name}` version {} does not satisfy `{requirement}`",
+                "zepa.lock: locked package `{name}` version {} does not satisfy `{requirement}`",
                 package.version
             ));
         }
@@ -1484,10 +1564,8 @@ fn resolve_registry_dependencies(
     update: bool,
     locked: Option<&[LockedRegistryPackage]>,
 ) -> Result<Vec<LockedRegistryPackage>, String> {
-    let cache_root = std::env::var_os("ZAP_CACHE_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| project_dir.join(".zap/cache"));
-    let Some(index_path) = std::env::var_os("ZAP_REGISTRY_INDEX") else {
+    let cache_root = project_cache_root(project_dir);
+    let Some(index_path) = crate::env_compat::env_var_os("ZEPA_REGISTRY_INDEX") else {
         let locked = locked.unwrap_or_default();
         if !update && !locked.is_empty() {
             validate_locked_registry_set(dependencies, locked)?;
@@ -1518,7 +1596,7 @@ fn resolve_registry_dependencies(
         read_index_source_with_credentials(&index_source, &credentials)?
     };
     let index_path = PathBuf::from(&index_source);
-    let offline = std::env::var_os("ZAP_OFFLINE").is_some();
+    let offline = crate::env_compat::env_var_os("ZEPA_OFFLINE").is_some();
     let trusted_policy = crate::registry::load_effective_trusted_registry_policy()?;
     let roots = dependencies
         .iter()
@@ -1536,11 +1614,12 @@ fn resolve_registry_dependencies(
         let locked = locked.unwrap_or_default();
         if roots.is_empty() {
             if !locked.is_empty() {
-                return Err("zap.lock: resolved registry packages exist but manifest has no registry dependencies".into());
+                return Err("zepa.lock: resolved registry packages exist but manifest has no registry dependencies".into());
             }
         } else if !locked.is_empty() && locked != resolved_locked {
             return Err(
-                "zap.lock: registry resolution differs from the lockfile; run `zap update`".into(),
+                "zepa.lock: registry resolution differs from the lockfile; run `zepa update`"
+                    .into(),
             );
         }
     }
@@ -1719,7 +1798,7 @@ fn test_module_base(path: &Path) -> PathBuf {
         starting
     };
     loop {
-        if current.join("zap.toml").is_file() {
+        if manifest_path(current).is_file() {
             return current.to_path_buf();
         }
         match current.parent() {
@@ -1729,7 +1808,7 @@ fn test_module_base(path: &Path) -> PathBuf {
     }
 }
 
-pub(crate) fn run_zap_tests(dir: &Path, options: &TestOptions) -> Result<usize, String> {
+pub(crate) fn run_zepa_tests(dir: &Path, options: &TestOptions) -> Result<usize, String> {
     let mut files = Vec::new();
     collect_test_files(dir, &mut files)?;
     files.sort();
@@ -1810,15 +1889,15 @@ pub(crate) fn run_conformance(dir: &Path) -> Result<(), String> {
     // Find legacy Python
     let legacy_python = find_legacy_python()?;
 
-    let legacy_zap = dir.join("legacy/zap.py");
-    if !legacy_zap.exists() {
-        return Err(format!("legacy Zap not found: {}", legacy_zap.display()));
+    let legacy_zepa = dir.join("legacy/zap.py");
+    if !legacy_zepa.exists() {
+        return Err(format!("legacy Zepa not found: {}", legacy_zepa.display()));
     }
 
     // Parse manifest
     let cases = parse_manifest(&manifest)?;
 
-    let work_dir = std::env::temp_dir().join(format!("zap-conformance-{}", std::process::id()));
+    let work_dir = std::env::temp_dir().join(format!("zepa-conformance-{}", std::process::id()));
     std::fs::create_dir_all(&work_dir).map_err(|e| format!("create work dir: {e}"))?;
 
     let mut failures = 0;
@@ -1839,7 +1918,7 @@ pub(crate) fn run_conformance(dir: &Path) -> Result<(), String> {
         // Run legacy
         let legacy_status = run_engine_python(
             &legacy_python,
-            &legacy_zap,
+            &legacy_zepa,
             &source,
             &legacy_out,
             &legacy_err,
@@ -1897,6 +1976,13 @@ pub(crate) fn run_conformance(dir: &Path) -> Result<(), String> {
 
 fn find_native_binary(dir: &Path) -> Result<PathBuf, String> {
     let candidates = [
+        dir.join("native/target/release/zepa"),
+        dir.join("native/target/release/zepa.exe"),
+        dir.join("native/target/debug/zepa"),
+        dir.join("native/target/debug/zepa.exe"),
+        dir.join("bin/zepa"),
+        dir.join("bin/zepa.exe"),
+        // Legacy pre-rename binary names, accepted as a fallback.
         dir.join("native/target/release/zap"),
         dir.join("native/target/release/zap.exe"),
         dir.join("native/target/debug/zap"),
@@ -1909,11 +1995,11 @@ fn find_native_binary(dir: &Path) -> Result<PathBuf, String> {
             return Ok(candidate.clone());
         }
     }
-    Err("native binary not found; build native/Cargo.toml or set ZAP_BIN".into())
+    Err("native binary not found; build native/Cargo.toml or set ZEPA_BIN (legacy ZAP_BIN is also read)".into())
 }
 
 fn find_legacy_python() -> Result<String, String> {
-    if let Ok(python) = std::env::var("ZAP_LEGACY_PYTHON") {
+    if let Ok(python) = crate::env_compat::env_var("ZEPA_LEGACY_PYTHON") {
         if which(&python) {
             return Ok(python);
         }
@@ -1971,13 +2057,13 @@ fn run_engine(native_bin: &Path, source: &Path, out: &Path, err: &Path) -> Resul
 
 fn run_engine_python(
     python: &str,
-    zap: &Path,
+    zepa: &Path,
     source: &Path,
     out: &Path,
     err: &Path,
 ) -> Result<i32, String> {
     let mut cmd = Command::new(python);
-    cmd.arg(zap).arg("run").arg(source);
+    cmd.arg(zepa).arg("run").arg(source);
     let output = cmd
         .stdout(std::fs::File::create(out).map_err(|e| format!("create out: {e}"))?)
         .stderr(std::fs::File::create(err).map_err(|e| format!("create err: {e}"))?)
@@ -2017,7 +2103,7 @@ mod lockfile_security_tests {
 
     #[test]
     fn qualified_bootstrap_imports_resolve_from_nested_modules() {
-        let root = std::env::temp_dir().join(format!("zap-resolve-module-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-resolve-module-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("bootstrap/b1")).expect("create parser directory");
         fs::create_dir_all(root.join("bootstrap/b2")).expect("create checker directory");
@@ -2079,7 +2165,7 @@ mod lockfile_security_tests {
             })
             .collect::<String>();
         let root = std::env::temp_dir().join(format!(
-            "zap-locked-cache-e2e-{}-{}",
+            "zepa-locked-cache-e2e-{}-{}",
             std::process::id(),
             test_name
         ));
@@ -2121,29 +2207,29 @@ mod lockfile_security_tests {
 
     #[test]
     fn strict_project_validation_requires_a_lockfile() {
-        let root = std::env::temp_dir().join(format!("zap-strict-build-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-strict-build-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("temporary project directory");
         fs::write(
-            root.join("zap.toml"),
+            root.join("zepa.toml"),
             "[package]\nname = \"strict-build\"\nversion = \"0.1.0\"\nmain = \"main.zp\"\n",
         )
         .expect("manifest");
         fs::write(root.join("main.zp"), "say 1\n").expect("main source");
         assert!(validate_project(&root).is_ok());
         let error =
-            validate_project_locked(&root).expect_err("locked validation must require zap.lock");
-        assert!(error.contains("zap.lock: missing lockfile"));
+            validate_project_locked(&root).expect_err("locked validation must require zepa.lock");
+        assert!(error.contains("zepa.lock: missing lockfile"));
         let _ = fs::remove_dir_all(root);
     }
 
     #[test]
     fn project_validation_rejects_syntax_errors_in_main_source() {
-        let root = std::env::temp_dir().join(format!("zap-check-syntax-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-check-syntax-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("temporary project directory");
         fs::write(
-            root.join("zap.toml"),
+            root.join("zepa.toml"),
             "[package]\nname = \"check-syntax\"\nversion = \"0.1.0\"\nmain = \"main.zp\"\n",
         )
         .expect("manifest");
@@ -2164,7 +2250,7 @@ mod lockfile_security_tests {
         use std::os::unix::fs::symlink;
         use std::path::Path;
 
-        let root = std::env::temp_dir().join(format!("zap-test-discovery-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-test-discovery-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let tests = root.join("tests");
         let nested = tests.join("nested");
@@ -2175,6 +2261,27 @@ mod lockfile_security_tests {
         collect_test_files(Path::new(&tests), &mut files).expect("test discovery should finish");
         assert_eq!(files.len(), 1);
         assert!(files[0].ends_with("smoke_test.zp"));
+        let _ = fs::remove_dir_all(root);
+    }
+    #[test]
+    fn manifest_and_lockfile_paths_prefer_zepa_with_legacy_fallback() {
+        let root =
+            std::env::temp_dir().join(format!("zepa-config-fallback-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("temporary project directory");
+        // Neither present: primary path is reported (for errors/writes).
+        assert_eq!(super::manifest_path(&root), root.join("zepa.toml"));
+        assert_eq!(super::lockfile_path(&root), root.join("zepa.lock"));
+        // Legacy only: fallback reads the legacy files.
+        fs::write(root.join("zap.toml"), "[package]\n").expect("legacy manifest");
+        fs::write(root.join("zap.lock"), "lockfile_version = 1\n").expect("legacy lockfile");
+        assert_eq!(super::manifest_path(&root), root.join("zap.toml"));
+        assert_eq!(super::lockfile_path(&root), root.join("zap.lock"));
+        // Both present: zepa wins.
+        fs::write(root.join("zepa.toml"), "[package]\n").expect("manifest");
+        fs::write(root.join("zepa.lock"), "lockfile_version = 1\n").expect("lockfile");
+        assert_eq!(super::manifest_path(&root), root.join("zepa.toml"));
+        assert_eq!(super::lockfile_path(&root), root.join("zepa.lock"));
         let _ = fs::remove_dir_all(root);
     }
 }

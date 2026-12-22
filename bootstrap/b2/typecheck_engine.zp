@@ -159,7 +159,7 @@ export fn b2c_error(source_name, node, code, message):
 
 export fn b2c_syntax_error(source_name, node, message):
     let location = b2c_location(node)
-    return {"code": "ZAP-SYNTAX-001", "column": location["column"], "help": "Review the surrounding Zap syntax.", "kind": "SyntaxError", "line": location["line"], "message": message, "notes": [], "severity": "error", "source_name": source_name}
+    return {"code": "ZEPA-SYNTAX-001", "column": location["column"], "help": "Review the surrounding Zepa syntax.", "kind": "SyntaxError", "line": location["line"], "message": message, "notes": [], "severity": "error", "source_name": source_name}
 
 export fn b2c_assignable(expected, actual):
     if expected == "any" or actual == "any":
@@ -264,18 +264,18 @@ export fn b2c_binary_errors(node, operator, left, right, source_name):
     let errors = []
     if operator == "and" or operator == "or":
         if left != "bool" and left != "any":
-            errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "logical operator expects bool, got " + left))
+            errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "logical operator expects bool, got " + left))
         if right != "bool" and right != "any":
-            errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "logical operator expects bool, got " + right))
+            errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "logical operator expects bool, got " + right))
     if operator == "subtract" or operator == "multiply" or operator == "divide" or operator == "remainder":
         if left != "number" and left != "any":
-            errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "arithmetic operator expects number, got " + left))
+            errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "arithmetic operator expects number, got " + left))
         if right != "number" and right != "any":
-            errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "arithmetic operator expects number, got " + right))
+            errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "arithmetic operator expects number, got " + right))
     if operator == "add" and not ((left == "number" and right == "number") or (left == "text" and right == "text") or left == "any" or right == "any"):
-        errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "addition expects two numbers or two texts, got " + left + " and " + right))
+        errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "addition expects two numbers or two texts, got " + left + " and " + right))
     if (operator == "less" or operator == "less_equal" or operator == "greater" or operator == "greater_equal") and b2c_binary_type(operator, left, right) == "any":
-        errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "comparison expects two numbers or two texts, got " + left + " and " + right))
+        errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "comparison expects two numbers or two texts, got " + left + " and " + right))
     return errors
 
 export fn b2c_unify_template(template, actual, parameters, substitutions):
@@ -361,14 +361,14 @@ export fn b2c_builtin_call_type(name, argument_types):
 export fn b2c_call_errors(node, function, argument_types, parameters, substitutions, source_name):
     let errors = []
     if len(function["params"]) != len(argument_types):
-        return append(errors, b2c_error(source_name, node, "ZAP-TYPE-003", "function '" + function["name"] + "' received an invalid argument count"))
+        return append(errors, b2c_error(source_name, node, "ZEPA-TYPE-003", "function '" + function["name"] + "' received an invalid argument count"))
     let index = 0
     for parameter in function["params"]:
         let expected = parameter["annotation"]
         if len(parameters) > 0:
             expected = b2c_substitute(expected, parameters, substitutions)
         if not b2c_assignable(expected, argument_types[index]) and argument_types[index] != "any":
-            errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-004", "argument '" + parameter["name"] + "' for '" + function["name"] + "' expects " + expected + ", got " + argument_types[index]))
+            errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-004", "argument '" + parameter["name"] + "' for '" + function["name"] + "' expects " + expected + ", got " + argument_types[index]))
         index = index + 1
     return errors
 
@@ -385,7 +385,7 @@ export fn b2c_infer_call(node, environment, functions, source_name):
         return b2c_result(builtin, errors)
     let function = b2c_find_function(functions, name)
     if function == none:
-        return b2c_result("any", append(errors, b2c_error(source_name, node, "ZAP-TYPE-005", "unknown function '" + name + "'")))
+        return b2c_result("any", append(errors, b2c_error(source_name, node, "ZEPA-TYPE-005", "unknown function '" + name + "'")))
     let parameters = function["type_params"]
     let substitutions = []
     let explicit_type_args = []
@@ -393,7 +393,7 @@ export fn b2c_infer_call(node, environment, functions, source_name):
         explicit_type_args = node["type_args"]
     if len(parameters) > 0 and len(explicit_type_args) > 0:
         if len(explicit_type_args) != len(parameters):
-            errors = b2c_append_error_unique(errors, b2c_error(source_name, node, "ZAP-TYPE-003", "function '" + function["name"] + "' received an invalid type argument count"))
+            errors = b2c_append_error_unique(errors, b2c_error(source_name, node, "ZEPA-TYPE-003", "function '" + function["name"] + "' received an invalid type argument count"))
         let explicit_index = 0
         for parameter in parameters:
             if explicit_index < len(explicit_type_args):
@@ -411,7 +411,7 @@ export fn b2c_infer_call(node, environment, functions, source_name):
             let actual = b2c_substitution_lookup(substitutions, constraint["parameter"])
             let bound = b2c_substitute(constraint["bound"], parameters, substitutions)
             if actual != "any" and not b2c_assignable(bound, actual):
-                errors = b2c_append_error_unique(errors, b2c_error(source_name, node, "ZAP-TYPE-009", "generic parameter '" + constraint["parameter"] + "' requires " + bound + ", got " + actual))
+                errors = b2c_append_error_unique(errors, b2c_error(source_name, node, "ZEPA-TYPE-009", "generic parameter '" + constraint["parameter"] + "' requires " + bound + ", got " + actual))
     errors = b2c_append_errors(errors, b2c_call_errors(node, function, argument_types, parameters, substitutions, source_name))
     let return_type = function["return_type"]
     if len(parameters) > 0:
@@ -425,7 +425,7 @@ export fn b2c_infer_expr(node, environment, functions, source_name):
     if kind == "name":
         let binding = b2c_lookup(environment, node["name"])
         if not binding["initialized"]:
-            return b2c_result("any", [b2c_error(source_name, node, "ZAP-TYPE-006", "unknown variable '" + node["name"] + "'")])
+            return b2c_result("any", [b2c_error(source_name, node, "ZEPA-TYPE-006", "unknown variable '" + node["name"] + "'")])
         return b2c_result(binding["current"], [])
     if kind == "list":
         return b2c_infer_list(node, environment, functions, source_name)
@@ -436,11 +436,11 @@ export fn b2c_infer_expr(node, environment, functions, source_name):
         let errors = operand["errors"]
         if node["op"] == "not":
             if operand["type"] != "bool" and operand["type"] != "any":
-                errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "not expects bool, got " + operand["type"]))
+                errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "not expects bool, got " + operand["type"]))
             return b2c_result("bool", errors)
         if node["op"] == "negate":
             if operand["type"] != "number" and operand["type"] != "any":
-                errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-002", "negation expects number, got " + operand["type"]))
+                errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-002", "negation expects number, got " + operand["type"]))
             return b2c_result("number", errors)
         return b2c_result("any", errors)
     if kind == "binary":
@@ -456,11 +456,11 @@ export fn b2c_infer_expr(node, environment, functions, source_name):
         let parts = b2c_type_wrapper_parts(target["type"])
         if parts["wrapper"] == "list":
             if index["type"] != "number" and index["type"] != "any":
-                errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-007", "list index expects number, got " + index["type"]))
+                errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-007", "list index expects number, got " + index["type"]))
             return b2c_result(parts["inner"], errors)
         if parts["wrapper"] == "map":
             if not b2c_assignable(parts["key"], index["type"]) and index["type"] != "any":
-                errors = append(errors, b2c_error(source_name, node, "ZAP-TYPE-007", "map index expects " + parts["key"] + ", got " + index["type"]))
+                errors = append(errors, b2c_error(source_name, node, "ZEPA-TYPE-007", "map index expects " + parts["key"] + ", got " + index["type"]))
             return b2c_result(parts["value"], errors)
         return b2c_result("any", errors)
     if kind == "call":
@@ -609,7 +609,7 @@ export fn b2c_check_declaration(statement, state, functions, source_name):
     if statement["annotation"] != none:
         declared = statement["annotation"]
         if not b2c_assignable(declared, value["type"]):
-            errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZAP-TYPE-001", "variable '" + statement["name"] + "' expects " + declared + ", got " + value["type"]))
+            errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZEPA-TYPE-001", "variable '" + statement["name"] + "' expects " + declared + ", got " + value["type"]))
     let environment = b2c_bind(state["environment"], statement["name"], declared, value["type"], true)
     return b2c_state_with_edges(environment, errors, state["reachable"], state["breaks"], state["continues"])
 
@@ -618,10 +618,10 @@ export fn b2c_check_assignment(statement, state, functions, source_name):
     let errors = b2c_append_errors(state["errors"], value["errors"])
     let old = b2c_lookup(state["environment"], statement["name"])
     if not old["initialized"]:
-        errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZAP-TYPE-006", "unknown variable '" + statement["name"] + "'"))
+        errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZEPA-TYPE-006", "unknown variable '" + statement["name"] + "'"))
         return b2c_state_with_edges(state["environment"], errors, state["reachable"], state["breaks"], state["continues"])
     if not b2c_assignable(old["declared"], value["type"]):
-        errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZAP-TYPE-001", "variable '" + statement["name"] + "' expects " + old["declared"] + ", got " + value["type"]))
+        errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZEPA-TYPE-001", "variable '" + statement["name"] + "' expects " + old["declared"] + ", got " + value["type"]))
     return b2c_state_with_edges(b2c_reassign(state["environment"], statement["name"], value["type"]), errors, state["reachable"], state["breaks"], state["continues"])
 
 export fn b2c_check_block(statements, state, functions, expected_return, source_name):
@@ -641,7 +641,7 @@ export fn b2c_check_while(statement, state, functions, expected_return, source_n
         let condition = b2c_infer_expr(statement["condition"], head_environment, functions, source_name)
         let errors = b2c_append_errors(head_errors, condition["errors"])
         if condition["type"] != "bool" and condition["type"] != "any":
-            errors = b2c_append_error_unique(errors, b2c_error(source_name, statement["condition"], "ZAP-TYPE-002", "while condition expects bool, got " + condition["type"]))
+            errors = b2c_append_error_unique(errors, b2c_error(source_name, statement["condition"], "ZEPA-TYPE-002", "while condition expects bool, got " + condition["type"]))
         let paths = b2c_guard_paths(head_environment, statement["condition"])
         let body = b2c_check_block(statement["body"]["statements"], b2c_state_with_edges(paths["then"], errors, true, [], []), functions, expected_return, source_name)
         exit_environment = b2c_merge_env(state["environment"], exit_environment, paths["else"])
@@ -653,7 +653,7 @@ export fn b2c_check_while(statement, state, functions, expected_return, source_n
         head_errors = body["errors"]
         iteration = iteration + 1
     if not converged:
-        head_errors = b2c_append_error_unique(head_errors, b2c_error(source_name, statement, "ZAP-FLOW-001", "loop dataflow did not converge within the analysis limit"))
+        head_errors = b2c_append_error_unique(head_errors, b2c_error(source_name, statement, "ZEPA-FLOW-001", "loop dataflow did not converge within the analysis limit"))
     return b2c_state_with_edges(exit_environment, head_errors, true, state["breaks"], state["continues"])
 
 export fn b2c_check_for(statement, state, functions, expected_return, source_name):
@@ -669,7 +669,7 @@ export fn b2c_check_if(statement, state, functions, expected_return, source_name
     let condition = b2c_infer_expr(statement["condition"], state["environment"], functions, source_name)
     let errors = b2c_append_errors(state["errors"], condition["errors"])
     if condition["type"] != "bool" and condition["type"] != "any":
-        errors = b2c_append_error_unique(errors, b2c_error(source_name, statement["condition"], "ZAP-TYPE-002", "if condition expects bool, got " + condition["type"]))
+        errors = b2c_append_error_unique(errors, b2c_error(source_name, statement["condition"], "ZEPA-TYPE-002", "if condition expects bool, got " + condition["type"]))
     let paths = b2c_guard_paths(state["environment"], statement["condition"])
     let then_state = b2c_check_block(statement["then_branch"]["statements"], b2c_state_with_edges(paths["then"], errors, true, [], []), functions, expected_return, source_name)
     let else_state = b2c_state_with_edges(paths["else"], errors, true, [], [])
@@ -702,7 +702,7 @@ export fn b2c_check_statement(statement, state, functions, expected_return, sour
         let value = b2c_infer_expr(statement["value"], state["environment"], functions, source_name)
         let errors = b2c_append_errors(state["errors"], value["errors"])
         if expected_return != "any" and not b2c_assignable(expected_return, value["type"]):
-            errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZAP-TYPE-008", "return value expects " + expected_return + ", got " + value["type"]))
+            errors = b2c_append_error_unique(errors, b2c_error(source_name, statement, "ZEPA-TYPE-008", "return value expects " + expected_return + ", got " + value["type"]))
         return b2c_state_with_edges(state["environment"], errors, false, state["breaks"], state["continues"])
     if statement["kind"] == "break":
         return b2c_state_with_edges(state["environment"], state["errors"], false, append(state["breaks"], state), state["continues"])

@@ -34,7 +34,7 @@ The current B0 bootstrap implementation supports bounded collection inference:
 **Goal:** Support any expression as collection index, not just literals
 
 **Examples:**
-```zap
+```zepa
 let values: list<number> = [1, 2, 3]
 let i: number = 0
 let first: number = values[i]  # Currently unsupported
@@ -54,7 +54,7 @@ let value: number = data[key]  # Currently unsupported
 **Goal:** Support nested collections and deep indexing
 
 **Examples:**
-```zap
+```zepa
 let matrix: list<list<number>> = [[1, 2], [3, 4]]
 let cell: number = matrix[0][1]  # Currently unsupported
 
@@ -72,7 +72,7 @@ let value: number = nested["outer"]["inner"]  # Currently unsupported
 **Goal:** Allow users to define their own generic functions and classes
 
 **Examples:**
-```zap
+```zepa
 fn identity<T>(value: T) -> T:
     return value
 
@@ -95,7 +95,7 @@ class Container<T>:
 **Goal:** Support complex expressions involving collections
 
 **Examples:**
-```zap
+```zepa
 let result: list<number> = map([1, 2, 3], fn(x: number) -> number: return x * 2)
 let filtered: list<number> = filter(values, fn(x: number) -> bool: return x > 0)
 let flattened: list<number> = concat([[1, 2], [3, 4]])
@@ -112,7 +112,7 @@ let flattened: list<number> = concat([[1, 2], [3, 4]])
 ### 1. Rust Reference Parity
 - [ ] Collect Rust reference behavior for all proposed features
 - [ ] Create differential fixtures for each generalization
-- [ ] Verify diagnostic parity between Rust reference and Zap candidate
+- [ ] Verify diagnostic parity between Rust reference and Zepa candidate
 - [ ] Document any intentional deviations
 
 ### 2. Corpus Coverage
@@ -327,7 +327,7 @@ This work depends on:
 
 ## References
 
-- Current Zap type system specification
+- Current Zepa type system specification
 - Rust generic system documentation
 - TypeScript generic type system (for comparison)
 - Hindley-Milner type system (theoretical foundation)

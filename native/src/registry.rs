@@ -161,13 +161,13 @@ impl TrustedRegistryPolicy {
         self.origins.iter()
     }
 
-    /// Load an explicit allowlist from `ZAP_TRUSTED_REGISTRIES`.
+    /// Load an explicit allowlist from `ZEPA_TRUSTED_REGISTRIES`.
     /// Entries are comma-separated canonicalizable registry URLs. An unset
     /// variable means no remote registry is trusted; local file sources retain
     /// their existing explicit-local behavior.
     pub fn from_environment() -> Result<Self, String> {
         let mut policy = Self::new();
-        let Some(raw) = std::env::var_os("ZAP_TRUSTED_REGISTRIES") else {
+        let Some(raw) = crate::env_compat::env_var_os("ZEPA_TRUSTED_REGISTRIES") else {
             return Ok(policy);
         };
         let raw = raw
@@ -265,17 +265,41 @@ impl RegistryCredentialStore {
 }
 
 pub fn registry_policy_config_path() -> PathBuf {
-    if let Some(path) = std::env::var_os("ZAP_REGISTRY_CONFIG") {
+    if let Some(path) = crate::env_compat::env_var_os("ZEPA_REGISTRY_CONFIG") {
         return PathBuf::from(path);
     }
     if let Some(home) = std::env::var_os("HOME") {
-        return PathBuf::from(home).join(".config/zap/registry.json");
+        return PathBuf::from(home).join(".config/zepa/registry.json");
     }
-    PathBuf::from(".zap/registry.json")
+    PathBuf::from(".zepa/registry.json")
+}
+
+/// Read path for the registry config: the primary `zepa` location, with a
+/// legacy `zap` location read as fallback when only it exists. Saves
+/// always go to the primary path, migrating the config on first write.
+fn registry_policy_config_read_path() -> PathBuf {
+    let primary = registry_policy_config_path();
+    if primary.exists() || crate::env_compat::env_var_os("ZEPA_REGISTRY_CONFIG").is_some() {
+        return primary;
+    }
+    let legacy = if let Some(home) = std::env::var_os("HOME") {
+        PathBuf::from(home).join(".config/zap/registry.json")
+    } else {
+        PathBuf::from(".zap/registry.json")
+    };
+    if legacy.exists() {
+        eprintln!(
+            "warning: reading legacy registry config {}; it will be saved to {} on next write",
+            legacy.display(),
+            primary.display()
+        );
+        return legacy;
+    }
+    primary
 }
 
 pub fn load_effective_trusted_registry_policy() -> Result<TrustedRegistryPolicy, String> {
-    if std::env::var_os("ZAP_TRUSTED_REGISTRIES").is_some() {
+    if crate::env_compat::env_var_os("ZEPA_TRUSTED_REGISTRIES").is_some() {
         TrustedRegistryPolicy::from_environment()
     } else {
         load_trusted_registry_policy()
@@ -283,7 +307,7 @@ pub fn load_effective_trusted_registry_policy() -> Result<TrustedRegistryPolicy,
 }
 
 fn load_registry_config_root() -> Result<Value, String> {
-    let path = registry_policy_config_path();
+    let path = registry_policy_config_read_path();
     if !path.exists() {
         return Ok(serde_json::json!({}));
     }
@@ -386,9 +410,9 @@ pub enum RegistryAuthFailure {
 impl RegistryAuthFailure {
     pub fn code(self) -> &'static str {
         match self {
-            Self::MissingCredentials => "ZAP-REG-AUTH-001",
-            Self::InvalidCredentials => "ZAP-REG-AUTH-002",
-            Self::InsufficientPermissions => "ZAP-REG-AUTH-003",
+            Self::MissingCredentials => "ZEPA-REG-AUTH-001",
+            Self::InvalidCredentials => "ZEPA-REG-AUTH-002",
+            Self::InsufficientPermissions => "ZEPA-REG-AUTH-003",
         }
     }
 
@@ -430,7 +454,7 @@ fn validate_registry_token(token: &str) -> Result<(), String> {
 }
 
 /// Resolve a token with deterministic precedence: explicit argument, scoped
-/// credential store, then `ZAP_REGISTRY_TOKEN` for HTTPS requests.
+/// credential store, then `ZEPA_REGISTRY_TOKEN` for HTTPS requests.
 pub fn resolve_registry_token(
     source: &str,
     explicit: Option<&str>,
@@ -447,7 +471,7 @@ pub fn resolve_registry_token(
     if let Some(token) = credentials.resolve(source)? {
         return Ok(Some(token.to_string()));
     }
-    let Some(token) = std::env::var_os("ZAP_REGISTRY_TOKEN") else {
+    let Some(token) = crate::env_compat::env_var_os("ZEPA_REGISTRY_TOKEN") else {
         return Ok(None);
     };
     let token = token
@@ -577,7 +601,7 @@ fn normalize_registry_path(path: &str) -> Result<String, String> {
 
 /// Read a registry index from a local file, `file://` URL, or HTTP(S) URL.
 /// Remote access is deterministic at the response-byte level and is restricted
-/// to HTTPS unless `ZAP_ALLOW_INSECURE_HTTP=1` is explicitly set for fixtures.
+/// to HTTPS unless `ZEPA_ALLOW_INSECURE_HTTP=1` is explicitly set for fixtures.
 pub fn read_index_source(source: &str) -> Result<Vec<RegistryPackage>, String> {
     read_index_source_with_credentials(source, &RegistryCredentialStore::new())
 }
@@ -1061,7 +1085,7 @@ pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
 
 /// Publish a verified package archive to a registry endpoint.
 /// The endpoint receives the archive as the request body and package identity
-/// as stable headers; authentication is supplied through `ZAP_REGISTRY_TOKEN`.
+/// as stable headers; authentication is supplied through `ZEPA_REGISTRY_TOKEN`.
 pub fn publish_package(
     registry_url: &str,
     archive: &Path,
@@ -1070,7 +1094,7 @@ pub fn publish_package(
 ) -> Result<(), String> {
     let pinned_agent = restricted_registry_agent(
         registry_url,
-        std::env::var("ZAP_UNTRUSTED").as_deref() == Ok("1"),
+        crate::env_compat::env_var("ZEPA_UNTRUSTED").as_deref() == Ok("1"),
     )?;
     let agent = pinned_agent.unwrap_or_else(|| ureq::builder().redirects(0).build());
     publish_package_with_agent(&agent, registry_url, archive, package, token)
@@ -1096,6 +1120,10 @@ fn publish_package_with_agent(
     let mut request = agent
         .post(registry_url)
         .set("Content-Type", "application/octet-stream")
+        .set("X-Zepa-Package-Name", &package.name)
+        .set("X-Zepa-Package-Version", &package.version)
+        .set("X-Zepa-Package-Checksum", &package.checksum)
+        // Legacy headers for pre-rename registry servers (dual-send).
         .set("X-Zap-Package-Name", &package.name)
         .set("X-Zap-Package-Version", &package.version)
         .set("X-Zap-Package-Checksum", &package.checksum);
@@ -1468,9 +1496,13 @@ fn handle_registry_connection(
                     .map_err(|_| "invalid content length".to_string())?;
             }
             "authorization" => authorization = Some(value.to_string()),
-            "x-zap-package-name" => package_name = Some(value.to_string()),
-            "x-zap-package-version" => package_version = Some(value.to_string()),
-            "x-zap-package-checksum" => package_checksum = Some(value.to_string()),
+            "x-zepa-package-name" | "x-zap-package-name" => package_name = Some(value.to_string()),
+            "x-zepa-package-version" | "x-zap-package-version" => {
+                package_version = Some(value.to_string())
+            }
+            "x-zepa-package-checksum" | "x-zap-package-checksum" => {
+                package_checksum = Some(value.to_string())
+            }
             _ => {}
         }
     }
@@ -1528,7 +1560,7 @@ fn handle_registry_connection(
                 .publish_lock
                 .lock()
                 .map_err(|_| "registry publish lock poisoned".to_string())?;
-            let temporary = registry_root.join(".zap-registry-request.pkg");
+            let temporary = registry_root.join(".zepa-registry-request.pkg");
             fs::write(&temporary, body)
                 .map_err(|error| format!("registry request staging failed: {error}"))?;
             let result = persist_registry_package(
@@ -1627,7 +1659,7 @@ fn fetch_source_with_agent_timeout(
     credentials: &RegistryCredentialStore,
     timeout: Duration,
 ) -> Result<Vec<u8>, String> {
-    let untrusted = std::env::var("ZAP_UNTRUSTED").as_deref() == Ok("1");
+    let untrusted = crate::env_compat::env_var("ZEPA_UNTRUSTED").as_deref() == Ok("1");
     if let Some(path) = source.strip_prefix("file://") {
         if untrusted {
             return Err(
@@ -1794,9 +1826,9 @@ fn blocked_registry_network_ip(ip: IpAddr) -> bool {
 fn require_secure_transport(source: &str) -> Result<(), String> {
     let origin = normalize_registry_origin(source)?;
     if origin.scheme == RegistryScheme::Http
-        && std::env::var("ZAP_ALLOW_INSECURE_HTTP").as_deref() != Ok("1")
+        && crate::env_compat::env_var("ZEPA_ALLOW_INSECURE_HTTP").as_deref() != Ok("1")
     {
-        return Err("insecure HTTP registry transport is disabled; use HTTPS or set ZAP_ALLOW_INSECURE_HTTP=1 for local fixtures".to_string());
+        return Err("insecure HTTP registry transport is disabled; use HTTPS or set ZEPA_ALLOW_INSECURE_HTTP=1 for local fixtures".to_string());
     }
     if !matches!(origin.scheme, RegistryScheme::Http | RegistryScheme::Https) {
         return Err(format!(
@@ -2080,7 +2112,7 @@ mod tests {
         let (url, agent, handle) =
             authenticated_tls_fixture("POST", "publish-token", "", "201 Created");
         let root =
-            std::env::temp_dir().join(format!("zap-registry-tls-publish-{}", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-registry-tls-publish-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let archive = root.join("source.pkg");
         fs::write(&archive, b"package").unwrap();
@@ -2167,17 +2199,17 @@ mod tests {
     fn authentication_errors_have_stable_codes_and_no_secret_content() {
         assert_eq!(
             registry_auth_failure_message(401, "https://Example.test/api", None).unwrap(),
-            "registry authentication error [ZAP-REG-AUTH-001]: credentials required for https://example.test/api"
+            "registry authentication error [ZEPA-REG-AUTH-001]: credentials required for https://example.test/api"
         );
         assert_eq!(
             registry_auth_failure_message(401, "https://example.test/api", Some("secret-token"))
                 .unwrap(),
-            "registry authentication error [ZAP-REG-AUTH-002]: credentials rejected for https://example.test/api"
+            "registry authentication error [ZEPA-REG-AUTH-002]: credentials rejected for https://example.test/api"
         );
         assert_eq!(
             registry_auth_failure_message(403, "https://example.test/api", Some("secret-token"))
                 .unwrap(),
-            "registry authentication error [ZAP-REG-AUTH-003]: permission denied for https://example.test/api"
+            "registry authentication error [ZEPA-REG-AUTH-003]: permission denied for https://example.test/api"
         );
         assert!(!registry_auth_failure_message(
             401,
@@ -2195,7 +2227,7 @@ mod tests {
             "https://EXAMPLE.test",
             "https://example.test:443/api///",
             "http://registry.test:8080/team/./packages",
-            "file:///var/lib/zap/registry///",
+            "file:///var/lib/zepa/registry///",
             "file://relative/path",
             "https://[::1]:443/api",
         ];
@@ -2461,7 +2493,7 @@ mod tests {
 
     #[test]
     fn index_is_sorted_and_exact_lookup_is_deterministic() {
-        let root = std::env::temp_dir().join(format!("zap-registry-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-registry-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let index = root.join("index.json");
         let checksum = sha256_hex(b"package");
@@ -2474,7 +2506,8 @@ mod tests {
 
     #[test]
     fn file_backed_index_and_source_use_the_same_validation() {
-        let root = std::env::temp_dir().join(format!("zap-registry-source-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("zepa-registry-source-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let package_path = root.join("package.pkg");
         let index_path = root.join("index.json");
@@ -2499,7 +2532,7 @@ mod tests {
 
     #[test]
     fn publish_rejects_bad_checksum_before_network_access() {
-        let root = std::env::temp_dir().join(format!("zap-publish-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-publish-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let archive = root.join("package.pkg");
         fs::write(&archive, b"package").unwrap();
@@ -2519,15 +2552,15 @@ mod tests {
 
     fn with_insecure_http<T>(operation: impl FnOnce() -> T) -> T {
         let _guard = ENV_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap();
-        std::env::set_var("ZAP_ALLOW_INSECURE_HTTP", "1");
+        std::env::set_var("ZEPA_ALLOW_INSECURE_HTTP", "1");
         let result = operation();
-        std::env::remove_var("ZAP_ALLOW_INSECURE_HTTP");
+        std::env::remove_var("ZEPA_ALLOW_INSECURE_HTTP");
         result
     }
 
     fn with_secure_http<T>(operation: impl FnOnce() -> T) -> T {
         let _guard = ENV_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap();
-        std::env::remove_var("ZAP_ALLOW_INSECURE_HTTP");
+        std::env::remove_var("ZEPA_ALLOW_INSECURE_HTTP");
         operation()
     }
 
@@ -2749,7 +2782,7 @@ mod tests {
         assert_eq!(
             error,
             format!(
-                "registry authentication error [ZAP-REG-AUTH-001]: credentials required for {url}/index.json"
+                "registry authentication error [ZEPA-REG-AUTH-001]: credentials required for {url}/index.json"
             )
         );
     }
@@ -2763,7 +2796,7 @@ mod tests {
         assert_eq!(
             error,
             format!(
-                "registry authentication error [ZAP-REG-AUTH-003]: permission denied for {url}/index.json"
+                "registry authentication error [ZEPA-REG-AUTH-003]: permission denied for {url}/index.json"
             )
         );
     }
@@ -2780,7 +2813,7 @@ mod tests {
 
     #[test]
     fn registry_publish_reports_service_http_status() {
-        let root = std::env::temp_dir().join(format!("zap-publish-http-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-publish-http-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let archive = root.join("package.pkg");
         fs::write(&archive, b"package").unwrap();
@@ -2805,7 +2838,7 @@ mod tests {
 
     #[test]
     fn cache_write_and_verification_use_checksum_path() {
-        let root = std::env::temp_dir().join(format!("zap-cache-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-cache-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let source = root.join("source.pkg");
         fs::write(&source, b"package").unwrap();
@@ -3098,7 +3131,7 @@ mod tests {
 
     #[test]
     fn cache_pruning_keeps_referenced_packages_and_removes_temporary_files() {
-        let root = std::env::temp_dir().join(format!("zap-cache-prune-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zepa-cache-prune-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let checksum = sha256_hex(b"package");
         let keep = RegistryPackage {
@@ -3132,7 +3165,7 @@ mod tests {
     #[test]
     fn cache_gc_dry_run_is_sorted_and_non_destructive() {
         let root =
-            std::env::temp_dir().join(format!("zap-cache-gc-dry-run-{}", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-cache-gc-dry-run-{}", std::process::id()));
         let cache = root.join("cache");
         fs::create_dir_all(cache.join("zeta/1.0.0")).unwrap();
         fs::create_dir_all(cache.join("alpha/1.0.0")).unwrap();
@@ -3157,7 +3190,7 @@ mod tests {
     #[test]
     fn authenticated_persistence_commits_artifact_and_signed_index() {
         let root =
-            std::env::temp_dir().join(format!("zap-registry-persist-{}", std::process::id()));
+            std::env::temp_dir().join(format!("zepa-registry-persist-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let archive = root.join("source.pkg");
         fs::write(&archive, b"package").unwrap();
@@ -3229,7 +3262,7 @@ mod tests {
     #[test]
     fn managed_registry_service_authenticates_and_persists_packages() {
         let root = std::env::temp_dir().join(format!(
-            "zap-registry-service-{}-{}",
+            "zepa-registry-service-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3269,7 +3302,7 @@ mod tests {
         assert!(String::from_utf8_lossy(&unauthorized_publish_response).starts_with("HTTP/1.1 401"));
 
         let invalid_identity_request = format!(
-            "POST /publish HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer token\r\nX-Zap-Package-Name: ../escape\r\nX-Zap-Package-Version: 1.0.0\r\nX-Zap-Package-Checksum: {checksum}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            "POST /publish HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer token\r\nX-Zepa-Package-Name: ../escape\r\nX-Zepa-Package-Version: 1.0.0\r\nX-Zepa-Package-Checksum: {checksum}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             bytes.len()
         );
         let mut invalid_identity_bytes = invalid_identity_request.into_bytes();
@@ -3278,7 +3311,7 @@ mod tests {
         assert!(String::from_utf8_lossy(&invalid_identity_response).starts_with("HTTP/1.1 400"));
 
         let publish_request = format!(
-            "POST /publish HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer token\r\nX-Zap-Package-Name: demo\r\nX-Zap-Package-Version: 1.0.0\r\nX-Zap-Package-Checksum: {checksum}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            "POST /publish HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer token\r\nX-Zepa-Package-Name: demo\r\nX-Zepa-Package-Version: 1.0.0\r\nX-Zepa-Package-Checksum: {checksum}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             bytes.len()
         );
         let mut publish_bytes = publish_request.into_bytes();
@@ -3287,7 +3320,7 @@ mod tests {
         assert!(String::from_utf8_lossy(&publish_response).starts_with("HTTP/1.1 201"));
 
         let bad_checksum_request = format!(
-            "POST /publish HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer token\r\nX-Zap-Package-Name: mismatch\r\nX-Zap-Package-Version: 1.0.0\r\nX-Zap-Package-Checksum: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            "POST /publish HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer token\r\nX-Zepa-Package-Name: mismatch\r\nX-Zepa-Package-Version: 1.0.0\r\nX-Zepa-Package-Checksum: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             "0".repeat(64),
             bytes.len()
         );

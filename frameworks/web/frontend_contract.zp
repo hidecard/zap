@@ -1,4 +1,4 @@
-# Zap-owned frontend interoperability contract.
+# Zepa-owned frontend interoperability contract.
 # HTML, CSS, and JavaScript are ordinary browser assets. A Node-based build
 # tool may be used optionally, but it is not required to run this project.
 
@@ -15,4 +15,4 @@ export fn frontend_asset(request):
     return web_static("assets/" + request["params"]["path"], "public")
 
 export fn frontend_tasks_api(request):
-    return {"status": 200, "body": json({"tasks": [{"id": 1, "title": "Learn Zap Web", "done": true}, {"id": 2, "title": "Build with HTML, CSS, and JS", "done": false}], "request_id": request["request_id"]})}
+    return {"status": 200, "body": json({"tasks": [{"id": 1, "title": "Learn Zepa Web", "done": true}, {"id": 2, "title": "Build with HTML, CSS, and JS", "done": false}], "request_id": request["request_id"]})}

@@ -1,8 +1,8 @@
-# Zap Release Signing နှင့် Verification
+# Zepa Release Signing နှင့် Verification
 
 ## အကျုံးဝင်မှု
 
-Zap release signing သည် ephemeral CI GPG keyring ကို အသုံးပြုပါသည်။ Repository ထဲတွင် scripts နှင့် policy များသာ ရှိပြီး private signing key သို့မဟုတ် passphrase မရှိပါ။ လိုအပ်သော private-key secret မရှိပါက release workflow သည် fail closed ဖြစ်ပါသည်။
+Zepa release signing သည် ephemeral CI GPG keyring ကို အသုံးပြုပါသည်။ Repository ထဲတွင် scripts နှင့် policy များသာ ရှိပြီး private signing key သို့မဟုတ် passphrase မရှိပါ။ လိုအပ်သော private-key secret မရှိပါက release workflow သည် fail closed ဖြစ်ပါသည်။
 
 ## လိုအပ်သော Protected Secrets
 
@@ -10,8 +10,8 @@ Protected GitHub Actions release environment ထဲတွင် အောက်�
 
 | Secret | လိုအပ်မှု | ရည်ရွယ်ချက် |
 |---|---:|---|
-| `ZAP_RELEASE_GPG_PRIVATE_KEY` | Yes | Ephemeral runner keyring အတွင်းသာ အသုံးပြုမည့် ASCII-armored private key |
-| `ZAP_RELEASE_GPG_PASSPHRASE` | Optional | Protected private key အတွက် passphrase; မထည့်ပါက ရည်ရွယ်ချက်ရှိရှိ unprotected CI key ဖြစ်ရမည် |
+| `ZEPA_RELEASE_GPG_PRIVATE_KEY` | Yes | Ephemeral runner keyring အတွင်းသာ အသုံးပြုမည့် ASCII-armored private key |
+| `ZEPA_RELEASE_GPG_PASSPHRASE` | Optional | Protected private key အတွက် passphrase; မထည့်ပါက ရည်ရွယ်ချက်ရှိရှိ unprotected CI key ဖြစ်ရမည် |
 
 Private key ကို runner ၏ temporary `GNUPGHOME` ထဲသို့သာ import လုပ်ရမည်။ Commit မလုပ်ရ၊ example file ထဲ မထည့်ရ၊ logs ထဲ မထုတ်ရ၊ release asset အဖြစ် မပါဝင်ရပါ။
 
@@ -23,7 +23,7 @@ Workflow သည် signing key ၏ public portion ကိုသာ အောက�
 GNUPGHOME="$GNUPGHOME" \
 SIGNING_KEY_ID="$SIGNING_KEY_ID" \
   bash scripts/export_release_public_key.sh \
-    "artifacts/zap-${GITHUB_REF_NAME#v}-release-signing-key.asc"
+    "artifacts/zepa-${GITHUB_REF_NAME#v}-release-signing-key.asc"
 ```
 
 အသုံးပြုသူများနှင့် downstream automation များက `.asc` signatures များကို verify လုပ်နိုင်ရန် public key ကို release နှင့်အတူ ဖြန့်ဝေပါသည်။ Helper သည် output အလွတ်ဖြစ်ခြင်းကို reject လုပ်ပြီး private-key armor block ပါဝင်သော output ကိုလည်း မထုတ်ပြန်ပါ။

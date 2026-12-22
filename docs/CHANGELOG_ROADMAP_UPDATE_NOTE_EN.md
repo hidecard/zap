@@ -7,9 +7,9 @@
 
 ### CHANGELOG_EN.md (base blob `5ce46cd81849a2d66494cacf7281d4…` — see PUSH_NOTES.md)
 
-1. **Relocated the stray `## v2.2.7` block.** On master it sits at lines 1–5, *before* the `# Zap Changelog` title, and no `## [2.2.7]` section exists in the descending version list (the list jumps from `## [2.3.0]` to `## [2.2.6]`). The prepared file moves the block to its chronological position between `## [2.3.0]` and `## [2.2.6]`, formatted as `## [2.2.7]` (no date — the original block carries none, and none was invented).
+1. **Relocated the stray `## v2.2.7` block.** On master it sits at lines 1–5, *before* the `# Zepa Changelog` title, and no `## [2.2.7]` section exists in the descending version list (the list jumps from `## [2.3.0]` to `## [2.2.6]`). The prepared file moves the block to its chronological position between `## [2.3.0]` and `## [2.2.6]`, formatted as `## [2.2.7]` (no date — the original block carries none, and none was invented).
 2. **Added post-2.11.18 master work to `## [Unreleased]`** (the correct home for it — these commits are dated 2026-12-09, after the 2026-09-03 v2.11.18 release, so they must NOT be filed under `## [2.11.18]`):
-   - Step 5 Zap-owned builtin dispatch slices (24 builtins, then the final 5: `json`, `read_file`, `write_file`, `exists`, `diagnostic`; manifest now 31/31 of `_BUILTIN_SPECS`).
+   - Step 5 Zepa-owned builtin dispatch slices (24 builtins, then the final 5: `json`, `read_file`, `write_file`, `exists`, `diagnostic`; manifest now 31/31 of `_BUILTIN_SPECS`).
    - C3 MRO gate and break/payload stderr-separation gate fixes.
    - RustSec remediation (serde_json 1.0.154 → 1.0.157, url 2.5.8 → 2.5.9, form_urlencoded 1.2.2 → 1.2.3).
    - Step 12 documentation verification entries, including the known remaining catalog drift.

@@ -9,8 +9,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPORT = Path(os.environ.get("ZAP_LEGACY_PARITY_INVENTORY", ROOT / "target" / "legacy-parity-inventory.tsv"))
-TIMEOUT_SECONDS = float(os.environ.get("ZAP_LEGACY_PARITY_TIMEOUT", "15"))
+REPORT = Path(os.environ.get("ZEPA_LEGACY_PARITY_INVENTORY", os.environ.get("ZAP_LEGACY_PARITY_INVENTORY", ROOT / "target" / "legacy-parity-inventory.tsv")))
+TIMEOUT_SECONDS = float(os.environ.get("ZEPA_LEGACY_PARITY_TIMEOUT", os.environ.get("ZAP_LEGACY_PARITY_TIMEOUT", "15")))
 INVENTORY_VERSION = "2026-09-19"
 
 
@@ -33,7 +33,7 @@ def with_extension(path):
 
 
 def resolve_native():
-    override = os.environ.get("ZAP_BIN_OVERRIDE") or os.environ.get("ZAP_BIN")
+    override = (os.environ.get("ZEPA_BIN_OVERRIDE") or os.environ.get("ZAP_BIN_OVERRIDE")) or (os.environ.get("ZEPA_BIN") or os.environ.get("ZAP_BIN"))
     if override:
         resolved = with_extension(Path(override))
         if resolved is None:
@@ -41,9 +41,9 @@ def resolve_native():
         return resolved
 
     candidates = (
-        ROOT / "native" / "target" / "release" / "zap",
-        ROOT / "native" / "target" / "debug" / "zap",
-        ROOT / "bin" / "zap",
+        ROOT / "native" / "target" / "release" / "zepa",
+        ROOT / "native" / "target" / "debug" / "zepa",
+        ROOT / "bin" / "zepa",
     )
     for candidate in candidates:
         resolved = with_extension(candidate)
@@ -54,7 +54,7 @@ def resolve_native():
     if cargo is None:
         fail("native binary missing and cargo is not available")
     subprocess.run(
-        [cargo, "build", "--locked", "--manifest-path", str(ROOT / "native" / "Cargo.toml"), "--bin", "zap"],
+        [cargo, "build", "--locked", "--manifest-path", str(ROOT / "native" / "Cargo.toml"), "--bin", "zepa"],
         cwd=ROOT,
         check=True,
     )
@@ -66,7 +66,7 @@ def resolve_native():
 
 
 def resolve_legacy_python():
-    configured = os.environ.get("ZAP_LEGACY_PYTHON", "python3")
+    configured = os.environ.get("ZEPA_LEGACY_PYTHON", os.environ.get("ZAP_LEGACY_PYTHON", "python3"))
     if shutil.which(configured) is None:
         fail(f"legacy Python interpreter is not available: {configured}")
     return configured
@@ -129,7 +129,7 @@ def engine_source(source, native):
 
 
 def run_engine(command, source, native):
-    with tempfile.TemporaryDirectory(prefix="zap-legacy-parity-") as work_dir:
+    with tempfile.TemporaryDirectory(prefix="zepa-legacy-parity-") as work_dir:
         output_path = Path(work_dir) / "stdout"
         error_path = Path(work_dir) / "stderr"
         try:

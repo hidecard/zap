@@ -1,8 +1,8 @@
 # B4-FULL-014/016/018 full-language-surface fixture for the Rust-free C backend.
 #
-# Every construct in this file is owned by Zap source and is lowered by
-# host/zap-bootstrap/compile.py into bytecode, then emitted as C by
-# host/zap-bootstrap/c_backend.py and compiled by the system C compiler into a
+# Every construct in this file is owned by Zepa source and is lowered by
+# host/zepa-bootstrap/compile.py into bytecode, then emitted as C by
+# host/zepa-bootstrap/c_backend.py and compiled by the system C compiler into a
 # native binary. The observable output is fixed, so the binary can be rebuilt
 # and byte-compared (B4-FULL-014), replayed for byte determinism
 # (B4-FULL-016), and executed in a clean environment
@@ -84,7 +84,7 @@ say "negative: " + classify(-3)
 say "zero: " + classify(0)
 say "positive: " + classify(7)
 
-let record = make_record("zap", 42)
+let record = make_record("zepa", 42)
 say "record: " + json(record)
 say "record_name: " + record["name"]
 
@@ -99,6 +99,6 @@ let bad = safe_divide(9, 0)
 say "ok: " + str(ok)
 say "bad_is_error: " + str(is_error(bad))
 say "factorial: " + str(factorial(6))
-say "greet: " + greet("zap")
+say "greet: " + greet("zepa")
 say "task: " + str(await(async(1)))
 say "argv_is_list: " + str(len(argv()) >= 0)

@@ -17,9 +17,9 @@ require_text() {
     grep -Fqx "$text" "$file" || { echo "missing policy line in $file: $text" >&2; exit 1; }
 }
 
-require_text "$unit" 'User=zap-registry'
+require_text "$unit" 'User=zepa-registry'
 require_text "$unit" 'DynamicUser=yes'
-require_text "$unit" 'StateDirectory=zap-registry'
+require_text "$unit" 'StateDirectory=zepa-registry'
 require_text "$unit" 'StateDirectoryMode=0700'
 require_text "$unit" 'NoNewPrivileges=yes'
 require_text "$unit" 'ProtectSystem=strict'
@@ -34,7 +34,7 @@ require_text "$unit" 'IPAddressDeny=any'
 require_text "$unit" 'IPAddressAllow=127.0.0.0/8'
 require_text "$unit" 'IPAddressAllow=::1/128'
 require_text "$unit" 'KillMode=control-group'
-require_text "$unit" 'ExecStart=/usr/local/bin/zap registry serve /var/lib/zap-registry 127.0.0.1:8787'
+require_text "$unit" 'ExecStart=/usr/local/bin/zepa registry serve /var/lib/zepa-registry 127.0.0.1:8787'
 grep -Fqx '    location = /healthz {' "$ingress" || { echo "missing loopback health endpoint in $ingress" >&2; exit 1; }
 grep -Fqx '    location = /readyz {' "$ingress" || { echo "missing loopback readiness endpoint in $ingress" >&2; exit 1; }
 grep -Fqx '        proxy_pass http://127.0.0.1:8787/healthz;' "$ingress" || { echo "missing health upstream in $ingress" >&2; exit 1; }
@@ -45,8 +45,8 @@ grep -Eq '^[[:space:]]*client_max_body_size[[:space:]]+1m;' "$ingress" || { echo
 grep -Eq '^[[:space:]]*proxy_pass[[:space:]]+http://127\.0\.0\.1:8787;' "$ingress" || { echo "missing loopback upstream policy in $ingress" >&2; exit 1; }
 require_text "$policy" 'external_egress = false'
 require_text "$policy" 'source = "deployment-secret-manager"'
-require_text "$env_example" 'ZAP_REGISTRY_TOKEN=replace-with-secret-manager-token'
-require_text "$env_example" 'ZAP_REGISTRY_SIGNING_SECRET=replace-with-secret-manager-signing-secret'
+require_text "$env_example" 'ZEPA_REGISTRY_TOKEN=replace-with-secret-manager-token'
+require_text "$env_example" 'ZEPA_REGISTRY_SIGNING_SECRET=replace-with-secret-manager-signing-secret'
 
 # Never permit populated secret files or private keys in the deployment tree.
 if find "$root_dir/deploy" -type f \( -name '*.key' -o -name '*.pem' -o -name 'registry.env' \) -print -quit | grep -q .; then

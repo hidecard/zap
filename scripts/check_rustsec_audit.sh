@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Run the modern RustSec audit against Zap's existing locked dependency graph.
+# Run the modern RustSec audit against Zepa's existing locked dependency graph.
 # This script only audits the existing project lockfile and never mutates dependencies.
 
 set -euo pipefail
 
 ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [[ -z "$ROOT_DIR" ]]; then
-  echo "rustsec audit: must run inside the Zap Git repository" >&2
+  echo "rustsec audit: must run inside the Zepa Git repository" >&2
   exit 1
 fi
 cd "$ROOT_DIR"

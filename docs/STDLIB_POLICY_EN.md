@@ -1,7 +1,7 @@
 **Current release line:** v2.11.19
 # Standard-Library Stability Policy
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 
 ## Status and scope
 

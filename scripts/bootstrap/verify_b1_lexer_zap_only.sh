@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # verify_b1_lexer_zap_only.sh
 #
-# Proves the B1 Zap lexer produces deterministic output WITHOUT invoking
+# Proves the B1 Zepa lexer produces deterministic output WITHOUT invoking
 # the Rust reference binary as a runtime fallback. The Rust binary is used
 # only as a differential oracle; the lexer host is pure Python.
 
@@ -10,25 +10,25 @@ set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
 
-ZAP_LEXER_HOST="${ZAP_LEXER_HOST:-python3 host/zap-lexer-host/lexer.py}"
+ZEPA_LEXER_HOST="${ZEPA_LEXER_HOST:-${ZAP_LEXER_HOST:-python3 host/zepa-lexer-host/lexer.py}}"
 
 uname_s=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')
 if [[ -n "${MSYSTEM:-}" || "$uname_s" == *"mingw"* || "$uname_s" == *"msys"* || "$uname_s" == *"cygwin"* ]]; then
-  ZAP_BIN="${ZAP_BIN:-native/target/release/zap.exe}"
+  ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa.exe}}"
 else
-  ZAP_BIN="${ZAP_BIN:-native/target/release/zap}"
+  ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}"
 fi
 
-if [[ ! -x "$ZAP_BIN" && -x "${ZAP_BIN}.exe" ]]; then
-  ZAP_BIN="${ZAP_BIN}.exe"
+if [[ ! -x "$ZEPA_BIN" && -x "${ZEPA_BIN}.exe" ]]; then
+  ZEPA_BIN="${ZEPA_BIN}.exe"
 fi
 
-if [[ -n "${ZAP_BIN_OVERRIDE:-}" ]]; then
-  ZAP_BIN="$ZAP_BIN_OVERRIDE"
+if [[ -n "${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}" ]]; then
+  ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}"
 fi
 
-if [ ! -x "$ZAP_BIN" ]; then
-  printf 'missing zap binary: %s\n' "$ZAP_BIN" >&2
+if [ ! -x "$ZEPA_BIN" ]; then
+  printf 'missing zepa binary: %s\n' "$ZEPA_BIN" >&2
   exit 2
 fi
 
@@ -49,7 +49,7 @@ run_case() {
   local python_out
   python_out=$(mktemp)
 
-  if ! $ZAP_LEXER_HOST "$fixture" > "$python_out" 2>&1; then
+  if ! $ZEPA_LEXER_HOST "$fixture" > "$python_out" 2>&1; then
     echo "FAIL $label: Python lexer host failed for $fixture"
     fail_count=$((fail_count + 1))
     rm -f "$python_out"
@@ -117,7 +117,7 @@ PY
   else
     local rust_out
     rust_out=$(mktemp)
-    if ! "$ZAP_BIN" bootstrap tokens "$fixture" > "$rust_out" 2>&1; then
+    if ! "$ZEPA_BIN" bootstrap tokens "$fixture" > "$rust_out" 2>&1; then
       echo "FAIL $label: Rust reference failed for $fixture"
       fail_count=$((fail_count + 1))
       rm -f "$python_out" "$rust_out"
@@ -137,9 +137,9 @@ PY
   rm -f "$python_out"
 }
 
-echo "=== B1 Zap lexer no-Rust proof ==="
-echo "Python host: $ZAP_LEXER_HOST"
-echo "Rust oracle: $ZAP_BIN"
+echo "=== B1 Zepa lexer no-Rust proof ==="
+echo "Python host: $ZEPA_LEXER_HOST"
+echo "Rust oracle: $ZEPA_BIN"
 echo ""
 
 run_case "bootstrap/fixtures/lexer/basic.zp" "B1-LEX-BASIC" "tokens"

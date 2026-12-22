@@ -42,6 +42,6 @@
 - Bug reports
 
 ## Links
-- [Milestones](https://github.com/hidecard/zap/milestones)
-- [Release notes](https://github.com/hidecard/zap/releases)
-- [CI dashboard](https://github.com/hidecard/zap/actions)
+- [Milestones](https://github.com/hidecard/zepa/milestones)
+- [Release notes](https://github.com/hidecard/zepa/releases)
+- [CI dashboard](https://github.com/hidecard/zepa/actions)

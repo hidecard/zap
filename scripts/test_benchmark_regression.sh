@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 CHECKER="$ROOT_DIR/scripts/check_benchmark_regression.sh"
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zap-benchmark-regression.XXXXXX")
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zepa-benchmark-regression.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 cat >"$TMP_DIR/baseline.csv" <<'CSV'

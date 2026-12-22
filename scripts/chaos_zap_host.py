@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Opt-in, bounded chaos experiments for a Zap service.
+"""Opt-in, bounded chaos experiments for a Zepa service.
 
 Service-control experiments require an exact confirmation string and should only
 run during an approved canary window. No experiment targets a remote host unless
@@ -22,7 +22,7 @@ CONFIRM = "I_UNDERSTAND_DOWNTIME"
 
 
 def args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Bounded Zap chaos experiments")
+    parser = argparse.ArgumentParser(description="Bounded Zepa chaos experiments")
     parser.add_argument("--fault", required=True, choices=("invalid-jwt", "restart-service", "stop-start-service"))
     parser.add_argument("--url", required=True, help="Health or protected endpoint")
     parser.add_argument("--service", default="zap-web.service")

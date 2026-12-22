@@ -3,12 +3,12 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 MANIFEST="$ROOT_DIR/native/Cargo.toml"
-SEED="${ZAP_CORPUS_SEED:-20260821}"
-LOG_PATH="${ZAP_CORPUS_REPLAY_LOG:-$ROOT_DIR/target/p105-replay.log}"
+SEED="${ZEPA_CORPUS_SEED:-${ZAP_CORPUS_SEED:-20260821}}"
+LOG_PATH="${ZEPA_CORPUS_REPLAY_LOG:-${ZAP_CORPUS_REPLAY_LOG:-$ROOT_DIR/target/p105-replay.log}}"
 CORPUS_ROOT="$ROOT_DIR/corpus/p1-05"
 
 if [[ ! "$SEED" =~ ^[1-9][0-9]*$ ]]; then
-  printf 'p1-05 replay: ZAP_CORPUS_SEED must be a positive decimal integer\n' >&2
+  printf 'p1-05 replay: ZEPA_CORPUS_SEED must be a positive decimal integer\n' >&2
   exit 2
 fi
 
@@ -31,7 +31,7 @@ while IFS= read -r fixture; do
 done < <(find "$CORPUS_ROOT" -type f | LC_ALL=C sort)
 
 printf 'p1-05 replay: seed=%s fixtures recorded at %s\n' "$SEED" "$LOG_PATH"
-ZAP_CORPUS_SEED="$SEED" cargo test \
+ZEPA_CORPUS_SEED="$SEED" cargo test \
   --manifest-path "$MANIFEST" \
   replayable_failure_corpus_is_seeded_panic_free_and_deterministic \
   --all-features -- --nocapture

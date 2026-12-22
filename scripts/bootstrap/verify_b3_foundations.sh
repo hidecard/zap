@@ -3,13 +3,13 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
@@ -20,14 +20,14 @@ if (($# > 0)); then
   exit 2
 fi
 
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zap-b3-foundations.XXXXXX")
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zepa-b3-foundations.XXXXXX")
 cleanup() {
   rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
 
 mkdir -p "$TMP_DIR/project/tests"
-cat > "$TMP_DIR/project/zap.toml" <<'EOF'
+cat > "$TMP_DIR/project/zepa.toml" <<'EOF'
 [package]
 name = "bootstrap-b3-fixture"
 version = "0.0.0"
@@ -44,13 +44,13 @@ assert(type([1, 2]) == "list", "list type regression")
 say "B3 test runner fixture passed"
 EOF
 
-run_zap lock "$TMP_DIR/project" >/tmp/zap-b3-lock-first.out
-sha256sum "$TMP_DIR/project/zap.lock" > "$TMP_DIR/lock.sha256"
-run_zap lock "$TMP_DIR/project" >/tmp/zap-b3-lock-second.out
+run_zepa lock "$TMP_DIR/project" >/tmp/zepa-b3-lock-first.out
+sha256sum "$TMP_DIR/project/zepa.lock" > "$TMP_DIR/lock.sha256"
+run_zepa lock "$TMP_DIR/project" >/tmp/zepa-b3-lock-second.out
 sha256sum -c "$TMP_DIR/lock.sha256" >/dev/null
-run_zap check "$TMP_DIR/project" >/tmp/zap-b3-check.out
-run_zap build --locked "$TMP_DIR/project" >/tmp/zap-b3-build.out
-run_zap test "$TMP_DIR/project" >/tmp/zap-b3-test.out
+run_zepa check "$TMP_DIR/project" >/tmp/zepa-b3-check.out
+run_zepa build --locked "$TMP_DIR/project" >/tmp/zepa-b3-build.out
+run_zepa test "$TMP_DIR/project" >/tmp/zepa-b3-test.out
 
 python3 - "$ROOT_DIR" <<'PY'
 import json

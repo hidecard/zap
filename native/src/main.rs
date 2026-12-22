@@ -7,9 +7,10 @@ mod bytecode;
 #[cfg(test)]
 mod corpus;
 mod diagnostics;
+mod env_compat;
 mod lexer;
 
-use diagnostics::ZapError;
+use diagnostics::ZepaError;
 use lexer::Token;
 mod value;
 
@@ -40,7 +41,7 @@ use evaluator::{
     value_to_json, value_type_name, Flow,
 };
 
-use project::{resolve_module, run_zap_tests, validate_project};
+use project::{resolve_module, run_zepa_tests, validate_project};
 
 use runtime_state::ExecutionContext;
 
@@ -59,10 +60,10 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 pub(crate) const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
-pub(crate) type ZapResult<T> = Result<T, ZapError>;
+pub(crate) type ZepaResult<T> = Result<T, ZepaError>;
 
-pub(crate) fn run_checked(source: &str, base: &Path) -> ZapResult<()> {
-    run(source, base).map_err(ZapError::from_message)
+pub(crate) fn run_checked(source: &str, base: &Path) -> ZepaResult<()> {
+    run(source, base).map_err(ZepaError::from_message)
 }
 
 pub(crate) fn read_limited_text(path: &Path, operation: &str) -> Result<String, String> {
@@ -273,7 +274,7 @@ impl<'a> ExprParser<'a> {
                     return Err("expected ) after env".into());
                 }
                 match key {
-                    Value::Text(k) => Value::Text(env::var(k).unwrap_or_default()),
+                    Value::Text(k) => Value::Text(env_compat::env_var(&k).unwrap_or_default()),
                     _ => return Err("env expects a text key".into()),
                 }
             }
@@ -284,7 +285,7 @@ impl<'a> ExprParser<'a> {
                     return Err("expected ) after has_env".into());
                 }
                 match key {
-                    Value::Text(k) => Value::Bool(env::var_os(k).is_some()),
+                    Value::Text(k) => Value::Bool(env_compat::env_var_os(&k).is_some()),
                     _ => return Err("has_env expects a text key".into()),
                 }
             }
@@ -300,7 +301,7 @@ impl<'a> ExprParser<'a> {
                 }
                 match (key, default) {
                     (Value::Text(key), Value::Text(default)) => {
-                        Value::Text(env::var(key).unwrap_or(default))
+                        Value::Text(env_compat::env_var(&key).unwrap_or(default))
                     }
                     _ => return Err("env_get expects two text arguments".into()),
                 }
@@ -1335,7 +1336,7 @@ fn run(source: &str, base: &Path) -> Result<(), String> {
     let mut context = ExecutionContext::new();
     context.reset_for_run();
     let mut vars = HashMap::new();
-    vars.insert("__zap_module".into(), Value::Text("__main__".into()));
+    vars.insert("__zepa_module".into(), Value::Text("__main__".into()));
     let mut funcs = HashMap::new();
     validate_source_layout(source)?;
     let program = ast::parse_program(source).map_err(|error| format!("syntax error: {error}"))?;
@@ -2309,7 +2310,7 @@ pub(crate) fn parse_diagnostic(file: &Path, error: &str) -> String {
 
 pub(crate) fn source_diagnostics(source: &str, file: &Path) -> Vec<String> {
     let mut diagnostics = lint_source(source);
-    // Same producers, same order as `zap check` (validate_project):
+    // Same producers, same order as `zepa check` (validate_project):
     // signature annotations, return types, call/let type checks, then
     // parse so syntax errors (e.g. a missing block colon) are reported
     // instead of passing silently. Only the first error is pushed,
@@ -2367,13 +2368,13 @@ fn print_project_json(dir: &Path) {
     };
     match result {
         Ok(info) => println!(
-            "{{\"ok\":true,\"schema\":\"zap.check\",\"schema_version\":1,\"diagnostics\":[],\"project\":\"{}\"}}",
+            "{{\"ok\":true,\"schema\":\"zepa.check\",\"schema_version\":1,\"diagnostics\":[],\"project\":\"{}\"}}",
             json_escape(&info)
         ),
         Err(error) => {
-            let diagnostic = ZapError::from_message(error);
+            let diagnostic = ZepaError::from_message(error);
             println!(
-                "{{\"ok\":false,\"schema\":\"zap.check\",\"schema_version\":1,\"diagnostics\":[{}],{}}}",
+                "{{\"ok\":false,\"schema\":\"zepa.check\",\"schema_version\":1,\"diagnostics\":[{}],{}}}",
                 diagnostic.json_object(),
                 diagnostic.json_fields()
             );
@@ -2418,12 +2419,12 @@ fn main() {
 }
 
 #[cfg(test)]
-mod zap_error_tests {
+mod zepa_error_tests {
     use super::*;
 
     #[test]
     fn classifies_type_errors_and_preserves_location() {
-        let error = ZapError::from_message("TypeError at main.zp:4:12: expected number, got text");
+        let error = ZepaError::from_message("TypeError at main.zp:4:12: expected number, got text");
         assert_eq!(error.kind(), "TypeError");
         assert_eq!(error.parts().1, "main.zp");
         assert_eq!(error.parts().2, 4);
@@ -2434,56 +2435,56 @@ mod zap_error_tests {
     #[test]
     fn classifies_io_and_file_errors() {
         assert_eq!(
-            ZapError::from_message("cannot read missing.zp: No such file").kind(),
+            ZepaError::from_message("cannot read missing.zp: No such file").kind(),
             "FileNotFound"
         );
         assert_eq!(
-            ZapError::from_message("cannot write output.zp: permission denied").kind(),
+            ZepaError::from_message("cannot write output.zp: permission denied").kind(),
             "PermissionError"
         );
         assert_eq!(
-            ZapError::from_message("cannot read config.zp: I/O failure").kind(),
+            ZepaError::from_message("cannot read config.zp: I/O failure").kind(),
             "IOError"
         );
     }
 
     #[test]
     fn unknown_errors_use_project_kind_without_losing_message() {
-        let error = ZapError::from_message("module import failed");
+        let error = ZepaError::from_message("module import failed");
         assert_eq!(error.kind(), "ProjectError");
         assert!(error.to_string().contains("module import failed"));
     }
 
     #[test]
     fn source_diagnostics_match_cli_signature_and_syntax_errors() {
-        // Unknown signature annotation: TypeError, like `zap check`.
+        // Unknown signature annotation: TypeError, like `zepa check`.
         let diagnostics = source_diagnostics(
             "fn bad(value: unknown_type) -> number:\n    return 1\n",
             Path::new("main.zp"),
         );
         assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
-        let error = ZapError::from_message(diagnostics[0].clone());
+        let error = ZepaError::from_message(diagnostics[0].clone());
         assert_eq!(error.kind(), "TypeError");
-        assert_eq!(error.code(), "ZAP-TYPE-001");
+        assert_eq!(error.code(), "ZEPA-TYPE-001");
         assert_eq!(error.parts().2, 1);
 
-        // Return type mismatch: TypeError, like `zap check`.
+        // Return type mismatch: TypeError, like `zepa check`.
         let diagnostics = source_diagnostics(
             "fn load() -> number:\n    return \"x\"\n",
             Path::new("main.zp"),
         );
         assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
         assert_eq!(
-            ZapError::from_message(diagnostics[0].clone()).kind(),
+            ZepaError::from_message(diagnostics[0].clone()).kind(),
             "TypeError"
         );
 
         // Missing block colon: SyntaxError from the full parse.
         let diagnostics = source_diagnostics("if true\n    say \"x\"\n", Path::new("main.zp"));
         assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
-        let error = ZapError::from_message(diagnostics[0].clone());
+        let error = ZepaError::from_message(diagnostics[0].clone());
         assert_eq!(error.kind(), "SyntaxError");
-        assert_eq!(error.code(), "ZAP-SYNTAX-001");
+        assert_eq!(error.code(), "ZEPA-SYNTAX-001");
 
         // Missing colon on the other block headers is caught too.
         for source in [
@@ -2496,7 +2497,7 @@ mod zap_error_tests {
             assert!(
                 diagnostics
                     .iter()
-                    .any(|item| ZapError::from_message(item.clone()).kind() == "SyntaxError"),
+                    .any(|item| ZepaError::from_message(item.clone()).kind() == "SyntaxError"),
                 "accepted {source:?}: {diagnostics:?}"
             );
         }
@@ -2517,7 +2518,7 @@ mod zap_error_tests {
 
     #[test]
     fn rejects_oversized_user_files_before_reading() {
-        let path = std::env::temp_dir().join("zap_oversized_file_test.zp");
+        let path = std::env::temp_dir().join("zepa_oversized_file_test.zp");
         std::fs::write(&path, vec![b'x'; (MAX_FILE_BYTES + 1) as usize]).unwrap();
         let result = read_limited_text(&path, "test read");
         let _ = std::fs::remove_file(&path);

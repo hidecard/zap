@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 INDEX="$ROOT_DIR/docs/SPEC_OWNERSHIP_INDEX.tsv"
-REPORT="${ZAP_SPEC_OWNERSHIP_REPORT:-$ROOT_DIR/target/spec-ownership-report.tsv}"
+REPORT="${ZEPA_SPEC_OWNERSHIP_REPORT:-${ZAP_SPEC_OWNERSHIP_REPORT:-$ROOT_DIR/target/spec-ownership-report.tsv}}"
 
 mkdir -p "$(dirname "$REPORT")"
 printf 'rule_id\tdomain\tcanonical_en\tcanonical_mm\tfixture_owner\tstatus\tcompatibility\tdecision\n' > "$REPORT"

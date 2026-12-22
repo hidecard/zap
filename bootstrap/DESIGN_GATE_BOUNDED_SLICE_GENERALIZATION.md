@@ -113,7 +113,7 @@ Before any blocked generalization can proceed, ALL of the following must be sati
 ### Gate 1: Rust Reference Parity
 - [ ] Collect Rust reference behavior for the specific feature
 - [ ] Create differential fixtures for each acceptance and rejection case
-- [ ] Verify diagnostic parity between Rust reference and Zap candidate
+- [ ] Verify diagnostic parity between Rust reference and Zepa candidate
 - [ ] Document any intentional deviations with compatibility record
 
 ### Gate 2: Corpus Coverage
@@ -176,7 +176,7 @@ This gate depends on:
 
 ## References
 
-- Current Zap type system specification
+- Current Zepa type system specification
 - Rust generic/control-flow system documentation
 - Hindley-Milner type system (theoretical foundation)
 - Bootstrap contract (BOOTSTRAP_CONTRACT_EN.md)

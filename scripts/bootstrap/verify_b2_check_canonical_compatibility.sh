@@ -2,20 +2,20 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
-runner=$(mktemp "$ROOT_DIR/.zap-b2-check-canonical-compatibility-runner.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b2-check-canonical-compatibility-runner.XXXXXX.zp")
 runner_rel=$(basename "$runner")
-output=$(mktemp "${TMPDIR:-/tmp}/zap-b2-check-canonical-compatibility-output.XXXXXX")
+output=$(mktemp "${TMPDIR:-/tmp}/zepa-b2-check-canonical-compatibility-output.XXXXXX")
 trap 'rm -f "$runner" "$output"' EXIT
 cat > "$runner" <<'EOF'
 import "bootstrap/b1/parser.zp"
@@ -43,11 +43,11 @@ say result_core(check_legacy(type_error, "type_error.zp")) == result_core(check(
 say result_core(check_legacy(generic, "generic.zp")) == result_core(check(generic, "generic.zp"))
 say result_core(check_legacy(malformed_generic, "malformed_generic.zp")) == result_core(check(malformed_generic, "malformed_generic.zp"))
 EOF
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [ -x "$ZAP_BIN" ]; then
-  "$ZAP_BIN" "$runner_rel"
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [ -x "$ZEPA_BIN" ]; then
+  "$ZEPA_BIN" "$runner_rel"
 else
-  run_zap "$runner_rel"
+  run_zepa "$runner_rel"
 fi > "$output"
 expected=$'true\ntrue\ntrue\ntrue'
 printf '%s\n' "$expected" | cmp -s - "$output"

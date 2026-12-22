@@ -1,8 +1,8 @@
-# Reference policy for a Zap-native Web application deployment.
+# Reference policy for a Zepa-native Web application deployment.
 # This file contains no credentials and is not sufficient by itself for deployment.
 version = 1
-service = "zap-web"
-project_root = "/srv/zap/app"
+service = "zepa-web"
+project_root = "/srv/zepa/app"
 bind_address = "127.0.0.1:3000"
 public_ingress = "tls-terminating-proxy-only"
 http_redirect = true
@@ -15,16 +15,16 @@ readiness_path = "/ready"
 liveness_path = "/health"
 
 [filesystem]
-user = "zap"
-group = "zap"
-writable_paths = ["/srv/zap/app/data"]
+user = "zepa"
+group = "zepa"
+writable_paths = ["/srv/zepa/app/data"]
 source_tree_read_only = true
 
 [database]
 provider = "sqlite"
 url_source = "manifest-or-secret-manager"
-migration_command = "zap db migrate"
-migration_lock = "/run/zap/zap-web-migrate.lock"
+migration_command = "zepa db migrate"
+migration_lock = "/run/zepa/zepa-web-migrate.lock"
 migration_mode = "manual-one-deployer-at-a-time"
 checksum_drift = "fail-closed"
 transactional_apply = true
@@ -49,7 +49,7 @@ id_token_as_api_access_token = false
 [credentials]
 source = "deployment-secret-manager"
 file_mode = "0600"
-raw_credentials_enter_zap_contract = false
+raw_credentials_enter_zepa_contract = false
 redacted_from_logs = true
 
 [egress]

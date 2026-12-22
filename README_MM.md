@@ -1,18 +1,20 @@
-# Zap — AI-Native Programming Language
+# Zepa — AI-Native Programming Language
 
-![Zap AI-Native Programming Language banner](assets/branding/zap-banner.png)
+![Zepa AI-Native Programming Language banner](assets/branding/zap-banner.png)
 
-[![Zap CI](https://github.com/hidecard/zap/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zap/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/hidecard/zap?display_name=tag&sort=semver&color=2ea44f)](https://github.com/hidecard/zap/releases/latest)
+[![Zepa CI](https://github.com/hidecard/zepa/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zepa/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/hidecard/zepa?display_name=tag&sort=semver&color=2ea44f)](https://github.com/hidecard/zepa/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](https://github.com/hidecard/zap/actions)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](https://github.com/hidecard/zepa/actions)
 [![Source: .zp](https://img.shields.io/badge/source-.zp-8A2BE2.svg)](README.md)
 
-**ဘာသာစကားရွေးချယ်ရန်:** [English README](README.md) · [မြန်မာ README](README_MM.md) · [မြန်မာ Documentation hub](docs/DOCUMENTATION_NAVIGATION_MM.md) · [Zap Language Guide](docs/LEARN_ZAP_MM.md) · [Rust independence အသေးစိတ် TODO](docs/RUST_INDEPENDENCE_ROADMAP_MM.md)
+**ဘာသာစကားရွေးချယ်ရန်:** [English README](README.md) · [မြန်မာ README](README_MM.md) · [မြန်မာ Documentation hub](docs/DOCUMENTATION_NAVIGATION_MM.md) · [Zepa Language Guide](docs/LEARN_ZEPA_MM.md) · [Rust independence အသေးစိတ် TODO](docs/RUST_INDEPENDENCE_ROADMAP_MM.md)
 
-> **Zap** သည် `.zp` source file၊ indentation-based block၊ optional type check၊ explicit module၊ structured error နှင့် standalone native runtime ပါဝင်သော **AI-Native general-purpose programming language** ဖြစ်ပါသည်။ လူနှင့် AI agent နှစ်မျိုးလုံးက project ကို စစ်ဆေး၊ build၊ test၊ debug နှင့် maintain လုပ်နိုင်ရန် tools နှင့် project contract များကို ရည်ရွယ်တည်ဆောက်ထားပါသည်။
+> **Zepa** သည် `.zp` source file၊ indentation-based block၊ optional type check၊ explicit module၊ structured error နှင့် standalone native runtime ပါဝင်သော **AI-Native general-purpose programming language** ဖြစ်ပါသည်။ လူနှင့် AI agent နှစ်မျိုးလုံးက project ကို စစ်ဆေး၊ build၊ test၊ debug နှင့် maintain လုပ်နိုင်ရန် tools နှင့် project contract များကို ရည်ရွယ်တည်ဆောက်ထားပါသည်။
 
-Zap သည် native executable အဖြစ် ဖြန့်ချိထားသောကြောင့် install ပြီးနောက် application runtime အတွက် Python၊ Node.js၊ Java သို့မဟုတ် Rust ထပ်မလိုပါ။ HTML၊ CSS၊ plain JavaScript သို့မဟုတ် React၊ Vue၊ Svelte စသည့် frontend tool များ၏ build output ကို project `public/` directory ထဲ ထည့်ပြီး Zap ဖြင့် serve လုပ်နိုင်ပါသည်။
+Zepa သည် native executable အဖြစ် ဖြန့်ချိထားသောကြောင့် install ပြီးနောက် application runtime အတွက် Python၊ Node.js၊ Java သို့မဟုတ် Rust ထပ်မလိုပါ။ HTML၊ CSS၊ plain JavaScript သို့မဟုတ် React၊ Vue၊ Svelte စသည့် frontend tool များ၏ build output ကို project `public/` directory ထဲ ထည့်ပြီး Zepa ဖြင့် serve လုပ်နိုင်ပါသည်။
+
+> **Renamed:** Zepa was formerly called Zap. The `.zp` extension is unchanged; legacy `zap.toml`/`zap.lock`, `ZAP_*` environment variables, and other pre-rename names are still read as fallbacks. See the changelog for details.
 
 ## AI-Native Programming Language — လက်ရှိ Release
 
@@ -20,73 +22,73 @@ Zap သည် native executable အဖြစ် ဖြန့်ချိထာ�
 |---|---|
 | လက်ရှိ release line | `v2.11.19` |
 | Source file | `.zp`၊ အများအားဖြင့် `main.zp` |
-| Project manifest | `zap.toml` |
-| Lockfile | `zap.lock` |
+| Project manifest | `zepa.toml` |
+| Lockfile | `zepa.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64၊ Windows x86_64၊ macOS ARM64 |
-| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zap-produced-seed evidence သည် Linux, Windows, macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) ၌ အောင်မြင်ပြီး; complete semantics အတွက် Rust က reference owner အဖြစ် ဆက်ရှိသည် |
+| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zepa-produced-seed evidence သည် Linux, Windows, macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) ၌ အောင်မြင်ပြီး; complete semantics အတွက် Rust က reference owner အဖြစ် ဆက်ရှိသည် |
 | Reference implementation | Complete semantics အတွက် Rust native CLI/runtime က reference owner အဖြစ် ဆက်ရှိသည် |
 | License | MIT |
-| Repository | [github.com/hidecard/zap](https://github.com/hidecard/zap) |
-| Releases | [GitHub Releases](https://github.com/hidecard/zap/releases) |
+| Repository | [github.com/hidecard/zepa](https://github.com/hidecard/zepa) |
+| Releases | [GitHub Releases](https://github.com/hidecard/zepa/releases) |
 | လက်ရှိအခြေအနေ | [Canonical current-status page](docs/CURRENT_STATUS_MM.md) |
 
 ## AI-Native Programming Language ကို Install လုပ်ခြင်း
 
-Zap ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification ကို အရင်ဆုံးပြီးစီးစေပြီး၊ ထို့နောက် language/runtime reliability၊ developer experience၊ machine-readable AI interface၊ permission-aware agent tools၊ real-world application၊ provider-neutral AI contract နှင့် community/adoption အဆင့်များသို့ ဆက်သွားမည်ဖြစ်သည်။ လက်ရှိ B4 သည် မပြီးစီးသေးသောကြောင့် scaffold သို့မဟုတ် bounded backend slice ကို production-ready ဟု မယူဆရပါ။ အသေးစိတ်ကို [Roadmap](docs/ROADMAP_EN.md)၊ [TODO](TODO.md) နှင့် [လက်ရှိအခြေအနေ](docs/CURRENT_STATUS_MM.md) တွင် ကြည့်နိုင်ပါသည်။
+Zepa ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification ကို အရင်ဆုံးပြီးစီးစေပြီး၊ ထို့နောက် language/runtime reliability၊ developer experience၊ machine-readable AI interface၊ permission-aware agent tools၊ real-world application၊ provider-neutral AI contract နှင့် community/adoption အဆင့်များသို့ ဆက်သွားမည်ဖြစ်သည်။ လက်ရှိ B4 သည် မပြီးစီးသေးသောကြောင့် scaffold သို့မဟုတ် bounded backend slice ကို production-ready ဟု မယူဆရပါ။ အသေးစိတ်ကို [Roadmap](docs/ROADMAP_EN.md)၊ [TODO](TODO.md) နှင့် [လက်ရှိအခြေအနေ](docs/CURRENT_STATUS_MM.md) တွင် ကြည့်နိုင်ပါသည်။
 
-သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.11.19 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
+သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.11.19 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
 
 ### Linux
 
 ```bash
-tar -xzf zap-2.11.19-linux-x86_64.tar.gz
-cd zap
+tar -xzf zepa-2.11.19-linux-x86_64.tar.gz
+cd zepa
 bash install.sh
-zap --version
+zepa --version
 ```
 
 ### macOS ARM64
 
 ```bash
-tar -xzf zap-2.11.19-macos-arm64.tar.gz
-cd zap
+tar -xzf zepa-2.11.19-macos-arm64.tar.gz
+cd zepa
 chmod +x install.sh
 ./install.sh
-zap --version
+zepa --version
 ```
 
 ### Windows
 
-မျှော်မှန်းထားသော archive သည် `zap-2.11.19-windows-x86_64.zip` ဖြစ်ပါသည်။
+မျှော်မှန်းထားသော archive သည် `zepa-2.11.19-windows-x86_64.zip` ဖြစ်ပါသည်။
 
 ```bat
-cd C:\Zap
+cd C:\Zepa
 install_windows.bat
-zap.exe --version
+zepa.exe --version
 ```
 
-Administrator access မရှိပါက executable ကို user-owned directory ထဲတွင်ထားပြီး ထို directory ကို `PATH` ထဲထည့်နိုင်ပါသည်။ Platform-specific installation အပြည့်အစုံအတွက် [မြန်မာ Language Guide](docs/LEARN_ZAP_MM.md) ကို ဖတ်ပါ။
+Administrator access မရှိပါက executable ကို user-owned directory ထဲတွင်ထားပြီး ထို directory ကို `PATH` ထဲထည့်နိုင်ပါသည်။ Platform-specific installation အပြည့်အစုံအတွက် [မြန်မာ Language Guide](docs/LEARN_ZEPA_MM.md) ကို ဖတ်ပါ။
 
 ## Command တစ်ကြောင်းဖြင့် project ဆောက်ခြင်း
 
-Zap တွင် Django-style `startapp` command နှင့် hidden app registry မရှိပါ။ Project တစ်ခုလုံးကို command တစ်ကြောင်းဖြင့် စတင်ဖန်တီးပြီး နောက်ပိုင်း file/module များကို User ကိုယ်တိုင် manage လုပ်နိုင်ပါသည်။
+Zepa တွင် Django-style `startapp` command နှင့် hidden app registry မရှိပါ။ Project တစ်ခုလုံးကို command တစ်ကြောင်းဖြင့် စတင်ဖန်တီးပြီး နောက်ပိုင်း file/module များကို User ကိုယ်တိုင် manage လုပ်နိုင်ပါသည်။
 
 ```bash
-zap new my_app
+zepa new my_app
 cd my_app
-zap check
-zap build --locked
-zap test tests
-zap dev
+zepa check
+zepa build --locked
+zepa test tests
+zepa dev
 ```
 
 Generator က အောက်ပါ structure ကို ထုတ်ပေးပါသည်။
 
 ```text
 my_app/
-├── zap.toml
-├── zap.lock
+├── zepa.toml
+├── zepa.lock
 ├── main.zp
 ├── web.zp
 ├── server.zp
@@ -103,54 +105,54 @@ my_app/
 
 ဤ directory များသည် user-owned ordinary files ဖြစ်ပါသည်။ `models/` တွင် data shape/validation၊ `functions/` တွင် business logic၊ `ui/` တွင် browser UI metadata၊ `routes/` တွင် HTTP route၊ `middleware/` တွင် request/response policy၊ `migrations/` တွင် schema change၊ `admin/` တွင် optional administration registration၊ `public/` တွင် browser assets နှင့် `tests/` တွင် executable checks များကို ထားပါ။
 
-## ပထမဆုံး Zap program
+## ပထမဆုံး Zepa program
 
 `hello.zp` ဖန်တီးပါ။
 
-```zap
+```zepa
 fn greet(name: text) -> text:
     return "Hello, " + name
 
-say greet("Zap")
+say greet("Zepa")
 ```
 
 ```bash
-zap hello.zp
+zepa hello.zp
 # သို့မဟုတ်
-zap run hello.zp
+zepa run hello.zp
 ```
 
 ## AI-Native Developer Documentation နှင့် Language Guide
 
 | လိုအပ်ချက် | စတင်ဖတ်ရန် |
 |---|---|
-| Install မှ Advanced အထိ လေ့လာရန် | [မြန်မာ Language Guide](docs/LEARN_ZAP_MM.md) · [English Language Guide](docs/LEARN_ZAP_EN.md) |
+| Install မှ Advanced အထိ လေ့လာရန် | [မြန်မာ Language Guide](docs/LEARN_ZEPA_MM.md) · [English Language Guide](docs/LEARN_ZEPA_EN.md) |
 | Searchable syntax reference | [မြန်မာ syntax](docs/SYNTAX_GUIDE.md) · [English syntax](docs/SYNTAX_GUIDE_EN.md) |
 | Normative language behavior | [မြန်မာ specification](docs/LANGUAGE_SPEC_MM.md) · [English specification](docs/LANGUAGE_SPEC_EN.md) |
 | Standard library | [မြန်မာ index](docs/STDLIB_INDEX_MM.md) · [English index](docs/STDLIB_INDEX_EN.md) |
 | Package/lockfile workflow | [မြန်မာ package guide](docs/PACKAGE.md) · [English package guide](docs/PACKAGE_EN.md) |
-| Web နှင့် frontend | [မြန်မာ Web guide](docs/ZAP_WEB_NATIVE_MM.md) · [မြန်မာ frontend guide](docs/FRONTEND_INTEGRATION_MM.md) |
+| Web နှင့် frontend | [မြန်မာ Web guide](docs/ZEPA_WEB_NATIVE_MM.md) · [မြန်မာ frontend guide](docs/FRONTEND_INTEGRATION_MM.md) |
 | Runtime၊ memory၊ async | [Runtime state](docs/RUNTIME_STATE_MM.md) · [Memory contract](docs/MEMORY_BUDGET_OBJECT_STORE_MM.md) · [Async boundary](docs/ASYNC_BOUNDARIES_MM.md) |
-| Host နှင့် deployment | [Host guide](docs/ZAP_HOST_MM.md) · [Deployment guide](docs/DEPLOYMENT_MM.md) |
+| Host နှင့် deployment | [Host guide](docs/ZEPA_HOST_MM.md) · [Deployment guide](docs/DEPLOYMENT_MM.md) |
 | English navigation | [Documentation hub](docs/DOCUMENTATION_NAVIGATION_EN.md) |
 
 ## CLI အခြေခံ commands
 
 ```bash
-zap file.zp                 # source file run
-zap new my_app               # user-managed Web project ဖန်တီး
-zap check .                  # Zap project directory ကို validate လုပ်ရန်
-zap check --json .           # structured diagnostic
-zap build --locked .         # reproducible build input စစ်
-zap test tests               # Zap test run
-zap fmt main.zp              # source format
-zap lint main.zp             # style issue ပြ
-zap lock                    # canonical lock data ထုတ်
-zap install                 # locked dependency validate
-zap update                  # manifest ပြောင်းပြီး lock ပြန်ထုတ်
-zap web check               # Web configuration validate
-zap dev                     # bounded development server စတင်
-zap --help                  # command list ပြ
+zepa file.zp                 # source file run
+zepa new my_app               # user-managed Web project ဖန်တီး
+zepa check .                  # Zepa project directory ကို validate လုပ်ရန်
+zepa check --json .           # structured diagnostic
+zepa build --locked .         # reproducible build input စစ်
+zepa test tests               # Zepa test run
+zepa fmt main.zp              # source format
+zepa lint main.zp             # style issue ပြ
+zepa lock                    # canonical lock data ထုတ်
+zepa install                 # locked dependency validate
+zepa update                  # manifest ပြောင်းပြီး lock ပြန်ထုတ်
+zepa web check               # Web configuration validate
+zepa dev                     # bounded development server စတင်
+zepa --help                  # command list ပြ
 ```
 
 ## Frontend integration
@@ -161,7 +163,7 @@ Plain HTML၊ CSS နှင့် JavaScript သည် production တွင် J
 <script type="module" src="/assets/app.js"></script>
 ```
 
-React၊ Vue၊ Svelte သို့မဟုတ် အခြား frontend project ကို သီးခြား build လုပ်ပြီး output ကို `public/` ထဲ copy လုပ်နိုင်ပါသည်။ Deployment အချိန်တွင် Zap သည် ထွက်လာသော file များကို serve လုပ်ပြီး npm/Node.js မလိုပါ။
+React၊ Vue၊ Svelte သို့မဟုတ် အခြား frontend project ကို သီးခြား build လုပ်ပြီး output ကို `public/` ထဲ copy လုပ်နိုင်ပါသည်။ Deployment အချိန်တွင် Zepa သည် ထွက်လာသော file များကို serve လုပ်ပြီး npm/Node.js မလိုပါ။
 
 ## Implemented နှင့် deferred scope
 
@@ -169,24 +171,24 @@ React၊ Vue၊ Svelte သို့မဟုတ် အခြား frontend proj
 
 ### Bootstrap နှင့် self-hosting အခြေအနေ
 
-Zap ၏ B4 acceptance contract သည် **certified** ဖြစ်ပါသည် — genuine Zap-produced-seed evidence သည် platform သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) (head `687b11e3`) ၌ အောင်မြင်ခဲ့ပြီး validation parity, Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, byte determinism တို့ ပါဝင်သည်။ Complete semantics အတွက် Rust native implementation က reference owner အဖြစ် ဆက်ရှိပြီး certification သည် shipped Rust CLI Zap-owned ဖြစ်သည်ဟု မဆိုလိုပါ။
+Zepa ၏ B4 acceptance contract သည် **certified** ဖြစ်ပါသည် — genuine Zepa-produced-seed evidence သည် platform သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) (head `687b11e3`) ၌ အောင်မြင်ခဲ့ပြီး validation parity, Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, byte determinism တို့ ပါဝင်သည်။ Complete semantics အတွက် Rust native implementation က reference owner အဖြစ် ဆက်ရှိပြီး certification သည် shipped Rust CLI Zepa-owned ဖြစ်သည်ဟု မဆိုလိုပါ။
 
 **သက်သေပြပြီးအခြေအနေ (2026-12-17၊ master `22c0729a`) —**
 
-- Zap-owned VM coverage သည် **opcode 66/66 + builtin 31/31** ဖြစ်ပြီး CI တွင် သက်သေပြပြီးဖြစ်သည်။ Seed lowering gate သည် CI တွင် **fixture 1,263 ခု** run ပါသည်။
+- Zepa-owned VM coverage သည် **opcode 66/66 + builtin 31/31** ဖြစ်ပြီး CI တွင် သက်သေပြပြီးဖြစ်သည်။ Seed lowering gate သည် CI တွင် **fixture 1,263 ခု** run ပါသည်။
 - Runner slice r1–r3 များ ဝင်ပြီးဖြစ်သည် — single-file run၊ import inlining နှင့် guest `argv` တို့ ဖြစ်သည်။
 - General-purpose seed slice s1–s3 များ ဝင်ပြီးဖြစ်သည် — `seed_main` entry နှင့် ၎င်း၏ exit surface တို့ ဖြစ်သည်။
-- Seed frontend slice များ — f1 `try`/`except`၊ f2 `break`/`continue` နှင့် f3 field/method access တို့ land ပြီးဖြစ်သည်။ f3 guard fix (`306ad5c3`) သည် CI run [49934258199](https://github.com/hidecard/zap/actions/runs/49934258199) ကို အောင်မြင်ခဲ့သည် (Sonar cancelled ဖြစ်သည်မှလွဲ၍ job အားလုံး success)။ f4 (class definition) သည် stale-host-while-condition guard fix (`fd6e6e20`) နောက် CI green ဖြင့် land ပြီးဖြစ်ကာ f5 (import/export statement lowering နှင့် nested-fn closure) သည် parse-shape fix (`22c0729a`) နောက် CI green ဖြင့် land ပြီးဖြစ်သည် (CI run [50053465353](https://github.com/hidecard/zap/actions/runs/50053465353)၊ seed lowering fixture 1,263 နှင့် VM opcode coverage အပါအဝင် Rust quality checks success)။
-- **B4 certified:** genuine Zap-produced seed (cargo Rust seed မဟုတ်) သည် Linux x86_64, Windows x86_64, macOS ARM64 တို့တွင် evidence chain အပြည့် အောင်မြင်ပြီး; `certification_ready=true` နှင့် `rust_free_provenance=true` သည် Zap-produced seed များအတွက်သာ ဖြစ်ပြီး cargo-built seed များမှာ `false` ဆက်ဖြစ်သည်။ `stdlib_catalog` update သည် သီးခြား go-ahead စောင့်ဆဲ ဖြစ်သည်။
+- Seed frontend slice များ — f1 `try`/`except`၊ f2 `break`/`continue` နှင့် f3 field/method access တို့ land ပြီးဖြစ်သည်။ f3 guard fix (`306ad5c3`) သည် CI run [49934258199](https://github.com/hidecard/zepa/actions/runs/49934258199) ကို အောင်မြင်ခဲ့သည် (Sonar cancelled ဖြစ်သည်မှလွဲ၍ job အားလုံး success)။ f4 (class definition) သည် stale-host-while-condition guard fix (`fd6e6e20`) နောက် CI green ဖြင့် land ပြီးဖြစ်ကာ f5 (import/export statement lowering နှင့် nested-fn closure) သည် parse-shape fix (`22c0729a`) နောက် CI green ဖြင့် land ပြီးဖြစ်သည် (CI run [50053465353](https://github.com/hidecard/zepa/actions/runs/50053465353)၊ seed lowering fixture 1,263 နှင့် VM opcode coverage အပါအဝင် Rust quality checks success)။
+- **B4 certified:** genuine Zepa-produced seed (cargo Rust seed မဟုတ်) သည် Linux x86_64, Windows x86_64, macOS ARM64 တို့တွင် evidence chain အပြည့် အောင်မြင်ပြီး; `certification_ready=true` နှင့် `rust_free_provenance=true` သည် Zepa-produced seed များအတွက်သာ ဖြစ်ပြီး cargo-built seed များမှာ `false` ဆက်ဖြစ်သည်။ `stdlib_catalog` update သည် သီးခြား go-ahead စောင့်ဆဲ ဖြစ်သည်။
 
-B4 certification သည် acceptance contract နှင့် evidence chain အတွက်သာ ဖြစ်ပြီး shipped Rust CLI Zap-owned ဖြစ်ခြင်း သို့မဟုတ် production Zap-only ဖြစ်ခြင်းကို မဆိုလိုပါ။
+B4 certification သည် acceptance contract နှင့် evidence chain အတွက်သာ ဖြစ်ပြီး shipped Rust CLI Zepa-owned ဖြစ်ခြင်း သို့မဟုတ် production Zepa-only ဖြစ်ခြင်းကို မဆိုလိုပါ။
 
 Complete ORM၊ provider-neutral production migration platform၊ user-defined trait syntax၊ production async I/O reactor၊ cross-file semantic rename၊ template compiler နှင့် hidden app registry တို့ကို complete ဟု မဆိုထားသေးပါ။
 
 
 ## Development နှင့် AI-Agent Contribution Workflow
 
-Zap runtime ကို Rust ဖြင့် တည်ဆောက်ထားပါသည်။ Source မှ build လုပ်ရန် `rust-toolchain.toml` တွင် သတ်မှတ်ထားသော toolchain ကို install ပြီး—
+Zepa runtime ကို Rust ဖြင့် တည်ဆောက်ထားပါသည်။ Source မှ build လုပ်ရန် `rust-toolchain.toml` တွင် သတ်မှတ်ထားသော toolchain ကို install ပြီး—
 
 ```bash
 cargo test --manifest-path native/Cargo.toml --all-targets
@@ -197,10 +199,10 @@ Local validation မစတင်မီ `make doctor` ကို run လုပ်�
 
 ## Release provenance
 
-လက်ရှိ source baseline သည် v2.11.19 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zap/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
+လက်ရှိ source baseline သည် v2.11.19 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zepa/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
 
-Zap သည် ယခု **compiler maturity phase** တွင်ရှိသည်: P0 parser completeness၊ complete type inference၊ general typed-IR production နှင့် diagnostic parity၊ ထို့နောက် P1 runtime/package reliability နှင့် reproducible build၊ P2 machine-readable AI interface နှင့် stdlib၊ P3 real-world validation နှင့် community။
+Zepa သည် ယခု **compiler maturity phase** တွင်ရှိသည်: P0 parser completeness၊ complete type inference၊ general typed-IR production နှင့် diagnostic parity၊ ထို့နောက် P1 runtime/package reliability နှင့် reproducible build၊ P2 machine-readable AI interface နှင့် stdlib၊ P3 real-world validation နှင့် community။
 
 ## License
 
-Zap ကို [MIT License](LICENSE) အောက်တွင် ဖြန့်ချိထားပါသည်။
+Zepa ကို [MIT License](LICENSE) အောက်တွင် ဖြန့်ချိထားပါသည်။

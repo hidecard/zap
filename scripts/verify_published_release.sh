@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zap v2.1-E post-publish release verification
+# Zepa v2.1-E post-publish release verification
 #
 # Usage:
 #   GNUPGHOME=/secure/ci/gnupg \
@@ -39,18 +39,18 @@ for tool in jq sha256sum stat tar unzip diff; do
   command -v "$tool" >/dev/null 2>&1 || fail "required command is missing: $tool"
 done
 
-MANIFEST="$RELEASE_DIR/zap-$VERSION-manifest.json"
-CHECKSUMS="$RELEASE_DIR/zap-$VERSION-checksums.sha256"
-PROVENANCE="$RELEASE_DIR/zap-$VERSION-provenance.json"
+MANIFEST="$RELEASE_DIR/zepa-$VERSION-manifest.json"
+CHECKSUMS="$RELEASE_DIR/zepa-$VERSION-checksums.sha256"
+PROVENANCE="$RELEASE_DIR/zepa-$VERSION-provenance.json"
 [[ -f "$MANIFEST" ]] || fail "missing manifest"
 [[ -f "$CHECKSUMS" ]] || fail "missing aggregate checksum file"
 [[ -f "$PROVENANCE" ]] || fail "missing provenance"
 
 jq -e --arg version "$VERSION" \
-  '.schema == "zap.release-manifest.v1" and .version == $version and (.artifacts | type == "array" and length == 3)' \
+  '.schema == "zepa.release-manifest.v1" and .version == $version and (.artifacts | type == "array" and length == 3)' \
   "$MANIFEST" >/dev/null || fail "manifest schema, version, or target count is invalid"
 jq -e --arg version "$VERSION" \
-  '.provenance_schema == "zap.provenance.v1" and
+  '.provenance_schema == "zepa.provenance.v1" and
    .version == $version and
    (.source.uri | type == "string" and startswith("https://")) and
    (.source.ref | type == "string" and test("^refs/tags/v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)([-+][0-9A-Za-z.-]+)?$")) and
@@ -90,16 +90,16 @@ check_zip_entry() {
 for archive in "${ARCHIVES[@]}"; do
   case "$archive" in
     *.tar.gz)
-      check_tar_entry "$archive" 'zap/README.md'
-      check_tar_entry "$archive" 'zap/RELEASE.txt'
-      check_tar_entry "$archive" 'zap/docs/SYNTAX_GUIDE_EN.md'
-      check_tar_entry "$archive" 'zap/examples/hello.zp'
+      check_tar_entry "$archive" 'zepa/README.md'
+      check_tar_entry "$archive" 'zepa/RELEASE.txt'
+      check_tar_entry "$archive" 'zepa/docs/SYNTAX_GUIDE_EN.md'
+      check_tar_entry "$archive" 'zepa/examples/hello.zp'
       ;;
     *.zip)
-      check_zip_entry "$archive" 'zap/README.md'
-      check_zip_entry "$archive" 'zap/RELEASE.txt'
-      check_zip_entry "$archive" 'zap/docs/SYNTAX_GUIDE_EN.md'
-      check_zip_entry "$archive" 'zap/examples/hello.zp'
+      check_zip_entry "$archive" 'zepa/README.md'
+      check_zip_entry "$archive" 'zepa/RELEASE.txt'
+      check_zip_entry "$archive" 'zepa/docs/SYNTAX_GUIDE_EN.md'
+      check_zip_entry "$archive" 'zepa/examples/hello.zp'
       ;;
     *)
       fail "unsupported archive format: $archive"

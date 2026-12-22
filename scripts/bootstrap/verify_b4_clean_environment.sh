@@ -28,7 +28,7 @@ normalize_crlf() {
   awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
 }
 
-runner=$(mktemp "$ROOT_DIR/.zap-clean-env.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-clean-env.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
 expected=$(mktemp)
@@ -59,24 +59,24 @@ true
 true
 EOF
 
-run_zap() {
-  local seed="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-${ROOT_DIR}/bin/zap}}}"
+run_zepa() {
+  local seed="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-${ROOT_DIR}/bin/zepa}}}}}}"
   if [[ ! -x "$seed" && -x "${seed}.exe" ]]; then
     seed="${seed}.exe"
   fi
-  [ -x "$seed" ] || fail "prebuilt Zap seed required; set ZAP_BOOTSTRAP_BIN (Cargo fallback is disabled)"
+  [ -x "$seed" ] || fail "prebuilt Zepa seed required; set ZEPA_BOOTSTRAP_BIN (Cargo fallback is disabled)"
   env -u CARGO -u CARGO_HOME -u RUSTC -u RUSTUP_HOME "$seed" "$1"
 }
 
 # Run with Rust vars unset
-run_zap "$runner_rel" > "$out"
+run_zepa "$runner_rel" > "$out"
 normalize_crlf "$out"
 cmp "$out" "$expected" || fail "clean environment run failed with Rust vars unset"
 
 # Test 2: Run with Rust vars set (normal env) - should produce identical output
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out"
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || fail "prebuilt Zepa seed required"
+"$ZEPA_BIN" "$runner_rel" > "$out"
 normalize_crlf "$out"
 cmp "$out" "$expected" || fail "normal environment run produced different output"
 
@@ -104,9 +104,9 @@ true
 true
 EOF
 
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out"
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || fail "prebuilt Zepa seed required"
+"$ZEPA_BIN" "$runner_rel" > "$out"
 normalize_crlf "$out"
 cmp "$out" "$expected" || fail "sequential runs showed state leakage"
 
@@ -124,9 +124,9 @@ cat > "$expected" <<'EOF'
 true
 EOF
 
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out"
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || fail "prebuilt Zepa seed required"
+"$ZEPA_BIN" "$runner_rel" > "$out"
 normalize_crlf "$out"
 cmp "$out" "$expected" || fail "platform evidence record validation failed"
 
@@ -151,9 +151,9 @@ cat > "$expected" <<'EOF'
 true
 EOF
 
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out"
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || fail "prebuilt Zepa seed required"
+"$ZEPA_BIN" "$runner_rel" > "$out"
 normalize_crlf "$out"
 cmp "$out" "$expected" || fail "clean environment run failed for diverse source surfaces"
 

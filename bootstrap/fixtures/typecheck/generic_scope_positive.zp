@@ -2,4 +2,4 @@ fn identity<T>(value: T) -> T:
     return value
 
 let number: number = identity(1)
-let text: text = identity("zap")
+let text: text = identity("zepa")

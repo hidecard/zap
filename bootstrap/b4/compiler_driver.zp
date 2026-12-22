@@ -14,35 +14,35 @@ import "bootstrap/b4/ast_control.zp"
 import "bootstrap/b4/c_backend.zp"
 
 export fn driver_frontend_ownership():
-    return {"acceptance": {"lexer_corpus": {"fixture_count": 192, "status": "verified_deterministic_token_streams"}, "module_resolution": {"diagnostic_count": 5, "status": "verified_deterministic_graph_and_errors"}, "parser_corpus": {"fixture_count": 62, "status": "verified_deterministic_ast_and_diagnostics"}}, "components": [{"owner": "zap", "source": "bootstrap/b1/lexer.zp", "status": "zap_owned"}, {"owner": "zap", "source": "bootstrap/b1/parser.zp", "status": "zap_owned"}, {"owner": "zap", "source": "bootstrap/b4/compiler_driver.zp", "status": "zap_owned"}], "complete_language": false, "reference_owner": "rust", "schema_version": 1, "status": "frontend_ownership_slice"}
+    return {"acceptance": {"lexer_corpus": {"fixture_count": 192, "status": "verified_deterministic_token_streams"}, "module_resolution": {"diagnostic_count": 5, "status": "verified_deterministic_graph_and_errors"}, "parser_corpus": {"fixture_count": 62, "status": "verified_deterministic_ast_and_diagnostics"}}, "components": [{"owner": "zepa", "source": "bootstrap/b1/lexer.zp", "status": "zepa_owned"}, {"owner": "zepa", "source": "bootstrap/b1/parser.zp", "status": "zepa_owned"}, {"owner": "zepa", "source": "bootstrap/b4/compiler_driver.zp", "status": "zepa_owned"}], "complete_language": false, "reference_owner": "rust", "schema_version": 1, "status": "frontend_ownership_slice"}
 
 export fn driver_verified_frontend_acceptance():
-    return {"complete_language": false, "components": [{"acceptance": "192 lexer fixtures with deterministic token streams", "owner": "zap", "source": "bootstrap/b1/lexer.zp", "status": "zap_owned"}, {"acceptance": "62 parser fixtures with deterministic AST/diagnostic replay", "owner": "zap", "source": "bootstrap/b1/parser.zp", "status": "zap_owned"}, {"acceptance": "5 module diagnostic families with deterministic graph replay", "owner": "zap", "source": "bootstrap/b4/compiler_driver.zp", "status": "zap_owned"}], "reference_owner": "rust", "schema_version": 1, "status": "verified_frontend_components_candidate_language"}
+    return {"complete_language": false, "components": [{"acceptance": "192 lexer fixtures with deterministic token streams", "owner": "zepa", "source": "bootstrap/b1/lexer.zp", "status": "zepa_owned"}, {"acceptance": "62 parser fixtures with deterministic AST/diagnostic replay", "owner": "zepa", "source": "bootstrap/b1/parser.zp", "status": "zepa_owned"}, {"acceptance": "5 module diagnostic families with deterministic graph replay", "owner": "zepa", "source": "bootstrap/b4/compiler_driver.zp", "status": "zepa_owned"}], "reference_owner": "rust", "schema_version": 1, "status": "verified_frontend_components_candidate_language"}
 
 export fn driver_module_resolution_ownership():
-    return {"canonicalization": ["backslash-to-slash", "duplicate-separator-collapse", "zp-extension-strip"], "diagnostics": ["ZAP-MODULE-001", "ZAP-MODULE-002", "ZAP-MODULE-003", "ZAP-MODULE-004", "ZAP-MODULE-005"], "owner": "zap", "source": "bootstrap/b4/compiler_driver.zp", "status": "zap_owned", "schema_version": 1, "reference_owner": "rust"}
+    return {"canonicalization": ["backslash-to-slash", "duplicate-separator-collapse", "zp-extension-strip"], "diagnostics": ["ZEPA-MODULE-001", "ZEPA-MODULE-002", "ZEPA-MODULE-003", "ZEPA-MODULE-004", "ZEPA-MODULE-005"], "owner": "zepa", "source": "bootstrap/b4/compiler_driver.zp", "status": "zepa_owned", "schema_version": 1, "reference_owner": "rust"}
 
 export fn driver_typed_ir_backend_ownership():
-    return {"components": [{"owner": "zap", "source": "bootstrap/b2/typed_ir.zp", "stage": "typed_ir", "status": "promotion_required"}, {"owner": "zap", "source": "bootstrap/b3/lower.zp", "stage": "lowering", "status": "zap_owned"}, {"owner": "zap", "source": "bootstrap/b3/vm.zp", "stage": "backend_vm", "status": "zap_owned"}, {"owner": "zap", "source": "bootstrap/b4/c_backend.zp", "stage": "native_c_backend", "status": "scalar_slice"}], "complete_language": false, "promotion_boundary": "driver_promote_typed_ir", "reference_owner": "rust", "schema_version": 1, "status": "zap_owned_backend_candidate_surface"}
+    return {"components": [{"owner": "zepa", "source": "bootstrap/b2/typed_ir.zp", "stage": "typed_ir", "status": "promotion_required"}, {"owner": "zepa", "source": "bootstrap/b3/lower.zp", "stage": "lowering", "status": "zepa_owned"}, {"owner": "zepa", "source": "bootstrap/b3/vm.zp", "stage": "backend_vm", "status": "zepa_owned"}, {"owner": "zepa", "source": "bootstrap/b4/c_backend.zp", "stage": "native_c_backend", "status": "scalar_slice"}], "complete_language": false, "promotion_boundary": "driver_promote_typed_ir", "reference_owner": "rust", "schema_version": 1, "status": "zepa_owned_backend_candidate_surface"}
 
 export fn driver_compile_c_backend(bytecode):
     let generated = c_backend_emit(bytecode)
-    if generated["status"] != "zap_owned_scalar_backend" and generated["status"] != "zap_owned_scalar_backend_with_numeric_lists" and generated["status"] != "zap_owned_scalar_collection_object_backend_slice" and generated["status"] != "zap_owned_scalar_backend_with_async_modules" and generated["status"] != "zap_owned_backend_with_core_builtins":
-        return {"error": generated["error"], "lines": [], "ownership": "blocked", "reference_owner": "zap", "status": "c_backend_rejected"}
-    return {"error": none, "lines": generated["lines"], "instruction_count": generated["instruction_count"], "ownership": "zap_owned", "reference_owner": "zap", "status": generated["status"]}
+    if generated["status"] != "zepa_owned_scalar_backend" and generated["status"] != "zepa_owned_scalar_backend_with_numeric_lists" and generated["status"] != "zepa_owned_scalar_collection_object_backend_slice" and generated["status"] != "zepa_owned_scalar_backend_with_async_modules" and generated["status"] != "zepa_owned_backend_with_core_builtins":
+        return {"error": generated["error"], "lines": [], "ownership": "blocked", "reference_owner": "zepa", "status": "c_backend_rejected"}
+    return {"error": none, "lines": generated["lines"], "instruction_count": generated["instruction_count"], "ownership": "zepa_owned", "reference_owner": "zepa", "status": generated["status"]}
 
 export fn driver_compile_c_source(source, source_name):
     let typed = driver_promote_typed_ir(source, source_name)
     if typed["status"] != "typed_ir_promoted":
-        return {"bytecode": {"artifact_kind": "bytecode", "error": "typed_ir_promotion_error", "instructions": [], "source_name": source_name, "status": "compile_error"}, "c_source": [], "diagnostics": typed["diagnostics"], "ownership": "blocked", "reference_owner": "zap", "status": "compile_error"}
+        return {"bytecode": {"artifact_kind": "bytecode", "error": "typed_ir_promotion_error", "instructions": [], "source_name": source_name, "status": "compile_error"}, "c_source": [], "diagnostics": typed["diagnostics"], "ownership": "blocked", "reference_owner": "zepa", "status": "compile_error"}
     let statements = driver_typed_ir_ast_statements(typed["typed_ir"]["ir"]["nodes"], [])
-    let lowered = lower_ast_program({"ast": {"statements": statements}, "kind": "zap.ast"})
+    let lowered = lower_ast_program({"ast": {"statements": statements}, "kind": "zepa.ast"})
     if lowered["error"] != none:
-        return {"bytecode": {"artifact_kind": "bytecode", "error": lowered["error"], "instructions": [], "source_name": source_name, "status": "compile_error"}, "c_source": [], "diagnostics": [], "ownership": "zap_owned", "reference_owner": "zap", "status": "compile_error"}
+        return {"bytecode": {"artifact_kind": "bytecode", "error": lowered["error"], "instructions": [], "source_name": source_name, "status": "compile_error"}, "c_source": [], "diagnostics": [], "ownership": "zepa_owned", "reference_owner": "zepa", "status": "compile_error"}
     let generated = driver_compile_c_backend(lowered["instructions"])
     if generated["status"] == "c_backend_rejected":
         return {"bytecode": {"artifact_kind": "bytecode", "error": generated["error"], "instructions": lowered["instructions"], "source_name": source_name, "status": "compile_error"}, "c_source": [], "diagnostics": [], "ownership": generated["ownership"], "reference_owner": generated["reference_owner"], "status": "compile_error"}
-    return {"bytecode": {"artifact_kind": "bytecode", "error": none, "instructions": lowered["instructions"], "source_name": source_name, "status": "compiled_driver_c_backend"}, "c_source": generated["lines"], "diagnostics": [], "instruction_count": generated["instruction_count"], "ownership": "zap_owned", "reference_owner": "zap", "source_name": source_name, "status": "zap_owned_source_to_c"}
+    return {"bytecode": {"artifact_kind": "bytecode", "error": none, "instructions": lowered["instructions"], "source_name": source_name, "status": "compiled_driver_c_backend"}, "c_source": generated["lines"], "diagnostics": [], "instruction_count": generated["instruction_count"], "ownership": "zepa_owned", "reference_owner": "zepa", "source_name": source_name, "status": "zepa_owned_source_to_c"}
 
 export fn driver_normalize_source(source):
     return source
@@ -53,16 +53,16 @@ export fn driver_result(command, source_name, status, diagnostics, artifacts, ex
 export fn driver_parse_source(source, source_name):
     let normalized = driver_normalize_source(source)
     let parsed = from_json(parse_general(normalized, source_name))
-    if parsed["kind"] != "zap.ast":
-        return {"diagnostics": [parsed], "kind": "zap.parse_result", "status": "error", "source_name": source_name}
-    return {"ast": parsed, "diagnostics": [], "kind": "zap.parse_result", "status": "ok", "source_name": source_name}
+    if parsed["kind"] != "zepa.ast":
+        return {"diagnostics": [parsed], "kind": "zepa.parse_result", "status": "error", "source_name": source_name}
+    return {"ast": parsed, "diagnostics": [], "kind": "zepa.parse_result", "status": "ok", "source_name": source_name}
 
 export fn driver_typecheck_source(source, source_name):
     let normalized = driver_normalize_source(source)
     let emitted = from_json(emit_inferred_program_typed_ir(normalized, source_name))
-    if emitted["kind"] != "zap.typed_ir":
-        return {"diagnostics": [emitted], "kind": "zap.typecheck_result", "status": "error", "source_name": source_name}
-    return {"diagnostics": [], "kind": "zap.typecheck_result", "status": "ok", "source_name": source_name, "typed_ir": emitted}
+    if emitted["kind"] != "zepa.typed_ir":
+        return {"diagnostics": [emitted], "kind": "zepa.typecheck_result", "status": "error", "source_name": source_name}
+    return {"diagnostics": [], "kind": "zepa.typecheck_result", "status": "ok", "source_name": source_name, "typed_ir": emitted}
 
 export fn driver_normalize_module_name(source_name):
     let normalized = replace(source_name, "\\", "/")
@@ -97,7 +97,7 @@ export fn driver_order_module(modules, index, visiting, visited, ordered):
     let module = modules[index]
     let key = module["module"]
     if contains(visiting, key):
-        return {"diagnostics": [{"code": "ZAP-MODULE-005", "message": "module dependency cycle: " + key, "source_name": module["source_name"]}], "ordered": ordered, "status": "module_resolution_error", "visited": visited}
+        return {"diagnostics": [{"code": "ZEPA-MODULE-005", "message": "module dependency cycle: " + key, "source_name": module["source_name"]}], "ordered": ordered, "status": "module_resolution_error", "visited": visited}
     if contains(visited, key):
         return {"diagnostics": [], "ordered": ordered, "status": "ok", "visited": visited}
     let next_visiting = append(visiting, key)
@@ -148,7 +148,7 @@ export fn driver_collect_imports(statements, result):
 
 export fn driver_resolve_modules(sources, source_names):
     if len(sources) != len(source_names):
-        return {"diagnostics": [{"code": "ZAP-MODULE-001", "message": "source and source-name counts differ"}], "modules": [], "status": "module_resolution_error"}
+        return {"diagnostics": [{"code": "ZEPA-MODULE-001", "message": "source and source-name counts differ"}], "modules": [], "status": "module_resolution_error"}
     let modules = []
     for index in range(0, len(sources)):
         let parsed = driver_parse_source(sources[index], source_names[index])
@@ -158,7 +158,7 @@ export fn driver_resolve_modules(sources, source_names):
         let module_name = driver_normalize_module_name(source_names[index])
         for existing in modules:
             if existing["module"] == module_name:
-                return {"diagnostics": [{"code": "ZAP-MODULE-002", "message": "duplicate module: " + module_name, "source_name": source_names[index]}], "modules": [], "status": "module_resolution_error"}
+                return {"diagnostics": [{"code": "ZEPA-MODULE-002", "message": "duplicate module: " + module_name, "source_name": source_names[index]}], "modules": [], "status": "module_resolution_error"}
         modules = append(modules, {"imports": imports, "module": module_name, "source_name": replace(source_names[index], "\\", "/")})
     let keys = []
     for module in modules:
@@ -173,9 +173,9 @@ export fn driver_resolve_modules(sources, source_names):
         for imported in module["imports"]:
             let matches = driver_module_match_count(ordered, imported)
             if matches == 0:
-                return {"diagnostics": [{"code": "ZAP-MODULE-003", "message": "module not found: " + imported, "source_name": module["source_name"]}], "modules": [], "status": "module_resolution_error"}
+                return {"diagnostics": [{"code": "ZEPA-MODULE-003", "message": "module not found: " + imported, "source_name": module["source_name"]}], "modules": [], "status": "module_resolution_error"}
             if matches > 1:
-                return {"diagnostics": [{"code": "ZAP-MODULE-004", "message": "ambiguous module import: " + imported, "source_name": module["source_name"]}], "modules": [], "status": "module_resolution_error"}
+                return {"diagnostics": [{"code": "ZEPA-MODULE-004", "message": "ambiguous module import: " + imported, "source_name": module["source_name"]}], "modules": [], "status": "module_resolution_error"}
     let dependency_order = driver_order_modules(ordered)
     if dependency_order["status"] != "ok":
         return {"diagnostics": dependency_order["diagnostics"], "modules": [], "status": "module_resolution_error"}
@@ -249,7 +249,7 @@ export fn driver_modules_rebuild(sources, source_names):
     return {"byte_equal": first_bytes == second_bytes, "first": first, "first_manifest": first_bytes, "native_independent": false, "second": second, "second_manifest": second_bytes, "status": status}
 
 export fn driver_typed_ir_semantics(first, second):
-    let valid = first["kind"] == "zap.typed_ir"
+    let valid = first["kind"] == "zepa.typed_ir"
     if not contains(json(first), "\"source_name\""):
         valid = false
     if not contains(json(first), "\"ir\"") or not contains(json(first["ir"]), "\"nodes\""):
@@ -259,8 +259,8 @@ export fn driver_typed_ir_semantics(first, second):
         valid = false
     let ownership = driver_typed_ir_ownership(first, second)
     let status = "candidate_typed_ir_semantics"
-    if ownership["ownership"] == "zap_owned":
-        status = "zap_owned_typed_ir_semantics"
+    if ownership["ownership"] == "zepa_owned":
+        status = "zepa_owned_typed_ir_semantics"
     if not valid:
         status = "typed_ir_semantics_error"
     return {"candidate_only": first["candidate_only"], "deterministic": deterministic, "executable": ownership["executable"], "kind": first["kind"], "node_count": len(first["ir"]["nodes"]), "ownership": ownership["ownership"], "reference_owner": ownership["reference_owner"], "schema_version": first["schema_version"], "status": status, "valid": valid}
@@ -402,7 +402,7 @@ export fn driver_typed_ir_ownership(first, second):
         has_nodes = true
         nodes = first["ir"]["nodes"]
     let promotable = true
-    if kind != "zap.typed_ir":
+    if kind != "zepa.typed_ir":
         promotable = false
     if schema_version < 4:
         promotable = false
@@ -434,9 +434,9 @@ export fn driver_typed_ir_ownership(first, second):
     let reference_owner = "rust"
     let status = "candidate_typed_ir_ownership"
     if promotable:
-        ownership = "zap_owned"
-        reference_owner = "zap"
-        status = "zap_owned_typed_ir"
+        ownership = "zepa_owned"
+        reference_owner = "zepa"
+        status = "zepa_owned_typed_ir"
         candidate_only = false
     return {"candidate_only": candidate_only, "coverage_valid": coverage_valid, "deterministic": deterministic, "executable": promotable, "kind": kind, "metadata_valid": metadata_valid, "node_count": len(nodes), "ownership": ownership, "reference_owner": reference_owner, "schema_version": schema_version, "status": status, "valid": promotable}
 
@@ -446,11 +446,11 @@ export fn driver_finalize_typed_ir(first, ownership):
 export fn driver_promote_typed_ir(source, source_name):
     let normalized = driver_normalize_source(source)
     let first = from_json(emit_inferred_program_typed_ir(normalized, source_name))
-    if first["kind"] != "zap.typed_ir":
-        return {"diagnostics": [first], "ownership": {"ownership": "blocked", "reference_owner": "zap"}, "status": "typed_ir_diagnostic", "typed_ir": first}
+    if first["kind"] != "zepa.typed_ir":
+        return {"diagnostics": [first], "ownership": {"ownership": "blocked", "reference_owner": "zepa"}, "status": "typed_ir_diagnostic", "typed_ir": first}
     if len(first["diagnostics"]) > 0:
-        let diagnostic = {"diagnostics": first["diagnostics"], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name}
-        return {"diagnostics": [diagnostic], "ownership": {"ownership": "blocked", "reference_owner": "zap"}, "status": "typed_ir_diagnostic", "typed_ir": first}
+        let diagnostic = {"diagnostics": first["diagnostics"], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name}
+        return {"diagnostics": [diagnostic], "ownership": {"ownership": "blocked", "reference_owner": "zepa"}, "status": "typed_ir_diagnostic", "typed_ir": first}
     # A second full emission duplicates the parser AST and typed metadata. For
     # large real-world programs that exceeds the native seed memory budget;
     # retain the first canonical emission as the bounded large-input sample,
@@ -459,10 +459,10 @@ export fn driver_promote_typed_ir(source, source_name):
     if len(normalized) <= 1000:
         second = from_json(emit_inferred_program_typed_ir(normalized, source_name))
     let ownership = driver_typed_ir_ownership(first, second)
-    if ownership["ownership"] != "zap_owned":
-        return {"diagnostics": [{"code": "ZAP-TYPED-IR-001", "message": "typed IR promotion failed closed", "ownership": ownership["ownership"], "source_name": source_name}], "ownership": ownership, "status": "typed_ir_promotion_blocked", "typed_ir": first}
+    if ownership["ownership"] != "zepa_owned":
+        return {"diagnostics": [{"code": "ZEPA-TYPED-IR-001", "message": "typed IR promotion failed closed", "ownership": ownership["ownership"], "source_name": source_name}], "ownership": ownership, "status": "typed_ir_promotion_blocked", "typed_ir": first}
     # Promotion hands back the finalized wrapper so the promoted artifact
-    # reports `candidate_only = false` with the Zap-owned reference owner.
+    # reports `candidate_only = false` with the Zepa-owned reference owner.
     # The wrapper shares the canonical IR payload with `first`; only the
     # ownership envelope is new, so the AST is not duplicated.
     let finalized = driver_finalize_typed_ir(first, ownership)
@@ -472,7 +472,7 @@ export fn driver_compile_backend(source, source_name):
     let typed = driver_promote_typed_ir(source, source_name)
     if typed["status"] != "typed_ir_promoted":
         let compile_error = "typed_ir_promotion_error"
-        if len(typed["typed_ir"]["diagnostics"]) > 0 and starts_with(typed["typed_ir"]["diagnostics"][0]["code"], "ZAP-SYNTAX-"):
+        if len(typed["typed_ir"]["diagnostics"]) > 0 and starts_with(typed["typed_ir"]["diagnostics"][0]["code"], "ZEPA-SYNTAX-"):
             compile_error = "syntax_diagnostic"
         if len(typed["typed_ir"]["diagnostics"]) > 0 and contains(typed["typed_ir"]["diagnostics"][0]["message"], "block requires an indented body"):
             if starts_with(trim(source), "while "):
@@ -484,15 +484,15 @@ export fn driver_compile_backend(source, source_name):
     # AST program — the same path as seed_compile_inferred_typed_ir — because
     # lower_typed_ir does not accept typed_expression wrappers.
     let statements = driver_typed_ir_ast_statements(typed["typed_ir"]["ir"]["nodes"], [])
-    let ast = {"ast": {"statements": statements}, "kind": "zap.ast"}
+    let ast = {"ast": {"statements": statements}, "kind": "zepa.ast"}
     let lowered = lower_ast_program(ast)
     if lowered["error"] != none:
-        return {"bytecode": {"artifact_kind": "bytecode", "error": lowered["error"], "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}, "diagnostics": [], "execution": {"error": lowered["error"], "output": []}, "ownership": "zap_owned", "reference_owner": "zap", "status": "error", "typed_ir": typed["typed_ir"]}
+        return {"bytecode": {"artifact_kind": "bytecode", "error": lowered["error"], "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}, "diagnostics": [], "execution": {"error": lowered["error"], "output": []}, "ownership": "zepa_owned", "reference_owner": "zepa", "status": "error", "typed_ir": typed["typed_ir"]}
     let execution = vm_run(lowered["instructions"])
     let status = "ok"
     if execution["error"] != none:
         status = "error"
-    return {"bytecode": {"artifact_kind": "bytecode", "error": none, "instructions": lowered["instructions"], "native_independent": false, "source_name": source_name, "status": "compiled_driver_backend"}, "diagnostics": [], "execution": execution, "ownership": "zap_owned", "reference_owner": "zap", "status": status, "typed_ir": typed["typed_ir"]}
+    return {"bytecode": {"artifact_kind": "bytecode", "error": none, "instructions": lowered["instructions"], "native_independent": false, "source_name": source_name, "status": "compiled_driver_backend"}, "diagnostics": [], "execution": execution, "ownership": "zepa_owned", "reference_owner": "zepa", "status": status, "typed_ir": typed["typed_ir"]}
 
 export fn driver_execute_owned_pipeline(source, source_name):
     let backend = driver_compile_backend(source, source_name)
@@ -537,7 +537,7 @@ export fn driver_test_source(source, source_name):
     let result = driver_run_source(source, source_name)
     if result["status"] != "ok":
         return result
-    let plan = {"network": false, "stages": [{"input_kind": "source", "name": "test_discovery", "output_kind": "test_result", "owner": "zap"}]}
+    let plan = {"network": false, "stages": [{"input_kind": "source", "name": "test_discovery", "output_kind": "test_result", "owner": "zepa"}]}
     let acceptance = runner_acceptance(plan)
     return {"artifacts": result["artifacts"], "command": "test", "diagnostics": result["diagnostics"], "execution": result["execution"], "native_independent": false, "runner_contract": acceptance, "schema_version": 1, "source_name": result["source_name"], "status": "ok", "tests": 1, "passed": 1}
 
@@ -550,7 +550,7 @@ export fn driver_command(command, source, source_name):
         return driver_run_source(source, source_name)
     if command == "test":
         return driver_test_source(source, source_name)
-    return driver_result(command, source_name, "error", [{"code": "ZAP-DRIVER-001", "message": "unsupported driver command: " + command, "severity": "error", "source_name": source_name}], [], {"error": "unsupported_command", "output": []})
+    return driver_result(command, source_name, "error", [{"code": "ZEPA-DRIVER-001", "message": "unsupported driver command: " + command, "severity": "error", "source_name": source_name}], [], {"error": "unsupported_command", "output": []})
 
 export fn driver_build_package(package_name, package_version, main, requirements, registry, source, source_name):
     let manifest_value = manifest(package_name, package_version, main, requirements)
@@ -652,7 +652,7 @@ export fn driver_contract_status():
     return "candidate"
 
 # Seed adapter functions for migration from native_independent.zp
-# These provide Zap-owned equivalents of the bounded seed slice functions
+# These provide Zepa-owned equivalents of the bounded seed slice functions
 
 export fn driver_seed_pipeline_digest(kind, payload):
     return kind + ":" + json(payload)
@@ -700,7 +700,7 @@ export fn driver_seed_compile_ast_source(source, source_name):
     if preflight != none:
         return {"artifact_kind": "bytecode", "diagnostics": [from_json(preflight)], "error": "syntax_diagnostic", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let parsed = from_json(parse_general(source, source_name))
-    if parsed["kind"] != "zap.ast":
+    if parsed["kind"] != "zepa.ast":
         return {"artifact_kind": "bytecode", "error": "parse_error", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let lowered = lower_ast_program(parsed)
     if lowered["error"] != none:
@@ -708,7 +708,7 @@ export fn driver_seed_compile_ast_source(source, source_name):
     return {"artifact_kind": "bytecode", "instructions": lowered["instructions"], "native_independent": false, "source_name": source_name, "status": "compiled_ast_slice"}
 
 export fn driver_seed_compile_typed_ir(ir, source_name):
-    if ir["kind"] != "zap.typed_ir":
+    if ir["kind"] != "zepa.typed_ir":
         return {"artifact_kind": "bytecode", "error": "invalid_typed_ir", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let lowered = lower_typed_ir(ir)
     if lowered["error"] != none:
@@ -717,16 +717,16 @@ export fn driver_seed_compile_typed_ir(ir, source_name):
 
 export fn driver_seed_compile_typed_ir_source(source, source_name):
     let emitted = from_json(emit(source, source_name))
-    if emitted["kind"] != "zap.typed_ir":
+    if emitted["kind"] != "zepa.typed_ir":
         return {"artifact_kind": "bytecode", "error": "typed_ir_emit_error", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let artifact = driver_seed_compile_typed_ir(emitted, source_name)
     return {"artifact_kind": artifact["artifact_kind"], "error": artifact["error"], "instructions": artifact["instructions"], "native_independent": false, "source_name": source_name, "status": artifact["status"], "typed_ir": emitted}
 
 export fn driver_seed_compile_inferred_typed_ir(typed, source_name):
-    if typed["kind"] != "zap.typed_ir":
+    if typed["kind"] != "zepa.typed_ir":
         return {"artifact_kind": "bytecode", "error": "invalid_typed_ir_kind", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let ast_nodes = driver_seed_typed_ir_ast_statements(typed["ir"]["nodes"], [])
-    let ast = {"ast": {"statements": ast_nodes}, "kind": "zap.ast"}
+    let ast = {"ast": {"statements": ast_nodes}, "kind": "zepa.ast"}
     let lowered = lower_ast_program(ast)
     if lowered["error"] != none:
         return {"artifact_kind": "bytecode", "error": lowered["error"], "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
@@ -761,7 +761,7 @@ export fn driver_seed_incomplete_assignment_diagnostic(source, source_name):
         if has_assignment:
             let has_value = contains(source, " = ")
             if not has_value:
-                return json({"diagnostics": [{"code": "ZAP-SYNTAX-001", "column": len(source) + 1, "help": "add an expression after '='", "line": 1, "message": "expected expression after '='", "severity": "error", "source_name": source_name}], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+                return json({"diagnostics": [{"code": "ZEPA-SYNTAX-001", "column": len(source) + 1, "help": "add an expression after '='", "line": 1, "message": "expected expression after '='", "severity": "error", "source_name": source_name}], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
     return none
 
 export fn driver_seed_emit_inferred_program_typed_ir(source, source_name):
@@ -775,7 +775,7 @@ export fn driver_seed_compile_inferred_typed_ir_source(source, source_name):
     if preflight != none:
         return {"artifact_kind": "bytecode", "diagnostics": [from_json(preflight)], "error": "syntax_diagnostic", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let emitted = from_json(driver_seed_emit_inferred_program_typed_ir(source, source_name))
-    if emitted["kind"] != "zap.typed_ir":
+    if emitted["kind"] != "zepa.typed_ir":
         return {"artifact_kind": "bytecode", "error": "typed_ir_emit_error", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     return driver_seed_compile_inferred_typed_ir(emitted, source_name)
 

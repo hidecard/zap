@@ -15,13 +15,13 @@ assert(len(routes) == 3, "frontend contract must expose page, asset, and API rou
 assert(routes[1]["path"] == "/assets/*path", "asset route must allow nested bundle paths")
 assert(index["status"] == 200, "HTML entrypoint must be served")
 assert(index["content_type"] == "text/html; charset=utf-8", "HTML content type must be explicit")
-assert(contains(index["body"], "Zap Web Tasks"), "HTML entrypoint must contain the app title")
+assert(contains(index["body"], "Zepa Web Tasks"), "HTML entrypoint must contain the app title")
 assert(css["status"] == 200, "CSS asset must be served")
 assert(css["content_type"] == "text/css; charset=utf-8", "CSS content type must be explicit")
 assert(contains(css["body"], ".task-list"), "CSS asset must contain task UI styles")
 assert(js["status"] == 200, "JavaScript asset must be served")
 assert(js["content_type"] == "text/javascript; charset=utf-8", "JavaScript content type must be explicit")
-assert(contains(js["body"], "fetch(\"/api/tasks\""), "JavaScript must consume the Zap JSON API")
+assert(contains(js["body"], "fetch(\"/api/tasks\""), "JavaScript must consume the Zepa JSON API")
 assert(api["status"] == 200, "frontend API must return 200")
 assert(len(api["body"]) > 0, "frontend API must return a JSON body")
-say "Zap frontend contract test passed"
+say "Zepa frontend contract test passed"

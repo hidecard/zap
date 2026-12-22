@@ -1,17 +1,17 @@
 **လက်ရှိ release line:** v2.11.19
-# Zap Documentation Navigation
+# Zepa Documentation Navigation
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 **ရည်ရွယ်ချက်:** ဤစာမျက်နှာသည် learner၊ language user၊ package author၊ runtime maintainer နှင့် release operator များအတွက် Burmese entry point ဖြစ်ပါသည်။ Normative behavior သည် canonical specification သို့မဟုတ် explicit linked contract တွင်သာ သတ်မှတ်ပါသည်။ ရှင်းလင်းဖော်ပြသည့် guide များသည် ထို contract များကို တိတ်တဆိတ် override မလုပ်ရပါ။
 
 ## လေ့လာမည့်လမ်းကြောင်း ရွေးချယ်ခြင်း
 
 | အသုံးပြုသူ | ဤနေရာမှ စတင်ရန် | ဆက်လက်ဖတ်ရှုရန် |
 |---|---|---|
-| အသစ်စတင်လေ့လာသူ | [Zap Language Guide](LEARN_ZAP_MM.md) | [Usage guide](USAGE.md)၊ [Syntax guide](SYNTAX_GUIDE.md)၊ [examples](../examples) |
+| အသစ်စတင်လေ့လာသူ | [Zepa Language Guide](LEARN_ZEPA_MM.md) | [Usage guide](USAGE.md)၊ [Syntax guide](SYNTAX_GUIDE.md)၊ [examples](../examples) |
 | Language user | [Syntax guide](SYNTAX_GUIDE.md) | [Language specification](LANGUAGE_SPEC_MM.md)၊ [type-check matrix](TYPECHECK_CONFORMANCE_MATRIX_MM.md) |
 | Package author | [Burmese package guide](PACKAGE.md) | [Stdlib index](STDLIB_INDEX_MM.md)၊ [registry/authentication contract](REGISTRY_AUTH_MM.md) |
-| Framework contributor | [Framework guide](FRAMEWORK_MM.md) | [Zap-first Web guide](ZAP_WEB_NATIVE_MM.md)၊ [Web Framework guide](WEB_FRAMEWORK_MM.md)၊ [frontend integration guide](FRONTEND_INTEGRATION_MM.md)၊ [production deployment](PRODUCTION_DEPLOYMENT_MM.md)၊ [database operations](DATABASE_PRODUCTION_MM.md)၊ [OAuth2/JWT authentication](AUTH_OAUTH2_JWT_MM.md)၊ [load/chaos testing](LOAD_CHAOS_TESTING_MM.md)၊ [zap-host adapter](ZAP_HOST_MM.md)၊ [zap-host quickstart](ZAP_HOST_QUICKSTART_MM.md)၊ [Framework starters](../frameworks)၊ [ecosystem roadmap](ECOSYSTEM.md)၊ [package guide](PACKAGE.md) |
+| Framework contributor | [Framework guide](FRAMEWORK_MM.md) | [Zepa-first Web guide](ZEPA_WEB_NATIVE_MM.md)၊ [Web Framework guide](WEB_FRAMEWORK_MM.md)၊ [frontend integration guide](FRONTEND_INTEGRATION_MM.md)၊ [production deployment](PRODUCTION_DEPLOYMENT_MM.md)၊ [database operations](DATABASE_PRODUCTION_MM.md)၊ [OAuth2/JWT authentication](AUTH_OAUTH2_JWT_MM.md)၊ [load/chaos testing](LOAD_CHAOS_TESTING_MM.md)၊ [zepa-host adapter](ZEPA_HOST_MM.md)၊ [zepa-host quickstart](ZEPA_HOST_QUICKSTART_MM.md)၊ [Framework starters](../frameworks)၊ [ecosystem roadmap](ECOSYSTEM.md)၊ [package guide](PACKAGE.md) |
 | Runtime maintainer | [Language specification](LANGUAGE_SPEC_MM.md) | [Memory model](MEMORY_MODEL_MM.md)၊ [diagnostics](DIAGNOSTIC_MODEL_MM.md)၊ [async boundaries](ASYNC_BOUNDARIES_MM.md)၊ [bootstrap/self-hosting contract](BOOTSTRAP_CONTRACT_MM.md)၊ [section-A acceptance contract](COMPILER_SELF_HOSTING_A_ACCEPTANCE_MM.md) |
 | Tooling contributor | [Async/LSP guide](ASYNC_LSP_MM.md) | [LSP implementation](../native/src/lsp.rs)၊ [canonical VS Code extension](../vscode-extension)၊ [editor assets](../editors/vscode)၊ [semantic-parity validator](../scripts/test_lsp_semantic_parity.sh)၊ [protocol synchronization contract](../scripts/test_lsp_protocol_sync.sh) |
 | Deployment operator | [Deployment guide](DEPLOYMENT_MM.md) | [Production operations](PRODUCTION_OPERATIONS_MM.md)၊ [Cloud deployment guide](DEPLOYMENT_CLOUD_EN.md)၊ [Registry deployment policy](../deploy/registry-deployment-policy.toml)၊ [security policy](../SECURITY.md)၊ [B4 certification plan](B4_CERTIFICATION_ACTION_PLAN.md)၊ [RustSec audit evidence](RUSTSEC_AUDIT_MM.md) |
@@ -23,10 +23,10 @@
 
 | Audience section | Verified entry point | Canonical companion |
 |---|---|---|
-| အသစ်စတင်လေ့လာည်သူ | [Zap Language Guide](LEARN_ZAP_MM.md) | [Usage guide](USAGE.md) |
+| အသစ်စတင်လေ့လာည်သူ | [Zepa Language Guide](LEARN_ZEPA_MM.md) | [Usage guide](USAGE.md) |
 | Language user | [Syntax guide](SYNTAX_GUIDE.md) | [Language specification](LANGUAGE_SPEC_MM.md) |
 | Package author | [Burmese package guide](PACKAGE.md) | [Stdlib index](STDLIB_INDEX_MM.md) |
-| Framework contributor | [Framework guide](FRAMEWORK_MM.md) | [Zap-first Web guide](ZAP_WEB_NATIVE_MM.md) |
+| Framework contributor | [Framework guide](FRAMEWORK_MM.md) | [Zepa-first Web guide](ZEPA_WEB_NATIVE_MM.md) |
 | Runtime maintainer | [Language specification](LANGUAGE_SPEC_MM.md) | [Memory model](MEMORY_MODEL_MM.md) |
 | Tooling contributor | [Async/LSP guide](ASYNC_LSP_MM.md) | [LSP implementation](../native/src/lsp.rs) |
 | Deployment operator | [Deployment guide](DEPLOYMENT_MM.md) | [Production operations](PRODUCTION_OPERATIONS_MM.md) |
@@ -46,7 +46,7 @@
 | AST foundation | [AST foundation status](P0_FOUNDATION_STATUS_MM.md) | Canonical AST၊ export နှင့် compatibility-boundary regressions |
 | Bootstrap/self-hosting | [Bootstrap နှင့် self-hosting contract](BOOTSTRAP_CONTRACT_MM.md) · [Section-A acceptance contract](COMPILER_SELF_HOSTING_A_ACCEPTANCE_MM.md) · [A3 generic-declaration record](TYPECHECK_GENERIC_DECLARATIONS_A3_MM.md) | B0 status၊ canonical token/AST/diagnostic artifact၊ B0 verifier နှင့် ordered A1–A13 acceptance gate များ |
 | Async boundaries | [Async boundary contract](ASYNC_BOUNDARIES_MM.md) | Async runtime နှင့် adapter tests |
-| Framework adapters | [Framework guide](FRAMEWORK_MM.md) · [Zap-first Web guide](ZAP_WEB_NATIVE_MM.md) · [Web Framework guide](WEB_FRAMEWORK_MM.md) · [frontend integration guide](FRONTEND_INTEGRATION_MM.md) · [production deployment](PRODUCTION_DEPLOYMENT_MM.md) · [database operations](DATABASE_PRODUCTION_MM.md) · [OAuth2/JWT authentication](AUTH_OAUTH2_JWT_MM.md) · [load/chaos testing](LOAD_CHAOS_TESTING_MM.md) · [zap-host adapter](ZAP_HOST_MM.md) · [zap-host quickstart](ZAP_HOST_QUICKSTART_MM.md) | Zap-first scaffold checks၊ starter smoke tests၊ Web contract tests၊ host-capability contract tests နှင့် Axum/Tower adapter tests |
+| Framework adapters | [Framework guide](FRAMEWORK_MM.md) · [Zepa-first Web guide](ZEPA_WEB_NATIVE_MM.md) · [Web Framework guide](WEB_FRAMEWORK_MM.md) · [frontend integration guide](FRONTEND_INTEGRATION_MM.md) · [production deployment](PRODUCTION_DEPLOYMENT_MM.md) · [database operations](DATABASE_PRODUCTION_MM.md) · [OAuth2/JWT authentication](AUTH_OAUTH2_JWT_MM.md) · [load/chaos testing](LOAD_CHAOS_TESTING_MM.md) · [zepa-host adapter](ZEPA_HOST_MM.md) · [zepa-host quickstart](ZEPA_HOST_QUICKSTART_MM.md) | Zepa-first scaffold checks၊ starter smoke tests၊ Web contract tests၊ host-capability contract tests နှင့် Axum/Tower adapter tests |
 | Standard library | [Stdlib index](STDLIB_INDEX_MM.md) · [Stability policy](STDLIB_POLICY_MM.md) | Machine-readable builtin catalog၊ stability/deprecation metadata၊ schema-2 determinism class နှင့် security corpus |
 | Native/legacy compatibility | [P0-01 parity matrix](P001_PARITY_MATRIX_MM.md) | `scripts/test_p001_parity.sh` |
 | Verification/replay | [P1-05 replay နှင့် M2-VERIFY-01 bounded replay contract](P105_REPLAY_MM.md) | `scripts/test_p105_replay.sh` နှင့် `scripts/test_m2_verify_replay.sh` |

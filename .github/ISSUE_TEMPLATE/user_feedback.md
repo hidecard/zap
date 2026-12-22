@@ -1,6 +1,6 @@
 ---
 name: User feedback / experience report
-about: Share your experience using Zap
+about: Share your experience using Zepa
 title: '[FEEDBACK] '
 labels: feedback
 assignees: ''
@@ -13,11 +13,11 @@ assignees: ''
 **What happened?**
 [Describe your experience - what worked, what didn't]
 
-**What would make Zap better for you?**
+**What would make Zepa better for you?**
 [Suggestions for improvement]
 
-**Zap version:**
-[Run `zap --version`]
+**Zepa version:**
+[Run `zepa --version`]
 
 **Platform:**
 [OS, architecture]

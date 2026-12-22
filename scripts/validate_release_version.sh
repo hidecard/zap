@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zap P0 release version single-source-of-truth validator.
+# Zepa P0 release version single-source-of-truth validator.
 # The native Cargo package version is authoritative. Every user-facing release
 # surface and, when supplied, the release tag must agree with it.
 
@@ -8,7 +8,7 @@ IFS=$'\n\t'
 
 ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [[ -z "$ROOT_DIR" ]]; then
-  printf '%s\n' 'version validation: must run inside the Zap Git repository' >&2
+  printf '%s\n' 'version validation: must run inside the Zepa Git repository' >&2
   exit 1
 fi
 cd "$ROOT_DIR"
@@ -23,7 +23,7 @@ RELEASE_TAG="${RELEASE_TAG:-}"
 if [[ -z "$RELEASE_TAG" && "${GITHUB_REF_NAME:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-].*)?$ ]]; then
   RELEASE_TAG="$GITHUB_REF_NAME"
 fi
-REPORT="${ZAP_VERSION_REPORT:-$ROOT_DIR/target/version-consistency.tsv}"
+REPORT="${ZEPA_VERSION_REPORT:-${ZAP_VERSION_REPORT:-$ROOT_DIR/target/version-consistency.tsv}}"
 mkdir -p "$(dirname "$REPORT")"
 
 failures=0
@@ -72,7 +72,7 @@ read_lock_version() {
     {
       sub(/\r$/, "")
     }
-    $0 == "name = \"zap-native\"" { found = 1; next }
+    $0 == "name = \"zepa-native\"" { found = 1; next }
     found && $0 ~ /^version = / {
       sub(/^version = "/, "", $0)
       sub(/"$/, "", $0)
@@ -85,9 +85,9 @@ read_lock_version() {
 
 read_cli_version() {
   local output=""
-  if [[ -n "${ZAP_CLI_BINARY:-}" ]]; then
-    if [[ -f "$ZAP_CLI_BINARY" && -x "$ZAP_CLI_BINARY" ]]; then
-      if output="$("$ZAP_CLI_BINARY" --version 2>/dev/null)"; then
+  if [[ -n "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" ]]; then
+    if [[ -f "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" && -x "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" ]]; then
+      if output="$("${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" --version 2>/dev/null)"; then
         :
       else
         output=""
@@ -98,7 +98,7 @@ read_cli_version() {
     # missing-binary case must surface as <missing> rather than a crash.
     output="$(cargo run --quiet --manifest-path native/Cargo.toml -- --version 2>/dev/null || true)"
   fi
-  printf '%s\n' "$output" | tr -d '\r' | sed -n 's/^zap \([^[:space:]]*\) .*/\1/p' | head -n 1
+  printf '%s\n' "$output" | tr -d '\r' | sed -n 's/^zepa \([^[:space:]]*\) .*/\1/p' | head -n 1
 }
 
 cargo_version="$(read_cargo_version)"
@@ -118,35 +118,35 @@ fi
 record 'native/Cargo.toml' "$EXPECTED_VERSION" "$cargo_version" "$([[ "$cargo_version" == "$EXPECTED_VERSION" ]] && printf PASS || printf FAIL)"
 
 lock_version="$(read_lock_version)"
-record 'native/Cargo.lock zap-native' "$EXPECTED_VERSION" "${lock_version:-<missing>}" "$([[ "$lock_version" == "$EXPECTED_VERSION" ]] && printf PASS || printf FAIL)"
+record 'native/Cargo.lock zepa-native' "$EXPECTED_VERSION" "${lock_version:-<missing>}" "$([[ "$lock_version" == "$EXPECTED_VERSION" ]] && printf PASS || printf FAIL)"
 
-if [[ -n "${ZAP_CLI_BINARY:-}" ]]; then
-  if [[ -f "$ZAP_CLI_BINARY" && -x "$ZAP_CLI_BINARY" ]]; then
-    record 'zap binary path' 'executable file' "$ZAP_CLI_BINARY" PASS
-    file_description="$(file -b "$ZAP_CLI_BINARY")"
-    if [[ -n "${ZAP_EXPECTED_ARCH:-}" ]]; then
-      if grep -Fqi -- "$ZAP_EXPECTED_ARCH" <<<"$file_description"; then
-        record 'zap binary architecture' "$ZAP_EXPECTED_ARCH" "$file_description" PASS
+if [[ -n "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" ]]; then
+  if [[ -f "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" && -x "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" ]]; then
+    record 'zepa binary path' 'executable file' "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" PASS
+    file_description="$(file -b "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}")"
+    if [[ -n "${ZEPA_EXPECTED_ARCH:-${ZAP_EXPECTED_ARCH:-}}" ]]; then
+      if grep -Fqi -- "$ZEPA_EXPECTED_ARCH" <<<"$file_description"; then
+        record 'zepa binary architecture' "$ZEPA_EXPECTED_ARCH" "$file_description" PASS
       else
-        record 'zap binary architecture' "$ZAP_EXPECTED_ARCH" "$file_description" FAIL
+        record 'zepa binary architecture' "$ZEPA_EXPECTED_ARCH" "$file_description" FAIL
       fi
     fi
   else
-    record 'zap binary path' 'executable file' '<missing or not executable>' FAIL
+    record 'zepa binary path' 'executable file' '<missing or not executable>' FAIL
   fi
 fi
 
 cli_version="$(read_cli_version)"
 if [[ -z "$cli_version" ]]; then
-  record 'zap --version' "$EXPECTED_VERSION" '<missing>' FAIL
+  record 'zepa --version' "$EXPECTED_VERSION" '<missing>' FAIL
   printf '%s\n' 'ERROR: Native CLI binary not found. To build the native CLI:' >&2
   printf '%s\n' '  cargo build --release --manifest-path native/Cargo.toml' >&2
   printf '%s\n' '  mkdir -p bin' >&2
-  printf '%s\n' '  cp native/target/release/zap bin/zap   # on Linux/macOS' >&2
-  printf '%s\n' '  cp native/target/release/zap.exe bin/zap.exe   # on Windows' >&2
-  printf '%s\n' 'Then run validation with: ZAP_CLI_BINARY=bin/zap scripts/validate_release_version.sh' >&2
+  printf '%s\n' '  cp native/target/release/zepa bin/zepa   # on Linux/macOS' >&2
+  printf '%s\n' '  cp native/target/release/zepa.exe bin/zepa.exe   # on Windows' >&2
+  printf '%s\n' 'Then run validation with: ZEPA_CLI_BINARY=bin/zepa scripts/validate_release_version.sh' >&2
 else
-  record 'zap --version' "$EXPECTED_VERSION" "$cli_version" "$([[ "$cli_version" == "$EXPECTED_VERSION" ]] && printf PASS || printf FAIL)"
+  record 'zepa --version' "$EXPECTED_VERSION" "$cli_version" "$([[ "$cli_version" == "$EXPECTED_VERSION" ]] && printf PASS || printf FAIL)"
 fi
 
 if [[ -n "$RELEASE_TAG" ]]; then
@@ -166,14 +166,14 @@ done
 
 require_text README.md "| Current release line | \`v$EXPECTED_VERSION\` |"
 require_text README.md "releases/tag/v$EXPECTED_VERSION"
-require_text README.md "zap-$EXPECTED_VERSION-linux-x86_64.tar.gz"
-require_text README.md "zap-$EXPECTED_VERSION-macos-arm64.tar.gz"
-require_text README.md "zap-$EXPECTED_VERSION-windows-x86_64.zip"
+require_text README.md "zepa-$EXPECTED_VERSION-linux-x86_64.tar.gz"
+require_text README.md "zepa-$EXPECTED_VERSION-macos-arm64.tar.gz"
+require_text README.md "zepa-$EXPECTED_VERSION-windows-x86_64.zip"
 require_text README_MM.md "| လက်ရှိ release line | \`v$EXPECTED_VERSION\` |"
 require_text README_MM.md "releases/tag/v$EXPECTED_VERSION"
-require_text README_MM.md "zap-$EXPECTED_VERSION-linux-x86_64.tar.gz"
-require_text README_MM.md "zap-$EXPECTED_VERSION-macos-arm64.tar.gz"
-require_text README_MM.md "zap-$EXPECTED_VERSION-windows-x86_64.zip"
+require_text README_MM.md "zepa-$EXPECTED_VERSION-linux-x86_64.tar.gz"
+require_text README_MM.md "zepa-$EXPECTED_VERSION-macos-arm64.tar.gz"
+require_text README_MM.md "zepa-$EXPECTED_VERSION-windows-x86_64.zip"
 
 major_minor="${EXPECTED_VERSION%%.*}.${EXPECTED_VERSION#*.}"
 major_minor="${major_minor%%.*}.$(printf '%s' "${EXPECTED_VERSION#*.}" | cut -d. -f1)"

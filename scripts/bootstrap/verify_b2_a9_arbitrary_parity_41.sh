@@ -2,13 +2,13 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
@@ -35,15 +35,15 @@ run_case() {
   local expected_nodes=$3
   local expected_semantic=${4:-1}
   local runner out reference reference_literal source_literal name
-  runner=$(mktemp "$ROOT_DIR/.zap-a9-arbitrary-parity.XXXXXX.zp")
+  runner=$(mktemp "$ROOT_DIR/.zepa-a9-arbitrary-parity.XXXXXX.zp")
   runner_rel=$(basename "$runner")
   out=$(mktemp)
   trap 'rm -f "$runner" "$out"' RETURN
   name=$(basename "$fixture")
   if [[ "$reference_mode" == "typed-ir" ]]; then
-    reference=$(run_zap bootstrap typed-ir "$fixture")
+    reference=$(run_zepa bootstrap typed-ir "$fixture")
   else
-    reference=$(run_zap bootstrap diagnostics "$fixture")
+    reference=$(run_zepa bootstrap diagnostics "$fixture")
   fi
   reference_literal=$(printf '%s' "$reference" | jq -c .)
   source_literal=$(jq -Rs . < "$fixture")
@@ -57,16 +57,16 @@ let comparison = typed_ir_compare_reference_program(reference, first)
 say json(comparison)
 say json(first) == json(second)
 ZP
-  ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [ -x "$ZAP_BIN" ]; then
-  "$ZAP_BIN" "$runner_rel"
+  ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [ -x "$ZEPA_BIN" ]; then
+  "$ZEPA_BIN" "$runner_rel"
 else
-  run_zap "$runner_rel"
+  run_zepa "$runner_rel"
 fi >"$out"
   mapfile -t lines < <(sed '/^[[:space:]]*$/d' "$out")
   [[ "${#lines[@]}" -eq 2 ]] || { echo "unexpected output for $fixture: ${lines[*]}" >&2; return 1; }
   printf '%s\n' "${lines[0]}" | jq -e --argjson expected_nodes "$expected_nodes" --argjson expected_semantic "$expected_semantic" \
-    '(.candidate_kind == "zap.typed_ir") and (.candidate_only == true) and (.kind_match == true) and (.schema_match == true) and (.node_count_match == true) and ((.semantic_equal == true) == ($expected_semantic == 1)) and (.diagnostic_equal == true) and (.diagnostic_count_match == true) and (.semantic_reference_nodes == $expected_nodes) and (.semantic_candidate_nodes == $expected_nodes)' >/dev/null
+    '(.candidate_kind == "zepa.typed_ir") and (.candidate_only == true) and (.kind_match == true) and (.schema_match == true) and (.node_count_match == true) and ((.semantic_equal == true) == ($expected_semantic == 1)) and (.diagnostic_equal == true) and (.diagnostic_count_match == true) and (.semantic_reference_nodes == $expected_nodes) and (.semantic_candidate_nodes == $expected_nodes)' >/dev/null
   [[ "${lines[1]}" == "true" ]] || { echo "non-deterministic candidate output for $fixture" >&2; return 1; }
   rm -f "$runner" "$out"
   trap - RETURN

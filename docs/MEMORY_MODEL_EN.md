@@ -1,12 +1,12 @@
-# Zap Memory Model
+# Zepa Memory Model
 
-**Verified baseline:** Zap v2.2.6
+**Verified baseline:** Zepa v2.2.6
 **Purpose:** Runtime-maintainer reference for ownership, borrowing, closure capture, object fields, cleanup boundaries, and non-goals.
-**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZAP_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Runtime state](RUNTIME_STATE_EN.md) · [Memory budget/ObjectStore](MEMORY_BUDGET_OBJECT_STORE_EN.md) · [Async/LSP guide](ASYNC_LSP_EN.md)
+**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZEPA_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Runtime state](RUNTIME_STATE_EN.md) · [Memory budget/ObjectStore](MEMORY_BUDGET_OBJECT_STORE_EN.md) · [Async/LSP guide](ASYNC_LSP_EN.md)
 
 ## Scope
 
-Zap values use explicit ownership primitives. Function closures and object fields are reference-counted, while mutable state is guarded by `RefCell` on the single-threaded interpreter path.
+Zepa values use explicit ownership primitives. Function closures and object fields are reference-counted, while mutable state is guarded by `RefCell` on the single-threaded interpreter path.
 
 ## Ownership contract
 
@@ -16,7 +16,7 @@ Cyclic object graphs are not reclaimed by reference counting alone. Embedders an
 
 Function closures use parent-linked `EnvFrame` nodes backed by shared binding cells. A frame owns its local bindings and points to the lexical parent; lookup walks from the current frame toward the parent, while assignment updates the nearest existing binding cell and creates a local cell when no parent binding exists. Callable values retain the frame chain through reference-counted handles, so a returned closure keeps its captured state alive after the outer function returns and observes later outer reassignment. Recursive calls continue to resolve through the function table, and no raw addresses are exposed.
 
-The interpreter remains single-threaded for mutable object access. Object field reads and writes use checked `try_borrow`/`try_borrow_mut` accessors. If a read/write conflict occurs, the runtime returns a typed `BorrowError` with stable code `ZAP-BORROW-001` instead of panicking. `clear_object_fields()` and `object_field_count()` therefore return a fallible result at this boundary. Canonical AST `==` and `!=` operations use a checked cycle-safe comparator: object pairs already visited are short-circuited, the traversed graph is bounded by `max_value_nodes`, callable values use handle identity, and field borrow conflicts propagate as `BorrowError`. This API does not claim thread-safe ownership or provide a tracing garbage collector. Any future multi-threaded runtime must introduce an explicit synchronization or tracing-collector design rather than sharing these handles across threads.
+The interpreter remains single-threaded for mutable object access. Object field reads and writes use checked `try_borrow`/`try_borrow_mut` accessors. If a read/write conflict occurs, the runtime returns a typed `BorrowError` with stable code `ZEPA-BORROW-001` instead of panicking. `clear_object_fields()` and `object_field_count()` therefore return a fallible result at this boundary. Canonical AST `==` and `!=` operations use a checked cycle-safe comparator: object pairs already visited are short-circuited, the traversed graph is bounded by `max_value_nodes`, callable values use handle identity, and field borrow conflicts propagate as `BorrowError`. This API does not claim thread-safe ownership or provide a tracing garbage collector. Any future multi-threaded runtime must introduce an explicit synchronization or tracing-collector design rather than sharing these handles across threads.
 
 The runtime exposes the zero-argument `memory_stats()` builtin as a bounded diagnostic record. Its stable map fields include `live_objects`, `object_allocations`, `object_deallocations`, `max_text_bytes`, `max_collection_items`, and `max_value_nodes`. Context-backed calls additionally expose `cleanup_attempts`, `cleanup_successes`, `cleanup_failures`, `validation_runs`, `max_bytes`, `used_bytes`, `max_tasks`, `admitted_tasks`, `max_output_bytes`, and `used_output_bytes`. The record also states that public weak references are `unsupported_public_api`, tracing collection is `not_implemented`, and the current cycle policy is `explicit_clear_object_fields`; these values are explicit capability information, not promises of automatic cycle collection. Canonical AST value, callable-capture/default, builtin-output, and finalized-object admissions use deterministic logical charges with failed expression/builtin/constructor byte/output rollback; these are accounting units, not Rust heap-layout measurements.
 

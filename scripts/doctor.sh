@@ -13,7 +13,7 @@ elif [[ "${1:-}" != "" ]]; then
 fi
 
 missing=0
-printf 'Zap developer environment doctor\n'
+printf 'Zepa developer environment doctor\n'
 printf 'Repository: %s\n' "$ROOT_DIR"
 printf '%-18s %s\n' 'CHECK' 'RESULT'
 printf '%-18s %s\n' '-----' '------'
@@ -34,13 +34,13 @@ check_command rustc rustc
 check_command rustup rustup
 check_command python3 python3
 
-if cargo audit --version >/tmp/zap-doctor-cargo-audit.$$ 2>/dev/null; then
-  printf '%-18s available (%s)\n' 'cargo-audit' "$(head -n 1 /tmp/zap-doctor-cargo-audit.$$)"
+if cargo audit --version >/tmp/zepa-doctor-cargo-audit.$$ 2>/dev/null; then
+  printf '%-18s available (%s)\n' 'cargo-audit' "$(head -n 1 /tmp/zepa-doctor-cargo-audit.$$)"
 else
   printf '%-18s missing (required for RustSec audit)\n' 'cargo-audit'
   missing=$((missing + 1))
 fi
-rm -f /tmp/zap-doctor-cargo-audit.$$
+rm -f /tmp/zepa-doctor-cargo-audit.$$
 
 if [[ -f rust-toolchain.toml ]]; then
   pinned="$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\([^"]*\)"/\1/p' rust-toolchain.toml | head -n 1)"
@@ -65,19 +65,19 @@ else
 fi
 
 runtime=""
-if [[ -n "${ZAP_BIN:-}" ]]; then
-  runtime="$ZAP_BIN"
-elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-  runtime="$ROOT_DIR/native/target/release/zap"
-elif command -v zap >/dev/null 2>&1; then
-  runtime="$(command -v zap)"
+if [[ -n "${ZEPA_BIN:-${ZAP_BIN:-}}" ]]; then
+  runtime="$ZEPA_BIN"
+elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+  runtime="$ROOT_DIR/native/target/release/zepa"
+elif command -v zepa >/dev/null 2>&1; then
+  runtime="$(command -v zepa)"
 fi
 if [[ -n "$runtime" && -x "$runtime" ]]; then
   printf '%-18s available (%s)\n' 'runtime-binary' "$runtime"
   version="$($runtime --version 2>/dev/null | head -n 1 || true)"
   printf '%-18s %s\n' 'runtime-version' "${version:-version command failed}"
 else
-  printf '%-18s missing (set ZAP_BIN or build native/target/release/zap)\n' 'runtime-binary'
+  printf '%-18s missing (set ZEPA_BIN or build native/target/release/zepa)\n' 'runtime-binary'
   missing=$((missing + 1))
 fi
 

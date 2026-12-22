@@ -20,7 +20,7 @@ pub(crate) const MAX_CONFIGURED_OUTPUT_BUDGET_BYTES: u64 = 64 * 1024 * 1024;
 /// Default execution-depth limit: nested block/function execution frames.
 /// Unchanged normal profile; see `configured_execution_depth_limit`.
 pub(crate) const DEFAULT_EXECUTION_DEPTH_LIMIT: usize = 256;
-/// Cap for the opt-in `ZAP_EXECUTION_DEPTH_LIMIT` verification profile.
+/// Cap for the opt-in `ZEPA_EXECUTION_DEPTH_LIMIT` verification profile.
 /// Depth is native-stack-backed (each unit is a Rust evaluator frame
 /// chain), so the cap stays bounded: 4096 is 16x the default and ~4x
 /// the deepest seed-gate recursion (bytecode validation recurses once
@@ -42,8 +42,8 @@ pub(crate) const LOGICAL_LIST_SLOT_BYTES: u64 = 8;
 /// Resolve a configured budget profile: an explicit value at or above the
 /// default is honoured up to the configured cap; anything else (unset,
 /// unparsable, or below the default) keeps the default profile. This is
-/// the same rule `ZAP_MEMORY_BUDGET_BYTES` already used; it now also
-/// covers `ZAP_OUTPUT_BUDGET_BYTES` so bounded verification profiles
+/// the same rule `ZEPA_MEMORY_BUDGET_BYTES` already used; it now also
+/// covers `ZEPA_OUTPUT_BUDGET_BYTES` so bounded verification profiles
 /// (e.g. the seed-lowering gate, whose expected stdout exceeds the
 /// default 8 MiB output budget) can raise output without weakening the
 /// normal application profile.
@@ -56,10 +56,10 @@ fn configured_budget_bytes(value: Option<String>, default: u64, max: u64) -> u64
 }
 
 /// Resolve the execution-depth limit with the same bounded-profile rule
-/// as the budgets: `ZAP_EXECUTION_DEPTH_LIMIT` at or above the default
+/// as the budgets: `ZEPA_EXECUTION_DEPTH_LIMIT` at or above the default
 /// is honoured up to the configured cap; anything else (unset,
 /// unparsable, or below the default) keeps the default 256. Bounded
-/// verification profiles (e.g. the seed-lowering gate, whose Zap-owned
+/// verification profiles (e.g. the seed-lowering gate, whose Zepa-owned
 /// compiler/validator recursion exceeds 256 on deeply nested fixtures)
 /// can raise depth without weakening the normal application profile.
 fn configured_execution_depth_limit(value: Option<String>) -> usize {
@@ -100,12 +100,12 @@ pub(crate) struct MemoryBudgetStats {
 impl MemoryBudget {
     pub(crate) fn new() -> Self {
         let max_bytes = configured_budget_bytes(
-            std::env::var("ZAP_MEMORY_BUDGET_BYTES").ok(),
+            crate::env_compat::env_var("ZEPA_MEMORY_BUDGET_BYTES").ok(),
             DEFAULT_MEMORY_BUDGET_BYTES,
             MAX_CONFIGURED_MEMORY_BUDGET_BYTES,
         );
         let max_output_bytes = configured_budget_bytes(
-            std::env::var("ZAP_OUTPUT_BUDGET_BYTES").ok(),
+            crate::env_compat::env_var("ZEPA_OUTPUT_BUDGET_BYTES").ok(),
             DEFAULT_MEMORY_BUDGET_OUTPUT_BYTES,
             MAX_CONFIGURED_OUTPUT_BUDGET_BYTES,
         );
@@ -491,7 +491,7 @@ impl RuntimeState {
             module_cache: HashMap::new(),
             execution_depth: Rc::new(Cell::new(0)),
             execution_depth_limit: configured_execution_depth_limit(
-                std::env::var("ZAP_EXECUTION_DEPTH_LIMIT").ok(),
+                crate::env_compat::env_var("ZEPA_EXECUTION_DEPTH_LIMIT").ok(),
             ),
             language_scheduler: LanguageScheduler::default(),
             atomic_write_counter: AtomicU64::new(0),
@@ -509,8 +509,9 @@ impl RuntimeState {
         self.module_loading.clear();
         self.module_cache.clear();
         self.execution_depth.set(0);
-        self.execution_depth_limit =
-            configured_execution_depth_limit(std::env::var("ZAP_EXECUTION_DEPTH_LIMIT").ok());
+        self.execution_depth_limit = configured_execution_depth_limit(
+            crate::env_compat::env_var("ZEPA_EXECUTION_DEPTH_LIMIT").ok(),
+        );
         self.language_scheduler = LanguageScheduler::default();
         self.atomic_write_counter = AtomicU64::new(0);
         self.web_request_ids = AtomicU64::new(1);
@@ -737,7 +738,7 @@ mod tests {
         );
         // A fresh context carries the default profile unless the
         // environment opts in (the test environment does not set it).
-        if std::env::var("ZAP_EXECUTION_DEPTH_LIMIT").is_err() {
+        if crate::env_compat::env_var("ZEPA_EXECUTION_DEPTH_LIMIT").is_err() {
             assert_eq!(ExecutionContext::new().state().execution_depth_limit(), 256);
         }
     }

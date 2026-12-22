@@ -1,4 +1,4 @@
-# Zap B3 Milestone TODO Plan
+# Zepa B3 Milestone TODO Plan
 
 ## ရည်ရွယ်ချက်
 
@@ -39,9 +39,9 @@ B3 ကို ပြီးစီးသည်ဟု သတ်မှတ်ရန်
 
 ## Progress update — canonical AST schema versioning
 
-B3 ၏ canonical AST schema versioning အပိုင်းကို စတင်အကောင်အထည်ဖော်ပြီးဖြစ်သည်။ `bootstrap/contracts/AST_SCHEMA.toml` တွင် schema name `zap.ast`၊ stable version `1`၊ envelope/node/diagnostic required fields နှင့် minor-additive compatibility policy ကို သတ်မှတ်ထားသည်။ `bootstrap/contracts/VERSIONS.toml` သည် ထို contract ကို path ဖြင့် link လုပ်ထားပြီး schema version ကို language/compiler version များနှင့် သီးခြားထိန်းသိမ်းထားသည်။
+B3 ၏ canonical AST schema versioning အပိုင်းကို စတင်အကောင်အထည်ဖော်ပြီးဖြစ်သည်။ `bootstrap/contracts/AST_SCHEMA.toml` တွင် schema name `zepa.ast`၊ stable version `1`၊ envelope/node/diagnostic required fields နှင့် minor-additive compatibility policy ကို သတ်မှတ်ထားသည်။ `bootstrap/contracts/VERSIONS.toml` သည် ထို contract ကို path ဖြင့် link လုပ်ထားပြီး schema version ကို language/compiler version များနှင့် သီးခြားထိန်းသိမ်းထားသည်။
 
-`verify_b3_canonical_ast_schema.sh` သည် contract metadata နှင့် parser မှ ထုတ်ပေးသော `zap.ast` envelope ၏ `schema_version = 1` ကို တိုက်ရိုက်စစ်ဆေးသည်။ Release flow တွင် Unix/Windows package နှစ်မျိုးလုံး၌ `contracts/AST_SCHEMA.toml` ပါဝင်ရမည်ဟု သတ်မှတ်ထားပြီး archive verification နှင့် release preflight တွင်လည်း required input အဖြစ် ထည့်သွင်းထားသည်။
+`verify_b3_canonical_ast_schema.sh` သည် contract metadata နှင့် parser မှ ထုတ်ပေးသော `zepa.ast` envelope ၏ `schema_version = 1` ကို တိုက်ရိုက်စစ်ဆေးသည်။ Release flow တွင် Unix/Windows package နှစ်မျိုးလုံး၌ `contracts/AST_SCHEMA.toml` ပါဝင်ရမည်ဟု သတ်မှတ်ထားပြီး archive verification နှင့် release preflight တွင်လည်း required input အဖြစ် ထည့်သွင်းထားသည်။
 
 ## Updated TODO status
 

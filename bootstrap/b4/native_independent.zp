@@ -1,8 +1,8 @@
 # B4 executable seed compiler slice.
 #
 # This module intentionally keeps the native_independent flag false: the code is
-# Zap-owned and executable through the bootstrap VM, but full self-hosting still
-# requires the compiler to rebuild itself from Zap source.
+# Zepa-owned and executable through the bootstrap VM, but full self-hosting still
+# requires the compiler to rebuild itself from Zepa source.
 
 import "bootstrap/b1/parser.zp"
 import "bootstrap/b2/typed_ir.zp"
@@ -610,7 +610,7 @@ export fn seed_compile_typed_ir(ir, source_name):
 
 export fn seed_compile_typed_ir_source(source, source_name):
     let emitted = from_json(emit(source, source_name))
-    if emitted["kind"] != "zap.typed_ir":
+    if emitted["kind"] != "zepa.typed_ir":
         return {"artifact_kind": "bytecode", "error": "typed_ir_emit_error", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let artifact = seed_compile_typed_ir(emitted, source_name)
     return {"artifact_kind": artifact["artifact_kind"], "error": artifact["error"], "instructions": artifact["instructions"], "native_independent": false, "source_name": source_name, "status": artifact["status"], "typed_ir": emitted}
@@ -632,9 +632,9 @@ export fn seed_typed_ir_ast_statements(nodes, result):
     return result
 
 export fn seed_compile_inferred_typed_ir(typed, source_name):
-    if typed["kind"] != "zap.typed_ir":
+    if typed["kind"] != "zepa.typed_ir":
         return {"artifact_kind": "bytecode", "error": "invalid_typed_ir_kind", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
-    let ast = {"ast": {"statements": seed_typed_ir_ast_statements(typed["ir"]["nodes"], [])}, "kind": "zap.ast"}
+    let ast = {"ast": {"statements": seed_typed_ir_ast_statements(typed["ir"]["nodes"], [])}, "kind": "zepa.ast"}
     let lowered = lower_ast_program(ast)
     if lowered["error"] != none:
         return {"artifact_kind": "bytecode", "error": lowered["error"], "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
@@ -649,7 +649,7 @@ export fn seed_incomplete_assignment_diagnostic(source, source_name):
         if has_assignment:
             let has_value = contains(source, " = ")
             if not has_value:
-                return json({"diagnostics": [{"code": "ZAP-SYNTAX-001", "column": len(source) + 1, "help": "add an expression after '='", "line": 1, "message": "expected expression after '='", "severity": "error", "source_name": source_name}], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+                return json({"diagnostics": [{"code": "ZEPA-SYNTAX-001", "column": len(source) + 1, "help": "add an expression after '='", "line": 1, "message": "expected expression after '='", "severity": "error", "source_name": source_name}], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
     return none
 export fn seed_emit_inferred_program_typed_ir(source, source_name):
     let preflight = seed_incomplete_assignment_diagnostic(source, source_name)
@@ -662,7 +662,7 @@ export fn seed_compile_inferred_typed_ir_source(source, source_name):
     if preflight != none:
         return {"artifact_kind": "bytecode", "diagnostics": [from_json(preflight)], "error": "syntax_diagnostic", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let emitted = from_json(seed_emit_inferred_program_typed_ir(source, source_name))
-    if emitted["kind"] != "zap.typed_ir":
+    if emitted["kind"] != "zepa.typed_ir":
         return {"artifact_kind": "bytecode", "error": "typed_ir_emit_error", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     return seed_compile_inferred_typed_ir(emitted, source_name)
 
@@ -685,7 +685,7 @@ export fn seed_compile_ast_source(source, source_name):
     if preflight != none:
         return {"artifact_kind": "bytecode", "diagnostics": [from_json(preflight)], "error": "syntax_diagnostic", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let parsed = from_json(parse_general(source, source_name))
-    if parsed["kind"] != "zap.ast":
+    if parsed["kind"] != "zepa.ast":
         return {"artifact_kind": "bytecode", "error": "parse_error", "instructions": [], "native_independent": false, "source_name": source_name, "status": "compile_error"}
     let lowered = lower_ast_program(parsed)
     if lowered["error"] != none:
@@ -724,7 +724,7 @@ export fn seed_execute_owned_pipeline(source, source_name):
     if preflight != none:
         return {"artifacts": [], "diagnostics": [from_json(preflight)], "error": "syntax_diagnostic", "execution": {"error": "syntax_diagnostic", "output": []}, "native_independent": false, "source_name": source_name, "stage_chain_valid": false, "status": "compile_error"}
     let typed = from_json(seed_emit_inferred_program_typed_ir(source, source_name))
-    if typed["kind"] != "zap.typed_ir":
+    if typed["kind"] != "zepa.typed_ir":
         return {"artifacts": [], "error": "typed_ir_emit_error", "execution": {"error": "typed_ir_emit_error", "output": []}, "native_independent": false, "source_name": source_name, "stage_chain_valid": false, "status": "compile_error"}
     let typed_digest = seed_pipeline_digest("typed_ir", typed)
     let compiled = seed_compile_inferred_typed_ir(typed, source_name)
@@ -766,7 +766,7 @@ export fn seed_build_package_owned(package_name, package_version, main, requirem
         return {"artifact_bytes": "", "artifact_digest": "", "dependency_graph": graph["resolved"], "diagnostics": graph["errors"], "lockfile": resolved_graph_lockfile(manifest_value, graph), "native_independent": false, "status": "package_dependency_error"}
     let pipeline = seed_execute_owned_pipeline(source, source_name)
     if pipeline["status"] != "candidate_pipeline_executed":
-        return {"artifact_bytes": "", "artifact_digest": "", "dependency_graph": graph["resolved"], "diagnostics": [{"code": "ZAP-BUILD-001", "message": pipeline["error"]}], "lockfile": resolved_graph_lockfile(manifest_value, graph), "native_independent": false, "status": "package_pipeline_error"}
+        return {"artifact_bytes": "", "artifact_digest": "", "dependency_graph": graph["resolved"], "diagnostics": [{"code": "ZEPA-BUILD-001", "message": pipeline["error"]}], "lockfile": resolved_graph_lockfile(manifest_value, graph), "native_independent": false, "status": "package_pipeline_error"}
     let artifact_bytes = json(pipeline["artifacts"])
     let artifact_digest = seed_pipeline_digest("package_artifact", artifact_bytes)
     return {"artifact_bytes": artifact_bytes, "artifact_digest": artifact_digest, "dependency_graph": graph["resolved"], "diagnostics": [], "execution": pipeline["execution"], "lockfile": resolved_graph_lockfile(manifest_value, graph), "native_independent": false, "status": "candidate_package_build_executed"}

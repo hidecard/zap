@@ -1,54 +1,54 @@
 **Current release line:** v2.11.19
-# Zap Syntax Reference — English
+# Zepa Syntax Reference — English
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 
-**Purpose:** Normative, searchable syntax reference for Zap language users, linked to the canonical specification and executable contracts.
-**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZAP_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Stdlib reference](STDLIB_INDEX_EN.md) · [Diagnostics](DIAGNOSTIC_MODEL_EN.md)
+**Purpose:** Normative, searchable syntax reference for Zepa language users, linked to the canonical specification and executable contracts.
+**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZEPA_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Stdlib reference](STDLIB_INDEX_EN.md) · [Diagnostics](DIAGNOSTIC_MODEL_EN.md)
 
-> **Supported version:** Zap v2.11.18\
+> **Supported version:** Zepa v2.11.18\
 > **Last verified:** 2026-09-01 against the native runtime, CLI, formatter, LSP, v2.1-D async/tooling implementation, and the bounded canonical AST closure slice shipped in v2.11.18.
 
-This reference summarizes the syntax supported by the current Zap runtime. Zap source files use the `.zp` extension and blocks are defined by indentation.
+This reference summarizes the syntax supported by the current Zepa runtime. Zepa source files use the `.zp` extension and blocks are defined by indentation.
 
 ## Running Programs
 
 ```bash
-zap main.zp
-zap init hello-zap
-zap check .
-zap check --json .
-zap build .
-zap test .
-zap fmt main.zp
-zap lint main.zp
-zap run main.zp
+zepa main.zp
+zepa init hello-zepa
+zepa check .
+zepa check --json .
+zepa build .
+zepa test .
+zepa fmt main.zp
+zepa lint main.zp
+zepa run main.zp
 ```
 
 ## Comments and Values
 
-```zap
+```zepa
 # comment
 say "text"
 say 42
 say true
 say none
 say [1, 2, 3]
-say {"name": "Zap"}
+say {"name": "Zepa"}
 ```
 
 Supported core values are `text`, integer `number`, `bool`, `list`, `map`, and `none`.
 
 ## Variables and Annotations
 
-```zap
-let name = "Zap"
+```zepa
+let name = "Zepa"
 let port: number = 8080
 let enabled: bool = true
 port = 9090
 ```
 
-Available annotation names include `text`, `number`, `bool`, `list`, `map`, `function`, `none`, and `any`. The `function` annotation describes a first-class callable value. `zap check` reports known annotation mismatches.
+Available annotation names include `text`, `number`, `bool`, `list`, `map`, `function`, `none`, and `any`. The `function` annotation describes a first-class callable value. `zepa check` reports known annotation mismatches.
 
 ## Operators
 
@@ -58,7 +58,7 @@ Available annotation names include `text`, `number`, `bool`, `list`, `map`, `fun
 | `==`, `!=`, `<`, `<=`, `>`, `>=` | Comparison |
 | `and`, `or`, `not` | Boolean logic |
 
-```zap
+```zepa
 let total = (10 + 5) * 2
 let allowed = total >= 20 and not false
 ```
@@ -67,7 +67,7 @@ Integer overflow and division by zero are checked runtime errors.
 
 ## Blocks and Control Flow
 
-```zap
+```zepa
 if score >= 80:
     say "Excellent"
 else:
@@ -86,7 +86,7 @@ Use `break` and `continue` inside loops.
 
 ## Functions
 
-```zap
+```zepa
 fn add(a: number, b: number) -> number:
     return a + b
 
@@ -98,19 +98,19 @@ Function annotations use the form `parameter: type` and `-> return_type`. Nested
 
 ### Default parameters
 
-Parameters may provide a default value with `=`. Zap currently binds arguments positionally: omitted parameters use their defaults, while supplied arguments override them.
+Parameters may provide a default value with `=`. Zepa currently binds arguments positionally: omitted parameters use their defaults, while supplied arguments override them.
 
-```zap
+```zepa
 fn greet(name: text = "World", punctuation: text = "!"):
     return "Hello, " + name + punctuation
 
 say greet()
-say greet("Zap", ".")
+say greet("Zepa", ".")
 ```
 
 A function may mix required and defaulted parameters, but every required parameter must be supplied:
 
-```zap
+```zepa
 fn create_user(username: text, role: text = "member"):
     return username + " (" + role + ")"
 
@@ -124,7 +124,7 @@ Named arguments are supported for function and method calls. Callable function n
 
 Prefix a function declaration with `async` to return a deterministic `Future`. Use `await` to unwrap the completed result:
 
-```zap
+```zepa
 async fn load() -> number:
     return 7
 
@@ -135,7 +135,7 @@ say value
 
 `await` is an expression and may also be applied directly to a call:
 
-```zap
+```zepa
 async fn answer() -> number:
     return 42
 
@@ -144,7 +144,7 @@ say (await answer()) + 1
 
 The current runtime executes async bodies deterministically and does not create background threads. Language async results are executor-backed `ScheduledFuture` handles owned by the current run. Use `task_cancel(handle)` for cooperative cancellation, `task_join(handle)` to consume a result, and `task_join_timeout(handle, poll_budget)` to enforce a deterministic poll budget:
 
-```zap
+```zepa
 async fn load() -> number:
     return 7
 
@@ -157,7 +157,7 @@ A cancelled join reports a deterministic `Cancelled` failure, while an exhausted
 
 ## Classes
 
-```zap
+```zepa
 class User:
     fn init(self, name):
         self.name = name
@@ -165,13 +165,13 @@ class User:
     fn greet(self):
         return "Hello, " + self.name
 
-let user = new("User", "Zap")
+let user = new("User", "Zepa")
 say user.greet()
 ```
 
 Inheritance uses `extends` and methods can be overridden:
 
-```zap
+```zepa
 class Animal:
     fn speak(self):
         return "sound"
@@ -183,13 +183,13 @@ class Dog extends Animal:
 
 ## Lists, Maps, and JSON
 
-```zap
+```zepa
 let items = ["a", "b", "c"]
 say items[0]
 say len(items)
 say join(items, ",")
 
-let user = {"name": "Zap", "active": true}
+let user = {"name": "Zepa", "active": true}
 say user["name"]
 say keys(user)
 say json(user)
@@ -200,9 +200,9 @@ Collection helpers include `contains`, `get`, `is_empty`, `sum`, `reverse`, and 
 
 ## Modules and Workspaces
 
-Zap supports explicit module declarations and deterministic imports. A module declaration records the logical name of a source file, while an import may provide a local alias:
+Zepa supports explicit module declarations and deterministic imports. A module declaration records the logical name of a source file, while an import may provide a local alias:
 
-```zap
+```zepa
 # modules/app/core.zp
 module app.core
 
@@ -210,7 +210,7 @@ fn version():
     return "2.0"
 ```
 
-```zap
+```zepa
 # main.zp
 module app.main
 import app.core as core
@@ -235,10 +235,10 @@ Module roots and entries must be relative, entries must end in `.zp`, and each l
 
 ## Result and Option
 
-```zap
+```zepa
 let success = ok(42)
 let failure = err("failed")
-let value = some("Zap")
+let value = some("Zepa")
 let missing = option_none()
 
 say is_ok(success)
@@ -250,7 +250,7 @@ say unwrap_or(missing, "default")
 
 The `?` operator propagates an error Result from the current function:
 
-```zap
+```zepa
 fn read_value() -> result<any>:
     return err("not available")
 
@@ -261,9 +261,9 @@ fn use_value() -> result<any>:
 
 ## Structured Errors: `raise`, `try`, and `catch`
 
-Zap also supports deterministic structured control flow for exceptional runtime paths. `raise <expression>` evaluates the expression and immediately propagates its value through the current function, loop, and module boundary until a matching `try`/`catch` handles it. A bare `raise` is rejected during parsing with `raise expects an expression`.
+Zepa also supports deterministic structured control flow for exceptional runtime paths. `raise <expression>` evaluates the expression and immediately propagates its value through the current function, loop, and module boundary until a matching `try`/`catch` handles it. A bare `raise` is rejected during parsing with `raise expects an expression`.
 
-```zap
+```zepa
 fn load_config():
     raise "configuration unavailable"
 
@@ -275,7 +275,7 @@ catch error:
 
 A `try` block must be followed by a same-level `catch <binding>:` clause with an indented body. The raised value is bound to the catch name, which may shadow an existing variable only for the catch body; the previous value is restored afterward. If the catch body executes `raise` again, the new or original value continues outward.
 
-```zap
+```zepa
 let error = "outer"
 try:
     try:
@@ -293,12 +293,12 @@ Catch blocks also preserve normal control flow. They do not execute when the try
 
 ## Files, Paths, Time, and Environment
 
-```zap
+```zepa
 let path = path_join("data", "note.txt")
 if exists(path):
     say read_text(path)
 else:
-    write_text(path, "Hello from Zap")
+    write_text(path, "Hello from Zepa")
 
 say now()
 if has_env("PATH"):
@@ -309,10 +309,10 @@ Available helpers include `read_text`, `write_text`, `read_lines`, `write_lines`
 
 ## Diagnostics and Tests
 
-```zap
+```zepa
 assert(1 + 1 == 2, "arithmetic failed")
 ```
 
-Test files conventionally use the `_test.zp` suffix. `zap check --json` emits structured diagnostics with fields such as `kind`, `message`, `file`, `line`, and `column`.
+Test files conventionally use the `_test.zp` suffix. `zepa check --json` emits structured diagnostics with fields such as `kind`, `message`, `file`, `line`, and `column`.
 
-For the complete beginner course, see [`LEARN_ZAP_EN.md`](LEARN_ZAP_EN.md). For the Burmese course, see [`LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md).
+For the complete beginner course, see [`LEARN_ZEPA_EN.md`](LEARN_ZEPA_EN.md). For the Burmese course, see [`LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md).

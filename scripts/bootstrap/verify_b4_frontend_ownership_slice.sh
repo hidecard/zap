@@ -5,11 +5,11 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 fail() { echo "B4 frontend ownership slice failed: $*" >&2; exit 1; }
 
-SEED="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap}}"
-[[ -x "$SEED" ]] || fail "verified Zap seed required; set ZAP_BOOTSTRAP_BIN"
+SEED="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+[[ -x "$SEED" ]] || fail "verified Zepa seed required; set ZEPA_BOOTSTRAP_BIN"
 REPORT="${B4_FRONTEND_OWNERSHIP_REPORT:-target/b4-frontend-ownership.tsv}"
 mkdir -p "$(dirname "$REPORT")"
-runner=$(mktemp "$ROOT_DIR/.zap-frontend-ownership.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-frontend-ownership.XXXXXX.zp")
 output=$(mktemp)
 trap 'rm -f "$runner" "$output"' EXIT
 
@@ -37,18 +37,18 @@ EOF
 cat > "${output}.expected" <<'EOF'
 frontend_ownership_slice
 false
-zap
+zepa
 ok
-ZAP-MODULE-004
+ZEPA-MODULE-004
 192
 62
 5
 verified_frontend_components_candidate_language
 false
-zap_owned
+zepa_owned
 EOF
 cmp "$output" "${output}.expected" || fail "frontend ownership/resolution output changed"
 rm -f "${output}.expected"
 
-printf 'schema_version\t1\ncontract_id\tB4-FRONTEND-OWNERSHIP-SLICE\nstatus\tpassed\nverified_acceptance_status\tverified_frontend_components_candidate_language\nlexer_owner\tzap\nparser_owner\tzap\nmodule_resolution_owner\tzap\nlexer_fixture_count\t192\nparser_fixture_count\t62\nmodule_diagnostic_count\t5\ncomplete_language\tfalse\nreference_owner\trust\n' > "$REPORT"
-printf 'B4 frontend ownership slice passed: Zap lexer/parser/module-resolution path and explicit non-certification boundary verified\n'
+printf 'schema_version\t1\ncontract_id\tB4-FRONTEND-OWNERSHIP-SLICE\nstatus\tpassed\nverified_acceptance_status\tverified_frontend_components_candidate_language\nlexer_owner\tzepa\nparser_owner\tzepa\nmodule_resolution_owner\tzepa\nlexer_fixture_count\t192\nparser_fixture_count\t62\nmodule_diagnostic_count\t5\ncomplete_language\tfalse\nreference_owner\trust\n' > "$REPORT"
+printf 'B4 frontend ownership slice passed: Zepa lexer/parser/module-resolution path and explicit non-certification boundary verified\n'

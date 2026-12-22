@@ -2,23 +2,23 @@
 set -euo pipefail
 ROOT_DIR="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/debug/zap.exe" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env" || true
-tmp_dir=$(mktemp -d "$ROOT_DIR/.zap-diff.XXXXXX")
+tmp_dir=$(mktemp -d "$ROOT_DIR/.zepa-diff.XXXXXX")
 trap 'rm -rf "$tmp_dir"' EXIT
 parser_fixtures=(
   bootstrap/fixtures/parser/arithmetic.zp
@@ -67,26 +67,26 @@ typed_fixtures=(
 count=0
 for fixture in "${parser_fixtures[@]}"; do
   base=$(basename "$fixture")
-  run_zap bootstrap ast "$fixture" > "$tmp_dir/$base.ast.1"
-  run_zap bootstrap ast "$fixture" > "$tmp_dir/$base.ast.2"
+  run_zepa bootstrap ast "$fixture" > "$tmp_dir/$base.ast.1"
+  run_zepa bootstrap ast "$fixture" > "$tmp_dir/$base.ast.2"
   cmp "$tmp_dir/$base.ast.1" "$tmp_dir/$base.ast.2"
-  jq -e '.kind == "zap.ast" and (.schema_version | type == "number") and (.ast | type == "object")' "$tmp_dir/$base.ast.1" >/dev/null
+  jq -e '.kind == "zepa.ast" and (.schema_version | type == "number") and (.ast | type == "object")' "$tmp_dir/$base.ast.1" >/dev/null
   count=$((count + 1))
 done
 for fixture in "${diagnostic_fixtures[@]}"; do
   base=$(basename "$fixture")
-  run_zap bootstrap diagnostics "$fixture" > "$tmp_dir/$base.diag.1"
-  run_zap bootstrap diagnostics "$fixture" > "$tmp_dir/$base.diag.2"
+  run_zepa bootstrap diagnostics "$fixture" > "$tmp_dir/$base.diag.1"
+  run_zepa bootstrap diagnostics "$fixture" > "$tmp_dir/$base.diag.2"
   cmp "$tmp_dir/$base.diag.1" "$tmp_dir/$base.diag.2"
-  jq -e '.kind == "zap.diagnostics" and (.schema_version | type == "number") and (.diagnostics | type == "array")' "$tmp_dir/$base.diag.1" >/dev/null
+  jq -e '.kind == "zepa.diagnostics" and (.schema_version | type == "number") and (.diagnostics | type == "array")' "$tmp_dir/$base.diag.1" >/dev/null
   count=$((count + 1))
 done
 for fixture in "${typed_fixtures[@]}"; do
   base=$(basename "$fixture")
-  run_zap bootstrap typed-ir "$fixture" > "$tmp_dir/$base.ir.1"
-  run_zap bootstrap typed-ir "$fixture" > "$tmp_dir/$base.ir.2"
+  run_zepa bootstrap typed-ir "$fixture" > "$tmp_dir/$base.ir.1"
+  run_zepa bootstrap typed-ir "$fixture" > "$tmp_dir/$base.ir.2"
   cmp "$tmp_dir/$base.ir.1" "$tmp_dir/$base.ir.2"
-  jq -e '.kind == "zap.typed_ir" and (.schema_version | type == "number") and (.ir | type == "object")' "$tmp_dir/$base.ir.1" >/dev/null
+  jq -e '.kind == "zepa.typed_ir" and (.schema_version | type == "number") and (.ir | type == "object")' "$tmp_dir/$base.ir.1" >/dev/null
   count=$((count + 1))
 done
 printf 'Reference differential matrix passed: %s deterministic parser/diagnostic/typed-IR cases\n' "$count"

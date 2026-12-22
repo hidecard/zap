@@ -1,4 +1,4 @@
-//! Stable metadata for Zap's public standard-library surface.
+//! Stable metadata for Zepa's public standard-library surface.
 //!
 //! The evaluator remains the source of runtime behavior; this catalog gives
 //! tooling and documentation one deterministic, domain-oriented view of the

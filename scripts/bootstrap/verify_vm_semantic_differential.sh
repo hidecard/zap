@@ -5,7 +5,7 @@
 # verify_b4_vm_opcode_coverage.sh. This gate pins BEHAVIOR:
 #
 #   pin tier   Programs with hand-derived expected stdout, run on the
-#              Rust reference binary ($ZAP_BIN). Categories: integer /
+#              Rust reference binary ($ZEPA_BIN). Categories: integer /
 #              numeric, string encoding, empty + nested collections,
 #              mutation, recursion / call stack, closure lifetime,
 #              exception propagation, option/result, short-circuit,
@@ -13,12 +13,12 @@
 #   diff tier  Programs whose exact surface is deliberately NOT pinned
 #              here (number formatting, division by zero, unicode len,
 #              aliasing print form, option print form). When a genuine
-#              Zap-produced seed is supplied via $ZAP_SEED_BIN, stdout
+#              Zepa-produced seed is supplied via $ZEPA_SEED_BIN, stdout
 #              (CRLF-normalized) and exit class must match the Rust
 #              reference exactly. Without a seed this tier is counted
 #              as skipped, never silently passed: wire this gate into
 #              a job that produces the seed (c-backend / platform
-#              evidence) with ZAP_SEED_BIN set, or the diff tier
+#              evidence) with ZEPA_SEED_BIN set, or the diff tier
 #              proves nothing. Pin tier also runs differentially
 #              when a seed is present.
 #   error tier Invalid operations must fail nonzero with a diagnostic
@@ -26,22 +26,22 @@
 #              print an "error:" line (declared divergence: seed
 #              dispatch reports guest errors on stdout).
 #
-# Determinism: every pin program runs twice on $ZAP_BIN; normalized
+# Determinism: every pin program runs twice on $ZEPA_BIN; normalized
 # stdout must be byte-identical.
 #
-# Requires ZAP_BIN (CI quality job sets it); SKIP-exits only when no
+# Requires ZEPA_BIN (CI quality job sets it); SKIP-exits only when no
 # binary exists, mirroring verify_parser_conformance.sh. CI wiring
-# must guard with test -x "$ZAP_BIN" so a missing binary cannot
+# must guard with test -x "$ZEPA_BIN" so a missing binary cannot
 # false-green. This gate does not certify anything by itself.
 set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-[ -x "$ZAP_BIN" ] || ZAP_BIN="$ZAP_BIN.exe"
-if [ ! -x "$ZAP_BIN" ]; then echo "SKIP: no Zap binary"; exit 0; fi
-SEED_BIN="${ZAP_SEED_BIN:-}"
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+[ -x "$ZEPA_BIN" ] || ZEPA_BIN="$ZEPA_BIN.exe"
+if [ ! -x "$ZEPA_BIN" ]; then echo "SKIP: no Zepa binary"; exit 0; fi
+SEED_BIN="${ZEPA_SEED_BIN:-${ZAP_SEED_BIN:-}}"
 if [ -n "$SEED_BIN" ] && [ ! -x "$SEED_BIN" ]; then
-  echo "FAIL: ZAP_SEED_BIN set but not executable: $SEED_BIN"; exit 1
+  echo "FAIL: ZEPA_SEED_BIN set but not executable: $SEED_BIN"; exit 1
 fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pass=0; fail=0; skipped=0
@@ -60,9 +60,9 @@ run_capture() {
 pin() { # name expected_stdout ; program on stdin
   local name="$1" expected="$2"
   cat > "$TMP/$name.zp"
-  run_capture "$ZAP_BIN" "$TMP/$name.zp"
+  run_capture "$ZEPA_BIN" "$TMP/$name.zp"
   local first_out="$OUT" first_code="$CODE"
-  run_capture "$ZAP_BIN" "$TMP/$name.zp"
+  run_capture "$ZEPA_BIN" "$TMP/$name.zp"
   if [ "$first_code" -eq 0 ] && [ "$first_out" = "$expected" ] && [ "$OUT" = "$first_out" ]; then
     pass=$((pass+1)); echo "PASS pin:$name"
   else
@@ -84,9 +84,9 @@ diff_only() { # name ; program on stdin. Rust vs seed must agree.
   local name="$1"
   cat > "$TMP/$name.zp"
   if [ -z "$SEED_BIN" ]; then
-    skipped=$((skipped+1)); echo "SKIP diff:$name (no ZAP_SEED_BIN)"; return
+    skipped=$((skipped+1)); echo "SKIP diff:$name (no ZEPA_SEED_BIN)"; return
   fi
-  run_capture "$ZAP_BIN" "$TMP/$name.zp"
+  run_capture "$ZEPA_BIN" "$TMP/$name.zp"
   local ref_out="$OUT" ref_code="$CODE"
   run_capture "$SEED_BIN" "$TMP/$name.zp"
   local ref_class=ok seed_class=ok
@@ -103,7 +103,7 @@ diff_only() { # name ; program on stdin. Rust vs seed must agree.
 error_case() { # name ; program on stdin
   local name="$1"
   cat > "$TMP/$name.zp"
-  run_capture "$ZAP_BIN" "$TMP/$name.zp"
+  run_capture "$ZEPA_BIN" "$TMP/$name.zp"
   if [ "$CODE" -ne 0 ] && echo "$OUT $ERR" | grep -qiE 'error|invalid|out of range|not found|undefined|unknown'; then
     pass=$((pass+1)); echo "PASS error:$name"
   else
@@ -139,9 +139,9 @@ say "safe"
 EOF
 
 # ---- pin tier: strings ----
-pin string_concat_len "zap!
+pin string_concat_len "zepa!
 4" <<'EOF'
-let s = "zap" + "!"
+let s = "zepa" + "!"
 say s
 say len(s)
 EOF
@@ -149,9 +149,9 @@ EOF
 pin string_ops "true
 true
 ap" <<'EOF'
-say starts_with("zap-lang", "zap")
-say ends_with("zap-lang", "lang")
-say substring("zap", 1, 3)
+say starts_with("zepa-lang", "zepa")
+say ends_with("zepa-lang", "lang")
+say substring("zepa", 1, 3)
 EOF
 
 pin string_split_join "a-b-c" <<'EOF'
@@ -192,8 +192,8 @@ pin map_json_sorted_keys '{"a":1,"b":2}' <<'EOF'
 say json({"b": 2, "a": 1})
 EOF
 
-pin json_roundtrip "zap" <<'EOF'
-let restored = from_json(json({"name": "zap", "n": 42}))
+pin json_roundtrip "zepa" <<'EOF'
+let restored = from_json(json({"name": "zepa", "n": 42}))
 say restored["name"]
 EOF
 
@@ -343,7 +343,7 @@ EOF
 diff_only text_number_mix <<'EOF'
 say "n=" + str(42)
 say type(42)
-say type("zap")
+say type("zepa")
 EOF
 
 # ---- error tier ----

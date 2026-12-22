@@ -1,9 +1,9 @@
 # Native-independent seed pipeline description.
 # The current repository validates the deterministic stage contract;
-# an actual Zap compiler binary is required before full self-hosting.
+# an actual Zepa compiler binary is required before full self-hosting.
 
 export fn seed_stage(name, input_kind, output_kind):
-    return {"input_kind": input_kind, "name": name, "output_kind": output_kind, "owner": "zap"}
+    return {"input_kind": input_kind, "name": name, "output_kind": output_kind, "owner": "zepa"}
 
 export fn seed_pipeline_stages():
     let stages = []
@@ -19,7 +19,7 @@ export fn seed_pipeline_plan(seed):
     return {"compiler_stage": "B4", "network": false, "seed": seed, "stages": seed_pipeline_stages(), "version": 1}
 
 export fn seed_execute_stage(stage, input_kind, input_digest, output_digest):
-    if stage["owner"] != "zap":
+    if stage["owner"] != "zepa":
         return {"error": "native_owner", "status": "rejected"}
     if stage["input_kind"] != input_kind:
         return {"error": "input_kind_mismatch", "status": "rejected"}

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Zap v2.1-E artifact signing and provenance generation
+# Zepa v2.1-E artifact signing and provenance generation
 #
 # The script expects an already validated artifact directory containing the
-# platform archives plus zap-VERSION-manifest.json and
-# zap-VERSION-checksums.sha256. It never imports keys, creates tags, pushes
+# platform archives plus zepa-VERSION-manifest.json and
+# zepa-VERSION-checksums.sha256. It never imports keys, creates tags, pushes
 # commits, or publishes releases. CI must inject the signing key separately.
 #
 # Signed mode:
@@ -74,14 +74,14 @@ command -v jq >/dev/null 2>&1 || fail "jq is required for deterministic provenan
 command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is required"
 command -v stat >/dev/null 2>&1 || fail "stat is required"
 
-MANIFEST="$ARTIFACT_DIR/zap-$VERSION-manifest.json"
-CHECKSUMS="$ARTIFACT_DIR/zap-$VERSION-checksums.sha256"
-PROVENANCE="$ARTIFACT_DIR/zap-$VERSION-provenance.json"
+MANIFEST="$ARTIFACT_DIR/zepa-$VERSION-manifest.json"
+CHECKSUMS="$ARTIFACT_DIR/zepa-$VERSION-checksums.sha256"
+PROVENANCE="$ARTIFACT_DIR/zepa-$VERSION-provenance.json"
 [[ -f "$MANIFEST" ]] || fail "missing artifact manifest: $MANIFEST"
 [[ -f "$CHECKSUMS" ]] || fail "missing aggregate checksums: $CHECKSUMS"
 
 jq -e --arg version "$VERSION" \
-  '.schema == "zap.release-manifest.v1" and .version == $version and (.artifacts | type == "array" and length > 0)' \
+  '.schema == "zepa.release-manifest.v1" and .version == $version and (.artifacts | type == "array" and length > 0)' \
   "$MANIFEST" >/dev/null || fail "invalid or mismatched artifact manifest"
 
 mapfile -t ARCHIVES < <(jq -r '.artifacts[].name' "$MANIFEST" | LC_ALL=C sort | tr -d '\r')
@@ -189,7 +189,7 @@ jq -S \
   --arg signing_key_id "$SIGNING_KEY_ID" \
   --argjson signature_files "$(printf '%s\n' "${SIGNATURE_FILES[@]}" | jq -R -s 'split("\n") | map(select(length > 0))')" \
   '. + {
-    provenance_schema: "zap.provenance.v1",
+    provenance_schema: "zepa.provenance.v1",
     version: $version,
     source: {
       uri: $source_uri,
@@ -198,8 +198,8 @@ jq -S \
     },
     build: {
       workflow_run_id: $workflow_run_id,
-      reproducible_artifact_manifest: ("zap-" + $version + "-manifest.json"),
-      aggregate_checksums: ("zap-" + $version + "-checksums.sha256")
+      reproducible_artifact_manifest: ("zepa-" + $version + "-manifest.json"),
+      aggregate_checksums: ("zepa-" + $version + "-checksums.sha256")
     },
     signing: {
       mode: $signing_mode,
@@ -215,7 +215,7 @@ jq -S \
   } | del(.artifacts)' "$MANIFEST" > "$PROVENANCE_TMP"
 
 jq -e --arg version "$VERSION" \
-  '.provenance_schema == "zap.provenance.v1" and .version == $version and (.subjects | length > 0)' \
+  '.provenance_schema == "zepa.provenance.v1" and .version == $version and (.subjects | length > 0)' \
   "$PROVENANCE_TMP" >/dev/null || fail "generated provenance failed schema validation"
 install -m 0644 "$PROVENANCE_TMP" "$PROVENANCE"
 

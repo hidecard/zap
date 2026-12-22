@@ -1,11 +1,11 @@
 [package]
-name = "zap-native"
+name = "zepa-native"
 version = "2.11.19"
 edition = "2021"
-description = "Standalone native runtime for Zap"
+description = "Standalone native runtime for Zepa"
 
 [[bin]]
-name = "zap"
+name = "zepa"
 path = "src/main.rs"
 
 [dependencies]

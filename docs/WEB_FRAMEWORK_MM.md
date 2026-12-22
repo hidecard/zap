@@ -1,23 +1,23 @@
 **လက်ရှိ release line:** v2.11.19
-# Zap Web Framework Foundation
+# Zepa Web Framework Foundation
 
-**အတည်ပြုထားသော baseline:** Zap v2.11.18
+**အတည်ပြုထားသော baseline:** Zepa v2.11.18
 **Branch:** `Framework`
 
-**အခြေအနေ:** Web Foundation v0.2 — run လို့ရသော contract package နှင့် initial `zap-host` adapter prototype ပါဝင်ပြီး production integration များကို သီးခြားထားသည်
+**အခြေအနေ:** Web Foundation v0.2 — run လို့ရသော contract package နှင့် initial `zepa-host` adapter prototype ပါဝင်ပြီး production integration များကို သီးခြားထားသည်
 
 ## ရည်ရွယ်ချက်
 
-Web package သည် Zap application နှင့် host HTTP implementation ကြားတွင် တည်ငြိမ်သော boundary တစ်ခု သတ်မှတ်ပေးသည်။ Zap ဘက်တွင် bounded request ကို normalize လုပ်ပြီး route/method policy ကို စစ်ဆေးကာ bounded response map ပြန်ပေးသည်။ Listener မဖွင့်ပါ၊ TLS မပိုင်ပါ၊ blocking socket work မလုပ်ပါ။
+Web package သည် Zepa application နှင့် host HTTP implementation ကြားတွင် တည်ငြိမ်သော boundary တစ်ခု သတ်မှတ်ပေးသည်။ Zepa ဘက်တွင် bounded request ကို normalize လုပ်ပြီး route/method policy ကို စစ်ဆေးကာ bounded response map ပြန်ပေးသည်။ Listener မဖွင့်ပါ၊ TLS မပိုင်ပါ၊ blocking socket work မလုပ်ပါ။
 
-Host adapter သည် Zap runtime ကို network reactor အသစ်တစ်ခုအဖြစ် ပြန်ရေးမည့်အစား ရှိပြီးသား HTTP stack ကို reuse လုပ်နိုင်ရန် ဒီ contract ကို သတ်မှတ်ထားခြင်း ဖြစ်သည်။ ပထမဆုံး Rust adapter ကို [`host/zap-host`](../host/zap-host) အောက်တွင် ထည့်သွင်းထားပြီး Axum/Tower ကို အသုံးပြုကာ document လုပ်ထားသော DTO boundary ကိုသာ ဘာသာပြန်သည်။[1]
+Host adapter သည် Zepa runtime ကို network reactor အသစ်တစ်ခုအဖြစ် ပြန်ရေးမည့်အစား ရှိပြီးသား HTTP stack ကို reuse လုပ်နိုင်ရန် ဒီ contract ကို သတ်မှတ်ထားခြင်း ဖြစ်သည်။ ပထမဆုံး Rust adapter ကို [`host/zepa-host`](../host/zepa-host) အောက်တွင် ထည့်သွင်းထားပြီး Axum/Tower ကို အသုံးပြုကာ document လုပ်ထားသော DTO boundary ကိုသာ ဘာသာပြန်သည်။[1]
 
 ## လက်ရှိ package ဖွဲ့စည်းပုံ
 
 | ဖိုင် | တာဝန် | အခြေအနေ |
 |---|---|---|
-| `zap.toml` | Dependency-free contract package manifest | ပြီးစီး |
-| `zap.lock` | Canonical empty-dependency lockfile | ပြီးစီး |
+| `zepa.toml` | Dependency-free contract package manifest | ပြီးစီး |
+| `zepa.lock` | Canonical empty-dependency lockfile | ပြီးစီး |
 | `web_contract.zp` | Request, response, security-header နှင့် router functions | ပြီးစီး |
 | `main.zp` | Deterministic end-to-end contract demonstration | ပြီးစီး |
 | `web_contract_test.zp` | Positive/negative contract regression suite | ပြီးစီး |
@@ -31,11 +31,11 @@ Host adapter သည် Zap runtime ကို network reactor အသစ်တစ�
 `frameworks/web` directory ထဲမှ run ပါ။
 
 ```bash
-zap lock
-zap check
-zap build
-zap run main.zp
-zap test .
+zepa lock
+zepa check
+zepa build
+zepa run main.zp
+zepa test .
 ```
 
 Package တွင် external dependency မရှိပါ။ ပထမဆုံး Web milestone သည် registry၊ network နှင့် host-runtime behavior များကို မစစ်ဆေးရသေးဘဲ ဖုံးကွယ်မသွားစေရန် semantics နှင့် safety ကို dependency-free အဖြစ် အရင်သက်သေပြရမည်။
@@ -71,11 +71,11 @@ Starter သည် `x-content-type-options: nosniff` နှင့် `cache-contr
 
 ## Frontend asset နှင့် JavaScript interoperability
 
-`frontend_contract.zp` သည် Zap ပိုင် browser boundary ဖြစ်ပါသည်။ `frontend_asset_manifest()` က `public` root နှင့် browser runtime အတွက် Node မလိုကြောင်း သတ်မှတ်ပါသည်။ `web_static(asset_path, root_dir)` သည် filesystem capability ဖြင့် ကာကွယ်ထားသော builtin ဖြစ်ပြီး UTF-8 HTML၊ CSS၊ JavaScript/ES module၊ JSON၊ SVG၊ image၊ font၊ Wasm နှင့် text file များကို response map အဖြစ် ပြန်ပေးပါသည်။ Root နှင့် resolved file ကို Zap workspace အတွင်းမှာပဲ ထားပြီး absolute path၊ traversal component၊ encoded traversal၊ backslash၊ မထောက်ပံ့သော extension နှင့် bounded asset limit ထက်ကြီးသော file များကို reject လုပ်ပါသည်။ Text file ကို တိုက်ရိုက်ပြန်ပေးပြီး binary file ကို bounded base64 response boundary မှ ပြန်ပေးပါသည်။ မရှိသော သို့မဟုတ် မထောက်ပံ့သော asset သည် deterministic `404` ပြန်ပြီး unsafe/unreadable path သည် fail closed ဖြစ်ပါသည်။
+`frontend_contract.zp` သည် Zepa ပိုင် browser boundary ဖြစ်ပါသည်။ `frontend_asset_manifest()` က `public` root နှင့် browser runtime အတွက် Node မလိုကြောင်း သတ်မှတ်ပါသည်။ `web_static(asset_path, root_dir)` သည် filesystem capability ဖြင့် ကာကွယ်ထားသော builtin ဖြစ်ပြီး UTF-8 HTML၊ CSS၊ JavaScript/ES module၊ JSON၊ SVG၊ image၊ font၊ Wasm နှင့် text file များကို response map အဖြစ် ပြန်ပေးပါသည်။ Root နှင့် resolved file ကို Zepa workspace အတွင်းမှာပဲ ထားပြီး absolute path၊ traversal component၊ encoded traversal၊ backslash၊ မထောက်ပံ့သော extension နှင့် bounded asset limit ထက်ကြီးသော file များကို reject လုပ်ပါသည်။ Text file ကို တိုက်ရိုက်ပြန်ပေးပြီး binary file ကို bounded base64 response boundary မှ ပြန်ပေးပါသည်။ မရှိသော သို့မဟုတ် မထောက်ပံ့သော asset သည် deterministic `404` ပြန်ပြီး unsafe/unreadable path သည် fail closed ဖြစ်ပါသည်။
 
 `web_static_spa(asset_path, root_dir, fallback)` သည် requested asset ရှိလျှင် ထို asset ကို serve လုပ်ပြီး မရှိလျှင် validated fallback document ကို serve လုပ်ပါသည်။ ထို့ကြောင့် React/Vue/Svelte client-side route များကို explicit ထားနိုင်ပါသည်။ Route matcher သည် နောက်ဆုံး segment `*name` wildcard ကို support လုပ်သောကြောင့် `/assets/*path` ဖြင့် `/assets/chunks/app.js` ကဲ့သို့ nested bundle path များကို serve လုပ်နိုင်ပြီး နောက်ဆုံး `/*path` route ဖြင့် SPA entry document ကို serve လုပ်နိုင်ပါသည်။ Wildcard သည် route parameter သာဖြစ်ပြီး static builtin များက canonicalization နှင့် workspace confinement ကို ထပ်စစ်ပါသည်။
 
-HTML၊ CSS နှင့် JavaScript ကို လက်ရေးဖြင့်ရေးနိုင်သကဲ့သို့ optional frontend toolchain ဖြင့်လည်း build လုပ်နိုင်ပါသည်။ React၊ Vue၊ Svelte၊ Alpine သို့မဟုတ် အခြား JavaScript framework များသည် browser output ကို `public/assets/` ထဲသို့ compile လုပ်ပြီး `/api/tasks` ကဲ့သို့ Zap JSON route ကို ခေါ်နိုင်ပါသည်။ Deployed Zap process အတွက် Zap runtime နှင့် browser output files သာ လိုအပ်ပြီး Node သည် **build-time optional tool** ဖြစ်ကာ **run-time prerequisite မဟုတ်ပါ**။ Zap က npm install၊ JavaScript bundle၊ component hydration သို့မဟုတ် framework-specific adapter ကို ယခုမလုပ်ပေးသေးပါ။
+HTML၊ CSS နှင့် JavaScript ကို လက်ရေးဖြင့်ရေးနိုင်သကဲ့သို့ optional frontend toolchain ဖြင့်လည်း build လုပ်နိုင်ပါသည်။ React၊ Vue၊ Svelte၊ Alpine သို့မဟုတ် အခြား JavaScript framework များသည် browser output ကို `public/assets/` ထဲသို့ compile လုပ်ပြီး `/api/tasks` ကဲ့သို့ Zepa JSON route ကို ခေါ်နိုင်ပါသည်။ Deployed Zepa process အတွက် Zepa runtime နှင့် browser output files သာ လိုအပ်ပြီး Node သည် **build-time optional tool** ဖြစ်ကာ **run-time prerequisite မဟုတ်ပါ**။ Zepa က npm install၊ JavaScript bundle၊ component hydration သို့မဟုတ် framework-specific adapter ကို ယခုမလုပ်ပေးသေးပါ။
 
 ## Route table
 
@@ -94,21 +94,21 @@ Invalid request ဖြစ်နေချိန်တွင် route function သ
 
 ## Route inspection
 
-Generated project ၏ route declaration များကို `routes/routes.zp` ထဲတွင် ထားရှိပါသည်။ Listener မစဘဲ export လုပ်ထားသော `routes()` factory ကို execute လုပ်ပြီး လက်ရှိ route table ကို စစ်ဆေးရန် project root မှ `zap web routes` ကို သုံးနိုင်သကဲ့သို့ project directory ကိုလည်း တိုက်ရိုက်ပေးနိုင်ပါသည်။
+Generated project ၏ route declaration များကို `routes/routes.zp` ထဲတွင် ထားရှိပါသည်။ Listener မစဘဲ export လုပ်ထားသော `routes()` factory ကို execute လုပ်ပြီး လက်ရှိ route table ကို စစ်ဆေးရန် project root မှ `zepa web routes` ကို သုံးနိုင်သကဲ့သို့ project directory ကိုလည်း တိုက်ရိုက်ပေးနိုင်ပါသည်။
 
 ```bash
-zap web routes
-zap web routes --json
-zap web routes ./shop
+zepa web routes
+zepa web routes --json
+zepa web routes ./shop
 ```
 
-Human-readable output တွင် method၊ path၊ handler နှင့် ရှိပါက authorization scope ကို ပြပါသည်။ `--json` သည် editor tooling နှင့် script များအတွက် အသုံးပြုရန် ဖြစ်ပါသည်။ Inspection အဆင့်တွင် safe absolute path၊ non-empty method token နှင့် unique method/path registration အပါအဝင် route entry shape ကို validate လုပ်ပါသည်။ Duplicate registration များကို table မပြမီ reject လုပ်ပါသည်။ `zap web check` သည် project validation အတွင်း အဆိုပါ route-table validation ကိုလည်း လုပ်ဆောင်ပါသည်။ Live `web_serve` boundary သည် traffic လက်မခံမီ handler အားလုံးကို ထပ်မံ resolve လုပ်ပါသည်။ ထိုပုံစံသည် hidden framework registration မသုံးဘဲ route visibility ကို explicit ဖြစ်စေပါသည်။
+Human-readable output တွင် method၊ path၊ handler နှင့် ရှိပါက authorization scope ကို ပြပါသည်။ `--json` သည် editor tooling နှင့် script များအတွက် အသုံးပြုရန် ဖြစ်ပါသည်။ Inspection အဆင့်တွင် safe absolute path၊ non-empty method token နှင့် unique method/path registration အပါအဝင် route entry shape ကို validate လုပ်ပါသည်။ Duplicate registration များကို table မပြမီ reject လုပ်ပါသည်။ `zepa web check` သည် project validation အတွင်း အဆိုပါ route-table validation ကိုလည်း လုပ်ဆောင်ပါသည်။ Live `web_serve` boundary သည် traffic လက်မခံမီ handler အားလုံးကို ထပ်မံ resolve လုပ်ပါသည်။ ထိုပုံစံသည် hidden framework registration မသုံးဘဲ route visibility ကို explicit ဖြစ်စေပါသည်။
 
-Listener မစဘဲ handler ကို execute မလုပ်ဘဲ concrete path နှင့် declaration route များ မည်သို့ကိုက်ညီသည်ကို စစ်ဆေးရန် `zap explain route <path>` ကို သုံးနိုင်ပါသည်။
+Listener မစဘဲ handler ကို execute မလုပ်ဘဲ concrete path နှင့် declaration route များ မည်သို့ကိုက်ညီသည်ကို စစ်ဆေးရန် `zepa explain route <path>` ကို သုံးနိုင်ပါသည်။
 
 ```bash
-zap explain route /users/42
-zap explain route /assets/chunks/app.js ./shop --json
+zepa explain route /users/42
+zepa explain route /assets/chunks/app.js ./shop --json
 ```
 
 Explanation သည် ကိုက်ညီသော declaration များကို declaration order အတိုင်း ပြပြီး extracted `:parameters` သို့မဟုတ် နောက်ဆုံး `*wildcard` value များကို ထည့်ပြပါသည်။ ဤ command သည် path-only explanation ဖြစ်သောကြောင့် native server သည် တောင်းထားသော method အတွက် ပထမဆုံးကိုက်ညီသော declaration ကို ရွေးချယ်ဆဲဖြစ်ပါသည်။ Path ကိုက်သော်လည်း method မကိုက်ပါက `405`၊ path မကိုက်ပါက `404` ပြန်ပေးပါသည်။ Command သည် project ကို validate လုပ်ပြီး native server သုံးသော route matcher ကိုပဲ ပြန်သုံးပါသည်။ Middleware၊ authorization သို့မဟုတ် handler execution ကို trace ပြုလုပ်သည်ဟု မဆိုပါ။
@@ -117,7 +117,7 @@ Explanation သည် ကိုက်ညီသော declaration များက
 
 Native Web handler သည် raw JSON object သို့မဟုတ် parse လုပ်ပြီးသား map ကို `web_validate_request(body, schema)` ဖြင့် validate လုပ်နိုင်ပါသည်။ Schema တွင် field အများဆုံး 64 ခု ပါနိုင်ပါသည်။ Field တစ်ခုစီတွင် type (`text`၊ `number`၊ `bool`၊ `map`၊ `list` သို့မဟုတ် `none`) ကို တိုက်ရိုက်သတ်မှတ်နိုင်သကဲ့သို့ `type`၊ optional `required` နှင့် text အတွက် optional `max_len` ပါသော options map ကိုလည်း သတ်မှတ်နိုင်ပါသည်။ Unknown field၊ ပျောက်နေသော required field၊ type မကိုက်ညီမှု၊ invalid JSON နှင့် သတ်မှတ်ထားသော bound ကျော်လွန်သော value များသည် uncaught runtime error မဖြစ်ဘဲ `ResultErr` အဖြစ် ပြန်လာပါသည်။
 
-```zap
+```zepa
 export fn create_user(request):
     let schema = {"name": {"type": "text", "max_len": 120}, "email": {"type": "text", "max_len": 254}}
     let checked = web_validate_request(request["body"], schema)
@@ -138,7 +138,7 @@ HTTP bytes
   -> transport parser နှင့် maximum-size checks
   -> method/path/header normalization
   -> identity နှင့် capability checks
-  -> bounded Zap request DTO
+  -> bounded Zepa request DTO
   -> route(request)
   -> response schema validation
   -> HTTP status/header/body encoding
@@ -152,7 +152,7 @@ Adapter ၏ တာဝန်များမှာ အောက်ပါအတိ�
 | Listener | ခွင့်ပြုထားသော address တွင်သာ bind လုပ်ပြီး development listener ကို မတော်တဆ public မဖြစ်စေရ |
 | TLS | ရွေးချယ်ထားသော host stack သို့မဟုတ် trusted proxy တွင် terminate လုပ်ပြီး certificate rotation ကို document လုပ်ရမည် |
 | Headers | Name များ normalize လုပ်၊ count/size cap ထား၊ authorization/cookie ကို log မှ redact လုပ်ရမည် |
-| Body | Zap value မတည်ဆောက်မီ 64 KiB contract limit ကို စစ်ရမည်။ Streaming သည် API သီးခြားရှိမှသာ သုံးရမည် |
+| Body | Zepa value မတည်ဆောက်မီ 64 KiB contract limit ကို စစ်ရမည်။ Streaming သည် API သီးခြားရှိမှသာ သုံးရမည် |
 | Timeout | Header/body/handler/shutdown deadline များထားပြီး cancellation ကို handler boundary ထိ ပို့ရမည် |
 | Identity | Authenticated identity ကို bounded DTO သို့ ပြောင်းပြီး raw socket/credential handle မပေးရ |
 | Response | Status range၊ header name/value၊ content type နှင့် body size ကို write မလုပ်မီ validate လုပ်ရမည် |
@@ -169,7 +169,7 @@ Real listener မဖွင့်မီ adapter သည် အောက်ပါ c
 
 | Threat | အနည်းဆုံး control | လိုအပ်သော evidence |
 |---|---|---|
-| Request-body memory exhaustion | Zap value မတည်ဆောက်မီ reject လုပ်ပြီး body bytes cap ထားရမည် | Oversize-body negative test နှင့် RSS/budget evidence |
+| Request-body memory exhaustion | Zepa value မတည်ဆောက်မီ reject လုပ်ပြီး body bytes cap ထားရမည် | Oversize-body negative test နှင့် RSS/budget evidence |
 | Path traversal/ambiguous routing | တစ်ကြိမ်တည်း canonicalize လုပ်၊ traversal/invalid encoding reject လုပ်၊ normalized path ဖြင့်သာ route လုပ်ရမည် | Encoded traversal corpus နှင့် route differential test |
 | Header injection | Control character နှင့် adapter policy အရ duplicate-sensitive header များ reject လုပ်ရမည် | Header fuzz corpus |
 | Authentication confusion | Authenticated identity ကို user-supplied field နှင့် ခွဲထားရမည် | Forged-ID နှင့် missing-identity tests |
@@ -184,7 +184,7 @@ Real listener မဖွင့်မီ adapter သည် အောက်ပါ c
 Web package သည် test layer လေးမျိုးကို ခွဲထားရမည်။
 
 1. **Contract tests** သည် network မပါဘဲ normalization၊ route status၊ response schema၊ headers နှင့် negative case များကို စစ်ရမည်။
-2. **Adapter tests** သည် fake host request/response DTO သုံးပြီး transport failure ကို typed Zap-facing failure သို့ မှန်ကန်စွာ ပြောင်းနိုင်ကြောင်း စစ်ရမည်။
+2. **Adapter tests** သည် fake host request/response DTO သုံးပြီး transport failure ကို typed Zepa-facing failure သို့ မှန်ကန်စွာ ပြောင်းနိုင်ကြောင်း စစ်ရမည်။
 3. **Integration tests** သည် host adapter ရှိလာပြီးမှ loopback server သုံးရမည်။ Payload bounded ဖြစ်ရမည်၊ fixed/injected listener သုံးရမည်၊ cleanup explicit လုပ်ရမည်။
 4. **Security/reliability tests** သည် malformed path၊ oversized header/body၊ timeout၊ cancellation၊ duplicate request၊ log redaction နှင့် shutdown race များကို inject လုပ်ရမည်။
 
@@ -210,7 +210,7 @@ Request DTO validator သည် text ဖြစ်သော `name` နှင့�
 
 | Database boundary | Contract requirement |
 |---|---|
-| Driver selection | PostgreSQL၊ SQLite၊ MySQL သို့မဟုတ် အခြား driver ကို host adapter က ရွေးရမည်။ Zap code သည် driver တစ်ခုကို မယူဆရ |
+| Driver selection | PostgreSQL၊ SQLite၊ MySQL သို့မဟုတ် အခြား driver ကို host adapter က ရွေးရမည်။ Zepa code သည် driver တစ်ခုကို မယူဆရ |
 | Query arguments | Validated DTO fields ကို bound parameters အဖြစ် ပေးရမည်။ User text နှင့် SQL ကို string concatenate မလုပ်ရ။ `database_adapter.zp` query descriptor ကို အသုံးပြုရမည် |
 | Transactions | Transaction begin/commit/rollback ကို adapter က ပိုင်ဆိုင်ပြီး typed success/failure DTO သာ ပြန်ပေးရမည် |
 | Connection pool | Pool size၊ acquisition timeout၊ idle timeout နှင့် shutdown ကို adapter က ပိုင်ဆိုင်ရမည် |
@@ -222,11 +222,11 @@ API သည် repository not-found ကို `404` နှင့် repository av
 
 ## Authentication နှင့် authorization
 
-`auth_contract.zp` သည် raw credential ကို host က validate လုပ်ပြီးသားဟု ယူဆသည်။ Host သည် `authenticated`၊ bounded `subject` နှင့် bounded scope list ကိုသာ `auth_context` သို့ ပေးရမည်။ Zap contract သည် `Authorization` header၊ cookie၊ private key သို့မဟုတ် token secret ကို မဖတ်ရ။
+`auth_contract.zp` သည် raw credential ကို host က validate လုပ်ပြီးသားဟု ယူဆသည်။ Host သည် `authenticated`၊ bounded `subject` နှင့် bounded scope list ကိုသာ `auth_context` သို့ ပေးရမည်။ Zepa contract သည် `Authorization` header၊ cookie၊ private key သို့မဟုတ် token secret ကို မဖတ်ရ။
 
 `authorize(context, "users:read")` သို့မဟုတ် `authorize(context, "users:write")` သည် deterministic decision ပြန်ပေးသည်။ Identity မရှိလျှင် `401`၊ authenticated ဖြစ်သော်လည်း required scope မရှိလျှင် `403`၊ internal policy မမှန်လျှင် `500` ဖြစ်သည်။ User-supplied request field သည် authenticated subject ကို အစားမထိုးနိုင်ရန် host adapter က စစ်ရမည်။
 
-Production adapter ၏ အနည်းဆုံး policy သည် issuer၊ audience၊ expiry၊ signature၊ token type နှင့် key rotation ကို host identity layer တွင် စစ်ရန်၊ Zap value မတည်ဆောက်မီ subject/scope count ကို bound လုပ်ရန်၊ log လမ်းကြောင်းအားလုံးတွင် raw credential ကို redact လုပ်ရန်နှင့် revocation/clock-skew behavior ကို သတ်မှတ်ရန် ဖြစ်သည်။ ဤအရာများကို contract starter က မအကောင်အထည်ဖော်သေးပါ။
+Production adapter ၏ အနည်းဆုံး policy သည် issuer၊ audience၊ expiry၊ signature၊ token type နှင့် key rotation ကို host identity layer တွင် စစ်ရန်၊ Zepa value မတည်ဆောက်မီ subject/scope count ကို bound လုပ်ရန်၊ log လမ်းကြောင်းအားလုံးတွင် raw credential ကို redact လုပ်ရန်နှင့် revocation/clock-skew behavior ကို သတ်မှတ်ရန် ဖြစ်သည်။ ဤအရာများကို contract starter က မအကောင်အထည်ဖော်သေးပါ။
 
 ## Rate-limiting contract
 
@@ -240,7 +240,7 @@ Production adapter ၏ အနည်းဆုံး policy သည် issuer၊ au
 | Clock နောက်ပြန်သွားခြင်း | 500 | Decision ကို reject လုပ်ပြီး adapter တွင် monotonic clock သုံးရမည် |
 | Key/policy မမှန်ခြင်း | 500 | Fail closed လုပ်ပြီး configuration owner ကို alert လုပ်ရမည် |
 
-Adapter သည် authenticated subject သို့မဟုတ် normalized network identity ကဲ့သို့ keying strategy ကို ရွေးချယ်ရမည်။ Arbitrary client header ကို identity key အဖြစ် မယုံရ။ Zap function သည် shared state ကို mutate မလုပ်ဘဲ new state ပြန်ပေးသောကြောင့် concurrent request များ quota ကျော်မသွားရန် host တွင် atomic store သို့မဟုတ် single-owner event loop လိုအပ်သည်။
+Adapter သည် authenticated subject သို့မဟုတ် normalized network identity ကဲ့သို့ keying strategy ကို ရွေးချယ်ရမည်။ Arbitrary client header ကို identity key အဖြစ် မယုံရ။ Zepa function သည် shared state ကို mutate မလုပ်ဘဲ new state ပြန်ပေးသောကြောင့် concurrent request များ quota ကျော်မသွားရန် host တွင် atomic store သို့မဟုတ် single-owner event loop လိုအပ်သည်။
 
 Fixed-window algorithm သည် foundation သာဖြစ်ပြီး abuse control အပြည့်အစုံ မဟုတ်ပါ။ Burst၊ endpoint၊ organization နှင့် global limits များ ထည့်မည်ဆိုလျှင် limiter တစ်ခုချင်းစီအတွက် key၊ clock၊ storage၊ failure နှင့် observability contract သီးခြားထားရမည်။
 
@@ -256,17 +256,17 @@ Fixed-window algorithm သည် foundation သာဖြစ်ပြီး abuse
 | Reliability | Repository timeout၊ cancellation၊ pool exhaustion၊ retry/insert idempotency၊ shutdown | Bounded deadline ပါသော fault-injection report |
 | Security | Header redaction၊ body cap၊ path normalization၊ response validation၊ log ထဲ raw credential မပါခြင်း | Golden logs နှင့် malformed-input corpus |
 
-ပြန်လည်အသုံးပြုနိုင်သော contract test layer သည် database/network မပါဘဲ run လုပ်သည်။ Zap-native Web slice တွင် bounded၊ single-threaded development server အတွက် loopback integration test လည်း ရှိလာပါပြီ။ Production promotion မလုပ်မီ fake-host adapter suite နှင့် injected listener၊ bounded payload၊ deterministic clock၊ cancellation၊ explicit cleanup ပါသော production-oriented loopback suite တို့ကို ထည့်ရမည်။
+ပြန်လည်အသုံးပြုနိုင်သော contract test layer သည် database/network မပါဘဲ run လုပ်သည်။ Zepa-native Web slice တွင် bounded၊ single-threaded development server အတွက် loopback integration test လည်း ရှိလာပါပြီ။ Production promotion မလုပ်မီ fake-host adapter suite နှင့် injected listener၊ bounded payload၊ deterministic clock၊ cancellation၊ explicit cleanup ပါသော production-oriented loopback suite တို့ကို ထည့်ရမည်။
 
 ## Route တိုးချဲ့နည်း
 
-Route တစ်ခုထည့်ရန် `web_contract.zp` ၏ route table/logic ကို update လုပ်ရမည်။ ထို့နောက် positive test တစ်ခု၊ လိုအပ်လျှင် negative သို့မဟုတ် authorization test တစ်ခုနှင့် bilingual documentation update တို့ ထည့်ရမည်။ Starter validator၊ `zap check`၊ `zap build`၊ `zap run` နှင့် `zap test` အားလုံး pass ဖြစ်မှ route change ပြီးစီးသည်ဟု သတ်မှတ်ရမည်။
+Route တစ်ခုထည့်ရန် `web_contract.zp` ၏ route table/logic ကို update လုပ်ရမည်။ ထို့နောက် positive test တစ်ခု၊ လိုအပ်လျှင် negative သို့မဟုတ် authorization test တစ်ခုနှင့် bilingual documentation update တို့ ထည့်ရမည်။ Starter validator၊ `zepa check`၊ `zepa build`၊ `zepa run` နှင့် `zepa test` အားလုံး pass ဖြစ်မှ route change ပြီးစီးသည်ဟု သတ်မှတ်ရမည်။
 
 အနာဂတ် adapter package မထည့်မီ capability list၊ DTO schema၊ error taxonomy၊ timeout policy၊ body limits၊ cancellation behavior၊ log-redaction policy နှင့် shutdown contract ကို အရင် document လုပ်ရမည်။ Adapter သည် Web contract ကို depend လုပ်ရမည်။ Web contract သည် server၊ database၊ cloud သို့မဟုတ် UI stack တစ်ခုခုကို မdepend လုပ်ရ။
 
 ## မလုပ်သေးသည့်အရာများ
 
-လက်ရှိ Web Foundation သည် production HTTP server ဖြစ်ကြောင်း မဆိုထားပါ။ Zap-native slice သည် bounded၊ loopback-only၊ single-threaded development/reference server ကို ပေးထားသော်လည်း concurrent production reactor မဟုတ်ပါ။ API၊ database၊ authentication နှင့် rate-limit files များသည် contract prototype နှင့် deterministic test double များအဖြစ် ဆက်ရှိနေပြီး TLS၊ HTTP/2/HTTP/3 policy၊ WebSocket၊ real database connectivity၊ credential verification၊ distributed quota storage၊ template၊ static-file serving၊ background jobs၊ cloud deployment နှင့် automatic code generation မပေးသေးပါ။ Production feature တစ်ခုချင်းစီအတွက် host adapter contract နှင့် evidence သီးခြားလိုအပ်သည်။
+လက်ရှိ Web Foundation သည် production HTTP server ဖြစ်ကြောင်း မဆိုထားပါ။ Zepa-native slice သည် bounded၊ loopback-only၊ single-threaded development/reference server ကို ပေးထားသော်လည်း concurrent production reactor မဟုတ်ပါ။ API၊ database၊ authentication နှင့် rate-limit files များသည် contract prototype နှင့် deterministic test double များအဖြစ် ဆက်ရှိနေပြီး TLS၊ HTTP/2/HTTP/3 policy၊ WebSocket၊ real database connectivity၊ credential verification၊ distributed quota storage၊ template၊ static-file serving၊ background jobs၊ cloud deployment နှင့် automatic code generation မပေးသေးပါ။ Production feature တစ်ခုချင်းစီအတွက် host adapter contract နှင့် evidence သီးခြားလိုအပ်သည်။
 
 ## References
 

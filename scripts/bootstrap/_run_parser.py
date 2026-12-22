@@ -4,8 +4,8 @@ import json
 import subprocess
 import sys
 
-PYTHON_HOST = "host/zap-parser-host/parser.py"
-OUTPUT_FILE = ".zap-parser-actual.txt"
+PYTHON_HOST = "host/zepa-parser-host/parser.py"
+OUTPUT_FILE = ".zepa-parser-actual.txt"
 
 mode = sys.argv[1]
 fixture = sys.argv[2]

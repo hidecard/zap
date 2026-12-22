@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zap B2 typed-IR benchmark runner with cross-platform baseline support.
+# Zepa B2 typed-IR benchmark runner with cross-platform baseline support.
 #
 # Runs the B2 candidate and B2 owned typed-IR gates a configurable number of
 # times, captures wall-clock elapsed seconds and peak resident-set-size
@@ -12,33 +12,33 @@
 # table but is NOT used to make portability or speed claims.
 #
 # Environment variables (all optional):
-#   ZAP_TYPED_IR_BENCH_REPEATS    bounded positive integer in [1, 32]
-#   ZAP_TYPED_IR_BENCH_WARMUPS    non-negative integer in [0, 8]
-#   ZAP_TYPED_IR_BENCH_OUTPUT     raw CSV path (default: benchmark-results/b2-typed-ir.csv)
-#   ZAP_TYPED_IR_BENCH_PROVENANCE provenance TSV path (default: <output>.provenance.tsv)
-#   ZAP_TYPED_IR_BENCH_BASELINE   cross-platform baseline TSV path
+#   ZEPA_TYPED_IR_BENCH_REPEATS    bounded positive integer in [1, 32]
+#   ZEPA_TYPED_IR_BENCH_WARMUPS    non-negative integer in [0, 8]
+#   ZEPA_TYPED_IR_BENCH_OUTPUT     raw CSV path (default: benchmark-results/b2-typed-ir.csv)
+#   ZEPA_TYPED_IR_BENCH_PROVENANCE provenance TSV path (default: <output>.provenance.tsv)
+#   ZEPA_TYPED_IR_BENCH_BASELINE   cross-platform baseline TSV path
 #                                 (default: benchmark-results/b2-typed-ir.baseline.tsv)
-#   ZAP_TYPED_IR_BENCH_TIME_CMD   override timing command (for testing/portability)
+#   ZEPA_TYPED_IR_BENCH_TIME_CMD   override timing command (for testing/portability)
 
 set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-REPEATS=${ZAP_TYPED_IR_BENCH_REPEATS:-5}
-WARMUPS=${ZAP_TYPED_IR_BENCH_WARMUPS:-1}
-OUT_FILE=${ZAP_TYPED_IR_BENCH_OUTPUT:-"$ROOT_DIR/benchmark-results/b2-typed-ir.csv"}
-PROVENANCE_FILE=${ZAP_TYPED_IR_BENCH_PROVENANCE:-"$OUT_FILE.provenance.tsv"}
-BASELINE_FILE=${ZAP_TYPED_IR_BENCH_BASELINE:-"$ROOT_DIR/benchmark-results/b2-typed-ir.baseline.tsv"}
+REPEATS=${ZEPA_TYPED_IR_BENCH_REPEATS:-${ZAP_TYPED_IR_BENCH_REPEATS:-5}}
+WARMUPS=${ZEPA_TYPED_IR_BENCH_WARMUPS:-${ZAP_TYPED_IR_BENCH_WARMUPS:-1}}
+OUT_FILE=${ZEPA_TYPED_IR_BENCH_OUTPUT:-${ZAP_TYPED_IR_BENCH_OUTPUT:-"$ROOT_DIR/benchmark-results/b2-typed-ir.csv"}}
+PROVENANCE_FILE=${ZEPA_TYPED_IR_BENCH_PROVENANCE:-${ZAP_TYPED_IR_BENCH_PROVENANCE:-"$OUT_FILE.provenance.tsv"}}
+BASELINE_FILE=${ZEPA_TYPED_IR_BENCH_BASELINE:-${ZAP_TYPED_IR_BENCH_BASELINE:-"$ROOT_DIR/benchmark-results/b2-typed-ir.baseline.tsv"}}
 
-[[ "$REPEATS" =~ ^[1-9][0-9]*$ ]] || { printf 'ZAP_TYPED_IR_BENCH_REPEATS must be a positive integer\n' >&2; exit 2; }
-[[ "$WARMUPS" =~ ^[0-9]+$ ]] || { printf 'ZAP_TYPED_IR_BENCH_WARMUPS must be a non-negative integer\n' >&2; exit 2; }
-(( REPEATS <= 32 )) || { printf 'ZAP_TYPED_IR_BENCH_REPEATS must not exceed 32\n' >&2; exit 2; }
-(( WARMUPS <= 8 )) || { printf 'ZAP_TYPED_IR_BENCH_WARMUPS must not exceed 8\n' >&2; exit 2; }
+[[ "$REPEATS" =~ ^[1-9][0-9]*$ ]] || { printf 'ZEPA_TYPED_IR_BENCH_REPEATS must be a positive integer\n' >&2; exit 2; }
+[[ "$WARMUPS" =~ ^[0-9]+$ ]] || { printf 'ZEPA_TYPED_IR_BENCH_WARMUPS must be a non-negative integer\n' >&2; exit 2; }
+(( REPEATS <= 32 )) || { printf 'ZEPA_TYPED_IR_BENCH_REPEATS must not exceed 32\n' >&2; exit 2; }
+(( WARMUPS <= 8 )) || { printf 'ZEPA_TYPED_IR_BENCH_WARMUPS must not exceed 8\n' >&2; exit 2; }
 
 mkdir -p "$(dirname "$OUT_FILE")"
 mkdir -p "$(dirname "$PROVENANCE_FILE")"
 mkdir -p "$(dirname "$BASELINE_FILE")"
 
-BIN="$ROOT_DIR/native/target/release/zap"
+BIN="$ROOT_DIR/native/target/release/zepa"
 if [[ ! -x "$BIN" && -x "$BIN.exe" ]]; then
   BIN="$BIN.exe"
 fi
@@ -51,7 +51,7 @@ fi
 # macOS via Homebrew. Windows Git Bash typically lacks both; we fall back
 # to bash SECONDS + a process-RSS sample, recording the fallback so the
 # report makes the lower fidelity explicit.
-TIME_CMD_OVERRIDE="${ZAP_TYPED_IR_BENCH_TIME_CMD:-}"
+TIME_CMD_OVERRIDE="${ZEPA_TYPED_IR_BENCH_TIME_CMD:-${ZAP_TYPED_IR_BENCH_TIME_CMD:-}}"
 TIME_BACKEND=""
 
 if [[ -n "$TIME_CMD_OVERRIDE" ]]; then
@@ -87,7 +87,7 @@ measure_run() {
   # must be created in a directory the child can write to; mktemp on
   # /tmp with the default 0600 mode is too restrictive. Use the
   # benchmark-results directory which the script already ensures exists.
-  metrics_file="$ROOT_DIR/benchmark-results/.zap-typed-ir-metrics.$$.$RANDOM.txt"
+  metrics_file="$ROOT_DIR/benchmark-results/.zepa-typed-ir-metrics.$$.$RANDOM.txt"
   : > "$metrics_file"
   chmod 0666 "$metrics_file" 2>/dev/null || true
   local elapsed="" rss=""

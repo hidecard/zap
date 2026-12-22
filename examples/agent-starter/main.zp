@@ -45,7 +45,7 @@ let step2 = run_tool(tools, grants, audit, "write_note", {"path": "./data/note.t
 audit = step2["audit"]
 let step3 = run_tool(tools, grants, audit, "summarize", {}, "")
 audit = step3["audit"]
-let step4 = run_tool(tools, grants, audit, "summarize", {"text": "hello zap"}, "")
+let step4 = run_tool(tools, grants, audit, "summarize", {"text": "hello zepa"}, "")
 audit = step4["audit"]
 
 assert(step1["result"]["ok"] == true, "granted read must run")

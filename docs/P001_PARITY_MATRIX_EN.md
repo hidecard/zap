@@ -2,7 +2,7 @@
 
 ## Scope and ownership
 
-This matrix makes native Zap behavior executable against the retained Python reference runtime. The versioned source of truth is [`conformance/p0-01/matrix.tsv`](../conformance/p0-01/matrix.tsv), and the durable source fixtures live beside it. The native runtime is the canonical implementation; the legacy runtime is a compatibility reference, not a second normative specification.
+This matrix makes native Zepa behavior executable against the retained Python reference runtime. The versioned source of truth is [`conformance/p0-01/matrix.tsv`](../conformance/p0-01/matrix.tsv), and the durable source fixtures live beside it. The native runtime is the canonical implementation; the legacy runtime is a compatibility reference, not a second normative specification.
 
 ## Policy classes
 
@@ -41,13 +41,13 @@ The matrix does not compare raw error wording because the runtimes have differen
 Run the curated matrix locally with:
 
 ```text
-ZAP_PARITY_REPORT=target/p001-parity-report.tsv scripts/test_p001_parity.sh
+ZEPA_PARITY_REPORT=target/p001-parity-report.tsv scripts/test_p001_parity.sh
 ```
 
 Run the tracked-fixture inventory with:
 
 ```text
-ZAP_LEGACY_PARITY_INVENTORY=target/legacy-parity-inventory.tsv scripts/inventory_legacy_parity.sh
+ZEPA_LEGACY_PARITY_INVENTORY=target/legacy-parity-inventory.tsv scripts/inventory_legacy_parity.sh
 ```
 
 The runner builds or selects the native binary when needed, invokes both engines with the same fixture, applies documented normalization, and writes a deterministic tab-separated report containing fixture ID, policy, exit statuses, output digests, decision, and classification. The inventory uses only tracked `.zp` sources under the fixture, conformance, example, test, corpus, and framework trees. It runs each source in an isolated temporary working directory so file-writing fixtures do not modify the repository.

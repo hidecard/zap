@@ -9,7 +9,7 @@
 
 ## Provenance boundary
 
-The published [`v2.4.0` release](https://github.com/hidecard/zap/releases/tag/v2.4.0) and annotated tag are immutable. Users who install v2.4.0 receive the exact binaries, checksums, signatures, provenance metadata, and documentation associated with that tag. Later `master` commits require their own version decision and release validation.
+The published [`v2.4.0` release](https://github.com/hidecard/zepa/releases/tag/v2.4.0) and annotated tag are immutable. Users who install v2.4.0 receive the exact binaries, checksums, signatures, provenance metadata, and documentation associated with that tag. Later `master` commits require their own version decision and release validation.
 
 | Boundary | Meaning |
 |---|---|
@@ -33,7 +33,7 @@ A follow-up change must not be described as part of v2.4.0 solely because it app
 
 ## References
 
-1. [Zap v2.4.0 release](https://github.com/hidecard/zap/releases/tag/v2.4.0).
+1. [Zepa v2.4.0 release](https://github.com/hidecard/zepa/releases/tag/v2.4.0).
 2. [Normative language specification](LANGUAGE_SPEC_EN.md).
 3. [Framework Foundation boundary](FRAMEWORK_EN.md).
 4. [Documentation navigation](DOCUMENTATION_NAVIGATION_EN.md).

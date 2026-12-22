@@ -1,7 +1,7 @@
-# Zap-owned seed-frontend slice 2: expression parser.
+# Zepa-owned seed-frontend slice 2: expression parser.
 #
 # This module owns the second stage of the Python seed compiler's frontend
-# (`host/zap-bootstrap/compile.py` `_ExprParser`): token list -> expression
+# (`host/zepa-bootstrap/compile.py` `_ExprParser`): token list -> expression
 # AST node. It consumes exactly the token list `seed_tokenize_expr`
 # (`bootstrap/b4/seed_frontend.zp`) returns, as a list of
 # {"kind": ..., "value": ...} maps, and returns AST nodes with exactly the
@@ -384,4 +384,4 @@ export fn seed_parse_expr(text):
     return seed_parse_expr_tokens(seed_tokenize_expr(text))
 
 export fn seed_parser_ownership():
-    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/seed_parser.zp", "stage": "seed_expression_parser", "status": "zap_owned"}], "owner": "zap", "reference_owner": "python_compile", "reference_source": "host/zap-bootstrap/compile.py", "schema_version": 1, "status": "zap_owned_seed_parser_slice"}
+    return {"complete_language": false, "components": [{"owner": "zepa", "source": "bootstrap/b4/seed_parser.zp", "stage": "seed_expression_parser", "status": "zepa_owned"}], "owner": "zepa", "reference_owner": "python_compile", "reference_source": "host/zepa-bootstrap/compile.py", "schema_version": 1, "status": "zepa_owned_seed_parser_slice"}

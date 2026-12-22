@@ -11,24 +11,24 @@ ROOT_DIR=$(pwd)
 
 # Detect platform and set appropriate binary name.
 # Use MSYSTEM/mingw/msys/cygwin detection for Windows-bash environments,
-# otherwise fall back to uname. Allow override via ZAP_BIN_OVERRIDE.
+# otherwise fall back to uname. Allow override via ZEPA_BIN_OVERRIDE.
 uname_s=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')
 if [[ -n "${MSYSTEM:-}" || "$uname_s" == *"mingw"* || "$uname_s" == *"msys"* || "$uname_s" == *"cygwin"* ]]; then
-  ZAP_BIN="$ROOT_DIR/native/target/release/zap.exe"
+  ZEPA_BIN="$ROOT_DIR/native/target/release/zepa.exe"
 else
   case "$uname_s" in
-    linux*)     ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
-    darwin*)    ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
-    *)          ZAP_BIN="$ROOT_DIR/native/target/release/zap" ;;
+    linux*)     ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
+    darwin*)    ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
+    *)          ZEPA_BIN="$ROOT_DIR/native/target/release/zepa" ;;
   esac
 fi
 
-if [[ -n "${ZAP_BIN_OVERRIDE:-}" ]]; then
-  ZAP_BIN="$ZAP_BIN_OVERRIDE"
+if [[ -n "${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}" ]]; then
+  ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-}}"
 fi
 
-if [ ! -x "$ZAP_BIN" ]; then
-  printf 'missing zap binary: %s\n' "$ZAP_BIN" >&2
+if [ ! -x "$ZEPA_BIN" ]; then
+  printf 'missing zepa binary: %s\n' "$ZEPA_BIN" >&2
   exit 2
 fi
 
@@ -42,9 +42,9 @@ for gate in "$SCRIPTS_DIR"/verify_b1_*.sh; do
     [ "$name" = "aggregate_b1_parser_gates" ] && continue
     # Extract runner heredoc content. The opener regex accepts both
     # `cat > "$runner"` and `cat >"$runner"` (some gates omit the space) plus
-    # any of `<<EOF`, `<<'EOF'`, `<<'ZAP'` (and other uppercase tag
+    # any of `<<EOF`, `<<'EOF'`, `<<'ZEPA'` (and other uppercase tag
     # delimiters). The closing delimiter is captured from the opener line and
-    # used as the closing match (so EOF/ZAP/etc. all work). We strip CR from
+    # used as the closing match (so EOF/ZEPA/etc. all work). We strip CR from
     # each line so files stored with CRLF line endings don't trip up the
     # closing delimiter match (and so the extracted runner content uses LF
     # only, avoiding spurious indentation issues from \r being counted as
@@ -55,7 +55,7 @@ for gate in "$SCRIPTS_DIR"/verify_b1_*.sh; do
             # Strip CR so CRLF files work on Windows.
             sub(/\r$/, "")
             # Detect opener: cat >"<runner>" <<TAG or cat > "<runner>" <<TAG
-            # where TAG may be EOF, ZAP, etc., optionally wrapped in quotes.
+            # where TAG may be EOF, ZEPA, etc., optionally wrapped in quotes.
             if (delim == "" &&
                 match($0, /cat >[[:space:]]*"\$runner"[[:space:]]*<</) > 0) {
                 # Extract text after << on this line.
@@ -99,11 +99,11 @@ for gate in "$SCRIPTS_DIR"/verify_b1_*.sh; do
         if grep -q '__FIXTURE__' "$runner_file"; then
             sed -i 's|__FIXTURE__|bootstrap/fixtures/lexer/basic.zp|g' "$runner_file"
         fi
-        output=$("$ZAP_BIN" "$runner_file" 2>&1)
+        output=$("$ZEPA_BIN" "$runner_file" 2>&1)
         RC=$?
         rm -f "$runner_file"
         if [ $RC -ne 0 ]; then
-            printf 'FAIL: %s (zap.exe exit %d)\n' "$name" "$RC"
+            printf 'FAIL: %s (zepa.exe exit %d)\n' "$name" "$RC"
             printf '%s\n' "$output" | head -3 | sed 's/^/  /'
             FAIL=$((FAIL+1))
             FAILED_GATES+=("$name")
@@ -128,7 +128,7 @@ for gate in "$SCRIPTS_DIR"/verify_b1_*.sh; do
         fi
     else
         # Gate does not use a heredoc runner; execute it directly.
-        output=$(ZAP_BIN="$ZAP_BIN" bash "$gate" 2>&1)
+        output=$(ZEPA_BIN="$ZEPA_BIN" bash "$gate" 2>&1)
         RC=$?
         if [ $RC -eq 0 ]; then
             printf 'PASS: %s\n' "$name"

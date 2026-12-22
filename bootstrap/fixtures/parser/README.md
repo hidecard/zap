@@ -106,7 +106,7 @@ bash scripts/bootstrap/capture_parser_fixtures.sh
 ```
 
 This script must be run on a host where the Rust toolchain is available
-(`~/.rustup/toolchains` populated or `target/release/zap` prebuilt). The sandbox
+(`~/.rustup/toolchains` populated or `target/release/zepa` prebuilt). The sandbox
 used for plan authoring does not satisfy this requirement; see
 `bootstrap/BOOTSTRAP_ADVANCEMENT_EVIDENCE.md` "Blocker: golden fixtures require
 Rust reference runner".

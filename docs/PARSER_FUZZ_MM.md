@@ -3,7 +3,7 @@
 Release line: v2.11.19
 
 ## 1. Contract
-Source bytes ဘာပဲဖြစ်ဖြစ် `zap check --json <project>` က မြန်မြန်
+Source bytes ဘာပဲဖြစ်ဖြစ် `zepa check --json <project>` က မြန်မြန်
 ပြီးရမယ်၊ panic/crash/hang မဖြစ်ရဘူး၊ exit code နဲ့ ကိုက်ညီတဲ့ JSON
 `ok` ပြန်ရမယ် (0 = `ok:true`, 1 = message ပါတဲ့ `ok:false`)။
 Malformed input ဆိုတာ diagnostic ပဲ၊ crash မဟုတ်ဘူး။
@@ -17,9 +17,9 @@ NUL နဲ့ invalid-UTF-8 bytes)။ Mutation/stress ရလဒ်ကို pin 
 output ကိုပဲ စစ်တယ်။
 
 ## 3. Running
-`ZAP_BIN` သတ်မှတ်ပြီး `scripts/bootstrap/verify_parser_fuzz.sh` run ပါ။
-Local exploration အတွက် `ZAP_FUZZ_MUTATIONS`, `ZAP_FUZZ_TIMEOUT`,
-`ZAP_FUZZ_SEED` override လုပ်လို့ရတယ်၊ CI က default ပဲ သုံးတယ်။
+`ZEPA_BIN` သတ်မှတ်ပြီး `scripts/bootstrap/verify_parser_fuzz.sh` run ပါ။
+Local exploration အတွက် `ZEPA_FUZZ_MUTATIONS`, `ZEPA_FUZZ_TIMEOUT`,
+`ZEPA_FUZZ_SEED` override လုပ်လို့ရတယ်၊ CI က default ပဲ သုံးတယ်။
 Checking က mutated code ကို ဘယ်တော့မှ execute မလုပ်ဘူး။
 
 ## 4. Failures

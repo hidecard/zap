@@ -1,13 +1,13 @@
 **Current release line:** v2.11.19
 # P0 AST Foundation Status
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 
-**Verified against Zap v2.4.0.**
+**Verified against Zepa v2.4.0.**
 
 ## AST migration status
 
-Zap has a source-span-aware AST foundation in `native/src/ast.rs`. The parser accepts expressions with precedence, calls, indexing, conditional expressions, and `await`, together with assignments, typed `let` declarations, `say`, imports, returns, `break`, `continue`, `if/else`, `while`, `for`, `try/catch`, `raise`, modules, functions, classes, and exported bindings/functions.
+Zepa has a source-span-aware AST foundation in `native/src/ast.rs`. The parser accepts expressions with precedence, calls, indexing, conditional expressions, and `await`, together with assignments, typed `let` declarations, `say`, imports, returns, `break`, `continue`, `if/else`, `while`, `for`, `try/catch`, `raise`, modules, functions, classes, and exported bindings/functions.
 
 | Declaration | Supported AST shape | Notes |
 |---|---|---|
@@ -28,7 +28,7 @@ The line interpreter remains an internal compatibility boundary for `Function` r
 
 ## Runtime safety semantics
 
-Zap integer arithmetic uses checked operations. Addition, subtraction, and multiplication report `OverflowError` when the signed integer range is exceeded. Division and modulo by zero report a runtime error rather than panicking. The `i64::MIN / -1` and `i64::MIN % -1` cases are also rejected as integer overflow.
+Zepa integer arithmetic uses checked operations. Addition, subtraction, and multiplication report `OverflowError` when the signed integer range is exceeded. Division and modulo by zero report a runtime error rather than panicking. The `i64::MIN / -1` and `i64::MIN % -1` cases are also rejected as integer overflow.
 
 Sequence indexing is zero-based. A negative numeric index is invalid and produces `index out of range`. An index equal to or greater than the sequence length produces the same error. Map indexing uses a text key and reports `key not found` when the key is absent.
 

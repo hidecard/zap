@@ -1,6 +1,6 @@
-# Zap Standard Library: Filesystem and JSON
+# Zepa Standard Library: Filesystem and JSON
 
-This guide documents the stabilized filesystem and JSON APIs available through Zap's native runtime. These functions are available from direct AST calls and use structured arguments rather than source-text reconstruction.
+This guide documents the stabilized filesystem and JSON APIs available through Zepa's native runtime. These functions are available from direct AST calls and use structured arguments rather than source-text reconstruction.
 
 ## Filesystem APIs
 
@@ -25,7 +25,7 @@ In an active project execution, `read_text`, `read_lines`, `write_text`, and `wr
 
 All filesystem functions validate their argument count and types. Read and write operations return a runtime error when the path cannot be accessed or the content cannot be decoded or written. User source files and file reads are bounded by the runtime's configured safety limits; callers should process large data in smaller chunks.
 
-```zap
+```zepa
 let path: text = path_join("data", "users.txt")
 write_lines(path, ["alice", "bob"])
 let users: list<text> = read_lines(path)
@@ -41,26 +41,26 @@ atomic_write(path, "updated atomically")
 
 | Function | Signature | Returns | Behavior |
 |---|---|---|---|
-| `json` | `json(value)` | `text` | Encodes a Zap value as JSON text. |
-| `from_json` | `from_json(source: text)` | `any` | Parses JSON text into a Zap value. |
+| `json` | `json(value)` | `text` | Encodes a Zepa value as JSON text. |
+| `from_json` | `from_json(source: text)` | `any` | Parses JSON text into a Zepa value. |
 | `from_json_typed` | `from_json_typed(source: text, expected: text)` | `any` | Parses JSON and verifies that the resulting runtime category matches `expected` (`none`, `bool`, `number`, `text`, `list`, or `map`). |
 
-JSON conversion rules are deterministic. `none` becomes JSON `null`; booleans, numbers, text, lists, and maps become their corresponding JSON values. Zap `option` and `result` values use tagged objects so their variant information is preserved during a round trip.
+JSON conversion rules are deterministic. `none` becomes JSON `null`; booleans, numbers, text, lists, and maps become their corresponding JSON values. Zepa `option` and `result` values use tagged objects so their variant information is preserved during a round trip.
 
-```zap
+```zepa
 let source: text = json([1, 2, 3])
 let values = from_json(source)
 say values[1]
 
-let record = from_json_typed("{\"name\":\"Zap\",\"version\":1}", "map")
+let record = from_json_typed("{\"name\":\"Zepa\",\"version\":1}", "map")
 say record["name"]
 ```
 
-`json` accepts exactly one argument. `from_json` accepts exactly one text argument. `from_json_typed` accepts a text source and a text runtime-category name; a mismatch produces `from_json_typed failed: expected <expected>, got <actual>`. Malformed JSON, unsupported numeric values, unknown Zap variant tags, and values outside Zap's integer range produce clear runtime errors. JSON input and output are bounded by an **8 MiB** safety limit; oversized payloads are rejected instead of being processed without bounds.
+`json` accepts exactly one argument. `from_json` accepts exactly one text argument. `from_json_typed` accepts a text source and a text runtime-category name; a mismatch produces `from_json_typed failed: expected <expected>, got <actual>`. Malformed JSON, unsupported numeric values, unknown Zepa variant tags, and values outside Zepa's integer range produce clear runtime errors. JSON input and output are bounded by an **8 MiB** safety limit; oversized payloads are rejected instead of being processed without bounds.
 
 ## Error examples
 
-```zap
+```zepa
 // Type error: from_json requires text.
 let value = from_json(42)
 

@@ -1,4 +1,4 @@
-# Zap Production Load and Chaos Testing
+# Zepa Production Load and Chaos Testing
 
 The Framework branch includes two bounded, standard-library test tools. `scripts/load_zap_host.py` produces a redacted latency/status report for an explicitly supplied endpoint. `scripts/chaos_zap_host.py` runs opt-in authentication and service-recovery experiments. Both tools default to loopback targets; a remote target requires an explicit flag. They do not generate traffic against an unknown public service by accident.
 
@@ -12,7 +12,7 @@ Run load tests in this order: first a local/staging smoke test, then a short ram
 | Ramp | Find the first saturation point on one canary | 60 seconds, 8–32 workers |
 | Soak | Detect leaks, pool starvation, and cache churn | 10–30 minutes, approved steady rate |
 
-The script is duration- and concurrency-bounded. It reads an optional bearer token from `ZAP_LOAD_BEARER_TOKEN` rather than accepting a token on the command line, and it never prints that token. Remote testing requires `--allow-remote`; use it only for an approved host and canary window.
+The script is duration- and concurrency-bounded. It reads an optional bearer token from `ZEPA_LOAD_BEARER_TOKEN` rather than accepting a token on the command line, and it never prints that token. Remote testing requires `--allow-remote`; use it only for an approved host and canary window.
 
 ### Health endpoint smoke test
 
@@ -29,7 +29,7 @@ python3 scripts/load_zap_host.py \
 ### Authenticated API canary
 
 ```bash
-export ZAP_LOAD_BEARER_TOKEN="$(security-tool read zap/staging/load-token)"
+export ZEPA_LOAD_BEARER_TOKEN="$(security-tool read zepa/staging/load-token)"
 python3 scripts/load_zap_host.py \
   --url https://api.example.com/api/users \
   --allow-remote \
@@ -38,7 +38,7 @@ python3 scripts/load_zap_host.py \
   --max-p95-ms 500 \
   --min-success-ratio 0.995 \
   --output target/load-api-canary.json
-unset ZAP_LOAD_BEARER_TOKEN
+unset ZEPA_LOAD_BEARER_TOKEN
 ```
 
 Use a short-lived, least-privilege test token. Do not use a production administrator token, a refresh token, or a token copied from a user session. Keep the target path read-only for load testing unless the test plan explicitly provisions and cleans up synthetic data.

@@ -1,8 +1,8 @@
-# Zap P3 Roadmap — Production Language နှင့် Tooling
+# Zepa P3 Roadmap — Production Language နှင့် Tooling
 
 ## ရည်ရွယ်ချက်
 
-P3 သည် P3.1 module/workspace architecture ပါဝင်သော စစ်ဆေးအတည်ပြုပြီးသော `v2.0.1` maintenance release နောက်ပိုင်း ဆက်လက်လုပ်ဆောင်နေသော အဆင့်ဖြစ်ပါသည်။ ရည်ရွယ်ချက်မှာ Zap ကို web, AI, automation နှင့် systems-oriented project များအတွက် production-ready development platform တစ်ခုအဖြစ် တိုးချဲ့ရန် ဖြစ်ပြီး deterministic behavior နှင့် Rust 1.75 compatibility ကို မပျက်စေရန် ဖြစ်ပါသည်။
+P3 သည် P3.1 module/workspace architecture ပါဝင်သော စစ်ဆေးအတည်ပြုပြီးသော `v2.0.1` maintenance release နောက်ပိုင်း ဆက်လက်လုပ်ဆောင်နေသော အဆင့်ဖြစ်ပါသည်။ ရည်ရွယ်ချက်မှာ Zepa ကို web, AI, automation နှင့် systems-oriented project များအတွက် production-ready development platform တစ်ခုအဖြစ် တိုးချဲ့ရန် ဖြစ်ပြီး deterministic behavior နှင့် Rust 1.75 compatibility ကို မပျက်စေရန် ဖြစ်ပါသည်။
 
 ## လက်ရှိအခြေခံအခြေအနေ
 
@@ -36,7 +36,7 @@ P3.1 implementation တွင် optional `[module]` manifest section ကို 
 
 ## Engineering စည်းမျဉ်းများ
 
-Zap P3 သည် stable Rust 1.75 နှင့် compatible ဖြစ်ရမည်၊ Edition 2024-only dependencies မသုံးရမည်၊ ordering နှင့် diagnostics များကို deterministic ဖြစ်အောင် ထိန်းသိမ်းရမည်၊ security-sensitive operations များကို explicit bounds ဖြင့် ကာကွယ်ရမည်။ Milestone တိုင်းတွင် focused regression tests၊ complete native tests၊ formatting၊ GitHub strict Clippy နှင့် Linux/Windows/macOS verification များ အောင်မြင်ရမည်ဖြစ်ပြီး English/Burmese documentation ကို update လုပ်ရမည်။
+Zepa P3 သည် stable Rust 1.75 နှင့် compatible ဖြစ်ရမည်၊ Edition 2024-only dependencies မသုံးရမည်၊ ordering နှင့် diagnostics များကို deterministic ဖြစ်အောင် ထိန်းသိမ်းရမည်၊ security-sensitive operations များကို explicit bounds ဖြင့် ကာကွယ်ရမည်။ Milestone တိုင်းတွင် focused regression tests၊ complete native tests၊ formatting၊ GitHub strict Clippy နှင့် Linux/Windows/macOS verification များ အောင်မြင်ရမည်ဖြစ်ပြီး English/Burmese documentation ကို update လုပ်ရမည်။
 
 ## Release policy
 

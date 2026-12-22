@@ -99,15 +99,15 @@ CLOS-005	closures	Shadowing vs mutation	native/src/evaluator.rs	native/tests/cor
 CLOS-006	closures	Recursion through closures	native/src/evaluator.rs	native/tests/core.rs	implemented	normative	
 CLOS-007	closures	Closure cycle behavior	native/src/value.rs	native/tests/core.rs#cyclic_object_graph	implemented	normative	Explicit clear required
 CLOS-008	closures	Callable serialization	native/src/value.rs	native/tests/core.rs	implemented	normative	
-DIAG-001	diagnostics	ZAP code registry	native/src/diagnostics.rs	docs/DIAGNOSTIC_MODEL_EN.md	implemented	normative	
+DIAG-001	diagnostics	ZEPA code registry	native/src/diagnostics.rs	docs/DIAGNOSTIC_MODEL_EN.md	implemented	normative	
 DIAG-002	diagnostics	kind field	native/src/diagnostics.rs	bootstrap/fixtures/diagnostics/	implemented	normative	
 DIAG-003	diagnostics	Source span	native/src/diagnostics.rs	bootstrap/fixtures/diagnostics/missing_closing_bracket.json	implemented	normative	
 DIAG-004	diagnostics	notes and help	native/src/diagnostics.rs	native/tests/core.rs	implemented	normative	
 DIAG-005	diagnostics	CLI/LSP parity	native/src/lsp.rs	native/tests/core.rs#lsp_diagnostics_match	implemented	normative	
 DIAG-006	diagnostics	JSON schema	native/src/diagnostics.rs	bootstrap/fixtures/diagnostics/invalid_character.json	implemented	normative	
 DIAG-007	diagnostics	Secret redaction	native/src/diagnostics.rs	native/tests/core.rs	implemented	normative	
-DIAG-008	diagnostics	ZAP-BORROW-001	native/src/value.rs	native/tests/core.rs#conflicting_object_borrows	implemented	normative	
-DIAG-009	diagnostics	ZAP-MEMORY-001	native/src/value.rs	native/tests/core.rs	implemented	normative	
+DIAG-008	diagnostics	ZEPA-BORROW-001	native/src/value.rs	native/tests/core.rs#conflicting_object_borrows	implemented	normative	
+DIAG-009	diagnostics	ZEPA-MEMORY-001	native/src/value.rs	native/tests/core.rs	implemented	normative	
 DIAG-010	diagnostics	Invalid character	native/src/diagnostics.rs	bootstrap/fixtures/diagnostics/invalid_character.json	implemented	normative	
 DIAG-011	diagnostics	Unterminated string	native/src/diagnostics.rs	bootstrap/fixtures/diagnostics/unterminated_string.json	implemented	normative	
 DIAG-012	diagnostics	Missing closing bracket	native/src/diagnostics.rs	bootstrap/fixtures/diagnostics/missing_closing_bracket.json	implemented	normative	
@@ -148,21 +148,21 @@ PKG-009	package	Relative path resolution	native/src/project.rs	native/tests/core
 PKG-010	package	Package name resolution	native/src/project.rs	native/tests/core.rs	implemented	normative	
 PKG-011	package	Module resolution order	native/src/project.rs	native/tests/core.rs	implemented	normative	
 PKG-012	package	Dependency cycle detection	native/src/project.rs	native/tests/core.rs	implemented	normative	
-LOCK-001	lockfile	zap.lock v2 schema	native/src/project.rs	native/tests/core.rs	implemented	normative	
+LOCK-001	lockfile	zepa.lock v2 schema	native/src/project.rs	native/tests/core.rs	implemented	normative	
 LOCK-002	lockfile	SHA-256 verification	native/src/project.rs	native/tests/core.rs	implemented	normative	
 LOCK-003	lockfile	Malformed rejection	native/src/project.rs	native/tests/core.rs#malformed_lockfile_corpus	implemented	normative	
 LOCK-004	lockfile	Generation	native/src/project.rs	native/tests/core.rs#write_lockfile	implemented	normative	
 LOCK-005	lockfile	Reproducible install	native/src/project.rs	scripts/verify_clean_machine_locked.sh	implemented	normative	
 LOCK-006	lockfile	Tampered rejection	native/src/project.rs	scripts/verify_clean_machine_locked.sh	implemented	normative	
 LOCK-007	lockfile	Round-trip determinism	native/src/project.rs	native/tests/core.rs	implemented	normative	
-CLI-001	cli	zap run	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-002	cli	zap init	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-003	cli	zap build	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-004	cli	zap test	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-005	cli	zap check	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-006	cli	zap fmt	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-007	cli	zap lint	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-008	cli	zap --version	native/src/cli.rs	scripts/validate_release_version.sh	implemented	normative	
+CLI-001	cli	zepa run	native/src/cli.rs	native/tests/core.rs	implemented	normative	
+CLI-002	cli	zepa init	native/src/cli.rs	native/tests/core.rs	implemented	normative	
+CLI-003	cli	zepa build	native/src/cli.rs	native/tests/core.rs	implemented	normative	
+CLI-004	cli	zepa test	native/src/cli.rs	native/tests/core.rs	implemented	normative	
+CLI-005	cli	zepa check	native/src/cli.rs	native/tests/core.rs	implemented	normative	
+CLI-006	cli	zepa fmt	native/src/cli.rs	native/tests/core.rs	implemented	normative	
+CLI-007	cli	zepa lint	native/src/cli.rs	native/tests/core.rs	implemented	normative	
+CLI-008	cli	zepa --version	native/src/cli.rs	scripts/validate_release_version.sh	implemented	normative	
 CLI-009	cli	Exit codes	native/src/cli.rs	native/tests/core.rs	implemented	normative	
 CLI-010	cli	Project JSON	native/src/main.rs	native/tests/core.rs#print_project_json	implemented	normative	
 LSP-001	lsp	Document sync	native/src/lsp.rs	native/tests/core.rs	implemented	normative	

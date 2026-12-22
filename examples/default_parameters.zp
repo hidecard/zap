@@ -10,7 +10,7 @@ fn describe_user(username: text, role: text = "member", active: bool = true):
     say "active=" + str(active)
 
 say greet()
-say greet("Zap", ".")
+say greet("Zepa", ".")
 say rectangle_area(8)
 say rectangle_area(8, 3)
 describe_user("developer")

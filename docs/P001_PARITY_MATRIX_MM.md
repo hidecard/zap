@@ -2,7 +2,7 @@
 
 ## Scope နှင့် ownership
 
-ဤ matrix သည် native Zap behavior ကို ထိန်းသိမ်းထားသော Python reference runtime နှင့် executable အဖြစ် နှိုင်းယှဉ်စေပါသည်။ Versioned source of truth သည် [`conformance/p0-01/matrix.tsv`](../conformance/p0-01/matrix.tsv) ဖြစ်ပြီး durable source fixture များကို ထို directory အောက်တွင် ထားရှိပါသည်။ Native runtime သည် canonical implementation ဖြစ်ပြီး legacy runtime သည် compatibility reference သာ ဖြစ်ပါသည်။ ဒုတိယ normative specification အဖြစ် မသတ်မှတ်ရပါ။
+ဤ matrix သည် native Zepa behavior ကို ထိန်းသိမ်းထားသော Python reference runtime နှင့် executable အဖြစ် နှိုင်းယှဉ်စေပါသည်။ Versioned source of truth သည် [`conformance/p0-01/matrix.tsv`](../conformance/p0-01/matrix.tsv) ဖြစ်ပြီး durable source fixture များကို ထို directory အောက်တွင် ထားရှိပါသည်။ Native runtime သည် canonical implementation ဖြစ်ပြီး legacy runtime သည် compatibility reference သာ ဖြစ်ပါသည်။ ဒုတိယ normative specification အဖြစ် မသတ်မှတ်ရပါ။
 
 ## Policy အမျိုးအစားများ
 
@@ -41,13 +41,13 @@ Runtime နှစ်ခု၏ diagnostic surface မတူသောကြော�
 Curated matrix ကို local တွင် အောက်ပါအတိုင်း run ပါ။
 
 ```text
-ZAP_PARITY_REPORT=target/p001-parity-report.tsv scripts/test_p001_parity.sh
+ZEPA_PARITY_REPORT=target/p001-parity-report.tsv scripts/test_p001_parity.sh
 ```
 
 Tracked fixture inventory ကို အောက်ပါအတိုင်း run ပါ။
 
 ```text
-ZAP_LEGACY_PARITY_INVENTORY=target/legacy-parity-inventory.tsv scripts/inventory_legacy_parity.sh
+ZEPA_LEGACY_PARITY_INVENTORY=target/legacy-parity-inventory.tsv scripts/inventory_legacy_parity.sh
 ```
 
 Runner သည် လိုအပ်ပါက native binary ကို build သို့မဟုတ် select လုပ်ပြီး engine နှစ်ခုလုံးကို fixture တစ်ခုတည်းဖြင့် invoke လုပ်ပါသည်။ သတ်မှတ်ထားသော normalization ကို အသုံးပြီး fixture ID၊ policy၊ exit status၊ output digest၊ decision နှင့် classification ပါသော deterministic tab-separated report ကို ရေးပါသည်။ Inventory သည် tracked `.zp` source များကိုသာ အသုံးပြုပြီး fixture၊ conformance، example၊ test၊ corpus နှင့် framework trees များကို ဖတ်သည်။ File-writing fixture များ repository ကို မပြင်းစေရန် isolated temporary working directory တွင် run သည်။

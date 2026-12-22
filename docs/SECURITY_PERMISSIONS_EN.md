@@ -5,7 +5,7 @@ is still the Rust reference, `self_hosted=false`).
 
 ## 1. Restricted mode
 
-Run untrusted Zap code with `ZAP_UNTRUSTED=1`. In this mode the runtime
+Run untrusted Zepa code with `ZEPA_UNTRUSTED=1`. In this mode the runtime
 denies, by default:
 
 | Capability | Examples | Diagnostic |
@@ -25,13 +25,13 @@ available. A denied write creates no file.
   trusted mode too; `exists` returns `false` on escape.
 - SSRF: loopback/private/link-local destinations rejected, redirects
   disabled, body/response limits and timeouts enforced.
-- Registry: HTTPS only unless `ZAP_ALLOW_INSECURE_HTTP=1` (fixtures),
+- Registry: HTTPS only unless `ZEPA_ALLOW_INSECURE_HTTP=1` (fixtures),
   checksum-pinned installs, plain HTTP rejected by default.
 
 ## 3. Honest boundary
 
 Restricted mode is capability denial inside the runtime, **not** an OS
-sandbox. For multi-tenant or downloaded untrusted code, run Zap in a
+sandbox. For multi-tenant or downloaded untrusted code, run Zepa in a
 separate VM/container with read-only source mounts, a dedicated
 writable directory, minimal environment, and host egress control.
 
@@ -39,12 +39,12 @@ writable directory, minimal environment, and host egress control.
 
 `scripts/bootstrap/verify_security_permissions.sh` pins denial,
 no-side-effect, trusted-mode allowance, pure-code allowance, path
-escape, and local-registry denial end to end. It fails without a Zap
+escape, and local-registry denial end to end. It fails without a Zepa
 binary (no false-green) and contacts no real network.
 
 ## 5. Planned
 
 Per-project `[permissions]` manifest (filesystem roots, network,
 process) with default-deny and machine-readable reporting via
-`zap check --json`, so AI agents can review requested permissions
+`zepa check --json`, so AI agents can review requested permissions
 before running code. Not implemented yet — do not rely on it.

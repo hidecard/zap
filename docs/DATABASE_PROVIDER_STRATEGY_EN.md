@@ -1,4 +1,4 @@
-# Zap Database Provider Migration Strategy
+# Zepa Database Provider Migration Strategy
 
 **Status:** Deferred until self-hosting certified (M3)
 **Priority:** Low — SQLite-first remains primary until M3 complete
@@ -7,13 +7,13 @@
 
 ## 1. Migration Strategy Overview
 
-The roadmap prioritizes SQLite-first for Zap's database layer. PostgreSQL, MySQL, and MariaDB are planned as post-SQLite expansion. This document outlines the strategy for adding these providers without breaking existing SQLite deployments.
+The roadmap prioritizes SQLite-first for Zepa's database layer. PostgreSQL, MySQL, and MariaDB are planned as post-SQLite expansion. This document outlines the strategy for adding these providers without breaking existing SQLite deployments.
 
 ### Design Principles
 
 1. **SQLite remains the default.** No migration is required for existing projects.
-2. **Provider-agnostic interface.** Applications should target the Zap DB interface, not a specific provider's SQL dialect.
-3. **Migration contracts are schema-level.** `zap db migrate` operates on schema definitions, not provider-specific DDL.
+2. **Provider-agnostic interface.** Applications should target the Zepa DB interface, not a specific provider's SQL dialect.
+3. **Migration contracts are schema-level.** `zepa db migrate` operates on schema definitions, not provider-specific DDL.
 4. **New providers are additive.** Adding PostgreSQL support does not change SQLite behavior.
 
 ---
@@ -24,7 +24,7 @@ The roadmap prioritizes SQLite-first for Zap's database layer. PostgreSQL, MySQL
 
 ### 2.2 Rationale
 - Most popular production RDBMS
-- Strong Zap ecosystem alignment (JSON support, extensibility)
+- Strong Zepa ecosystem alignment (JSON support, extensibility)
 - Well-documented migration patterns from SQLite
 - Azure, AWS RDS, GCP Cloud SQL all support it natively
 
@@ -33,12 +33,12 @@ The roadmap prioritizes SQLite-first for Zap's database layer. PostgreSQL, MySQL
 ```text
 SQLite Project
      │
-     ▼  [zap db init --provider postgres]
+     ▼  [zepa db init --provider postgres]
 ┌────────────────┐
 │  Schema Export │  (existing schema → SQL-92 compatible DDL)
 └────────┬───────┘
          │
-         ▼  [zap db migrate --provider postgres]
+         ▼  [zepa db migrate --provider postgres]
 ┌────────────────┐
 │  PostgreSQL    │  (equivalent schema on PostgreSQL)
 │  Deployment    │
@@ -60,14 +60,14 @@ SQLite Project
 ### 2.5 Provider Configuration
 
 ```toml
-# zap.toml
+# zepa.toml
 [database]
 provider = "postgres"
 host = "localhost"
 port = 5432
 database = "myapp"
-username = "${ZAP_DB_USER}"
-password = "${ZAP_DB_PASSWORD}"
+username = "${ZEPA_DB_USER}"
+password = "${ZEPA_DB_PASSWORD}"
 schema = "public"
 pool_max = 32
 pool_acquire_timeout_ms = 5000
@@ -77,7 +77,7 @@ ssl_mode = "require"
 
 ### 2.6 Expected API
 
-```zap
+```zepa
 # Schema definition (provider-agnostic)
 model User:
     id: number = autoincrement
@@ -91,10 +91,10 @@ user = User.find(42)
 all = User.all()
 
 # Migration (provider-agnostic)
-# zap db migrate       — applies pending migrations
-# zap db plan          — shows planned migrations
-# zap db rollback      — reverts last migration batch
-# zap db check         — validates schema consistency
+# zepa db migrate       — applies pending migrations
+# zepa db plan          — shows planned migrations
+# zepa db rollback      — reverts last migration batch
+# zepa db check         — validates schema consistency
 ```
 
 ---
@@ -126,8 +126,8 @@ provider = "mysql"
 host = "localhost"
 port = 3306
 database = "myapp"
-username = "${ZAP_DB_USER}"
-password = "${ZAP_DB_PASSWORD}"
+username = "${ZEPA_DB_USER}"
+password = "${ZEPA_DB_PASSWORD}"
 pool_max = 32
 ```
 
@@ -188,7 +188,7 @@ SQLite lib  libpq     MySQL driver
 
 ### 5.1 Connection Pool Interface
 
-```zap
+```zepa
 # Provider-agnostic connection interface (design target)
 database.connect(): Connection
 database.disconnect(): void
@@ -199,7 +199,7 @@ database.transaction(): Transaction
 
 ### 5.2 Schema Migration Interface
 
-```zap
+```zepa
 # Provider-agnostic migration interface (design target)
 database.migrate: MigrationRunner
 database.migrate.plan(): MigrationPlan
@@ -214,8 +214,8 @@ database.migrate.check(): MigrationStatus
 
 These must be completed before PostgreSQL provider work begins:
 
-1. **Self-hosting certified (M3)** — Backend ownership must be `zap_owned`
-2. **Typed IR backend ownership** — Query planner must run through Zap-owned typed IR
+1. **Self-hosting certified (M3)** — Backend ownership must be `zepa_owned`
+2. **Typed IR backend ownership** — Query planner must run through Zepa-owned typed IR
 3. **SQLite provider fully tested** — All edge cases documented
 4. **Database testing infrastructure** — Provider-agnostic test harness exists
 5. **Connection pool tested on SQLite** — Pool behavior validated on file-based DB

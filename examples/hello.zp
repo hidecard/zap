@@ -1,5 +1,5 @@
-# Basic Zap program
-let name = "Zap"
+# Basic Zepa program
+let name = "Zepa"
 say "Hello, " + name
 
 for item in ["web", "ai", "iot"]:

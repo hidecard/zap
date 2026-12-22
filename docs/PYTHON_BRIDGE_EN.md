@@ -7,7 +7,7 @@ Input/output JSON only. Result {status,success,stdout,stderr}; future python_run
 ## 3. Safety
 Default deny process permission; env allowlist; cwd inside project; no shell; argv array; timeout; size caps; stderr captured not inherited.
 ## 4. Typed adapter
-JSON schema -> Zap wrapper types + validation; generated code checked in, deterministic.
+JSON schema -> Zepa wrapper types + validation; generated code checked in, deterministic.
 ## 5. Library adapters
 Process/service adapters for data/AI libs first, no full binding, no ML ecosystem claim.
 ## 6. Errors

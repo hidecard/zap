@@ -1,16 +1,16 @@
 # B4-FULL-014/016/017 data-structure determinism fixture.
 #
-# This fixture is the Zap source that the Rust-free C backend compiles into a
+# This fixture is the Zepa source that the Rust-free C backend compiles into a
 # native binary. It exercises the C backend's real data structures (lists,
 # maps, struct-like records, Result/Option values, strings, nested loops) in a
 # fully deterministic order so the emitted C source and the compiled binary can
 # be replayed byte-for-byte:
 #
-#   stage 1: Zap source --(compile.py)--> bytecode --(c_backend.py)--> C
+#   stage 1: Zepa source --(compile.py)--> bytecode --(c_backend.py)--> C
 #   stage 2: C source   --(system C compiler)--> native binary
 #   stage 3: native binary --(execution)--> deterministic stdout
 #
-# Compiled by: host/zap-bootstrap/c_backend.py (Zap source -> C -> native)
+# Compiled by: host/zepa-bootstrap/c_backend.py (Zepa source -> C -> native)
 # Verified by: scripts/bootstrap/verify_b4_c_backend_acceptance.sh
 
 let values = [3, 1, 4, 1, 5, 9, 2, 6]

@@ -1,7 +1,7 @@
 {
-  "name": "zap-language-support",
-  "displayName": "Zap Language Support",
-  "description": "Syntax and language configuration support for the Zap programming language.",
+  "name": "zepa-language-support",
+  "displayName": "Zepa Language Support",
+  "description": "Syntax and language configuration support for the Zepa programming language.",
   "version": "2.11.19",
   "publisher": "hidecard",
   "engines": {
@@ -11,17 +11,17 @@
   "contributes": {
     "languages": [
       {
-        "id": "zap",
-        "aliases": ["Zap", "zap"],
+        "id": "zepa",
+        "aliases": ["Zepa", "zepa"],
         "extensions": [".zp"],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "zap",
-        "scopeName": "source.zap",
-        "path": "./syntaxes/zap.tmLanguage.json"
+        "language": "zepa",
+        "scopeName": "source.zepa",
+        "path": "./syntaxes/zepa.tmLanguage.json"
       }
     ]
   }

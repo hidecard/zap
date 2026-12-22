@@ -1,10 +1,12 @@
+> **Rename note:** Zap was renamed to **Zepa** (`.zp` extension unchanged). Entries below describe releases under the current name; pre-rename artifacts, `zap.toml`/`zap.lock`, `ZAP_*` environment variables, `zap.*` schema ids, `ZAP-*` diagnostic codes, and `X-Zap-Package-*` headers remain readable as legacy fallbacks.
+
 ## v2.2.7
 
 - Framework branch တွင် ကျန်ရှိနေသော RustSec advisory ၆ ခုကို v2.2.6 security-clean dependency baseline သို့ update လုပ်၍ ဖြေရှင်းထားသည်။
 - Rust 1.88.0 သို့ align လုပ်ခြင်း၊ native/host RustSec CI gate ထည့်ခြင်းနှင့် rcgen 0.13 TLS test compatibility ပြင်ခြင်းများ ပါဝင်သည်။
-- Zap-native Framework starter validation နှင့် release-facing documentation များကို synchronize လုပ်ထားသည်။
+- Zepa-native Framework starter validation နှင့် release-facing documentation များကို synchronize လုပ်ထားသည်။
 
-# Zap ပြောင်းလဲမှုမှတ်တမ်း
+# Zepa ပြောင်းလဲမှုမှတ်တမ်း
 
 ## [Unreleased]
 
@@ -12,16 +14,16 @@
 - `scripts/bootstrap/assert_clean_repo_root.sh` CI assertion အသစ်ထည့်ပြီး bootstrap verifier အစုအလေးတစ်ခုကို success path နှင့် forced-failure path နှစ်မျိုးလုံးဖြင့် run ပြီး EXIT ပြီနောက် `$ROOT_DIR` scratch artifact ကျန်ရှိနေပါက nonzero ဖြင့် fail လုပ်သည်။ ၎င်းသည် TODO.md ၏ "temporary file cleanup via trap + CI assertion" P0 follow-up ကို ပိတ်ပြီး missing-trap bug class အတွက် deterministic regression gate တစ်ခု ပေးသည်။
 - `bootstrap-clean-repo-test` Makefile target အသစ်ထည့်ပြီး `make test` ထဲသို့ ချိတ်ဆက်ထားသည်။
 - `scripts/bootstrap/verify_b1_lexer.sh`၊ `verify_b1_general_parser.sh` နှင့် `verify_b1_token_native_indentation.sh` တို့ကို success/abnormal exit path နှစ်မျိုးလုံးတွင် `$ROOT_DIR` `mktemp` scratch file ကို cleanup လုပ်ရန် harden လုပ်ထားသည်။
-- `scripts/test_validate_release_version.sh` တွင် binary-lag regression block ထည့်ထားသည်။ `ZAP_CLI_BINARY` က `native/Cargo.toml` ထက် အဟောင်းဆန်သော version ကို report လုပ်ပါက test ကို fail လုပ်ပြီး (binary က match ဖြစ်ပါက pass ဆက်ရှိသည်)။ Committed `bin/zap` သည် Cargo source version ထက် lag ဖြစ်နေသော failure mode ကို ပိတ်သည်။
-- `scripts/bootstrap/assert_clean_repo_root.sh` တွင် secondary subset ထပ်ထည့်ထားပြီး `run_zap()` helper သုံး refactor လုပ်ထားသော B1/B3/B4 verifier များကို end-to-end စစ်ဆေးသဖြင့် commit မလုပ်မီ in-flight portability refactor ကို cleanup-safe အဖြစ် ဆက်ထိန်းထားသည်။
-- `scripts/bootstrap/run_zap_refactor_smoke.sh` smoke gate အသစ်ထည့်ထားပြီး ၃ phase (bash -n parse check၊ end-to-end smoke run per-script 60s timeout၊ before/after repo-root diff — script-induced leaks နှင့် pre-existing LSP-created artifacts ကို ခွဲခြားရန်) ဖြင့် `run_zap()` refactor ၁၅၀ script ကို run သည်။ `make test` ထဲသို `bootstrap-refactor-smoke-test` အဖြစ် ချိတ်ထားသည်။ `zap lsp` သည် workspace root တွင် `.zap-*.zp` files များကို အလုပ်လုပ်နေကြောင်း တွေ့ရှိခဲ့ပြီး၊ ထိုအချက်က before/after snapshot design ကို ဖြစ်ပေါ်စေခဲ့သည်။
-- `scripts/bootstrap/assert_clean_repo_root.sh` ကို before/after diff နည်းလမ်းဖြင့် ပြန်ရေးထားသည်။ Run စတွင် `.zap-*` files များကို snapshot ဖမ်းပြီး primary+secondary subsets + forced-failure path ကို run ကာ AFTER snapshot တွင် ပေါ်လာသော်လည်း BEFORE snapshot တွင် မပါသော files များကိုသာ flag လုပ်သည်။ `zap lsp` သည် ကိုယ်ပိုင် scratch files များကို workspace root ุင် ဖန်တီးနေသော developer environment များတွင် gate ကို correct ဖြစ်စေသည်။ Mid-run planted-file negative test ဖြင့် gate သည် real leaks ကို detect လုပ်ပြီး nonzero ဖြင့် ထွက်ကြောင်း အတည်ပြုထားသည်။
-- P0 release-hygiene gate အသစ် နှစ်ခု (`scripts/bootstrap/assert_clean_repo_root.sh` နှင့် `scripts/bootstrap/run_zap_refactor_smoke.sh`) ကို `.github/workflows/ci.yml` ထဲသို ချိတ်ဆက်ထားသည်။ push နှင့် PR တိုင်းတွင် `scripts/test_validate_release_version.sh` နှင့်အတူ run လုပ်သည်။
+- `scripts/test_validate_release_version.sh` တွင် binary-lag regression block ထည့်ထားသည်။ `ZEPA_CLI_BINARY` က `native/Cargo.toml` ထက် အဟောင်းဆန်သော version ကို report လုပ်ပါက test ကို fail လုပ်ပြီး (binary က match ဖြစ်ပါက pass ဆက်ရှိသည်)။ Committed `bin/zepa` သည် Cargo source version ထက် lag ဖြစ်နေသော failure mode ကို ပိတ်သည်။
+- `scripts/bootstrap/assert_clean_repo_root.sh` တွင် secondary subset ထပ်ထည့်ထားပြီး `run_zepa()` helper သုံး refactor လုပ်ထားသော B1/B3/B4 verifier များကို end-to-end စစ်ဆေးသဖြင့် commit မလုပ်မီ in-flight portability refactor ကို cleanup-safe အဖြစ် ဆက်ထိန်းထားသည်။
+- `scripts/bootstrap/run_zepa_refactor_smoke.sh` smoke gate အသစ်ထည့်ထားပြီး ၃ phase (bash -n parse check၊ end-to-end smoke run per-script 60s timeout၊ before/after repo-root diff — script-induced leaks နှင့် pre-existing LSP-created artifacts ကို ခွဲခြားရန်) ဖြင့် `run_zepa()` refactor ၁၅၀ script ကို run သည်။ `make test` ထဲသို `bootstrap-refactor-smoke-test` အဖြစ် ချိတ်ထားသည်။ `zepa lsp` သည် workspace root တွင် `.zepa-*.zp` files များကို အလုပ်လုပ်နေကြောင်း တွေ့ရှိခဲ့ပြီး၊ ထိုအချက်က before/after snapshot design ကို ဖြစ်ပေါ်စေခဲ့သည်။
+- `scripts/bootstrap/assert_clean_repo_root.sh` ကို before/after diff နည်းလမ်းဖြင့် ပြန်ရေးထားသည်။ Run စတွင် `.zepa-*` files များကို snapshot ဖမ်းပြီး primary+secondary subsets + forced-failure path ကို run ကာ AFTER snapshot တွင် ပေါ်လာသော်လည်း BEFORE snapshot တွင် မပါသော files များကိုသာ flag လုပ်သည်။ `zepa lsp` သည် ကိုယ်ပိုင် scratch files များကို workspace root ุင် ဖန်တီးနေသော developer environment များတွင် gate ကို correct ဖြစ်စေသည်။ Mid-run planted-file negative test ဖြင့် gate သည် real leaks ကို detect လုပ်ပြီး nonzero ဖြင့် ထွက်ကြောင်း အတည်ပြုထားသည်။
+- P0 release-hygiene gate အသစ် နှစ်ခု (`scripts/bootstrap/assert_clean_repo_root.sh` နှင့် `scripts/bootstrap/run_zepa_refactor_smoke.sh`) ကို `.github/workflows/ci.yml` ထဲသို ချိတ်ဆက်ထားသည်။ push နှင့် PR တိုင်းတွင် `scripts/test_validate_release_version.sh` နှင့်အတူ run လုပ်သည်။
 
 ## [2.11.19] - 2026-12-19
 
 ### B4 certification
-- Genuine Zap-produced-seed evidence သည် Linux x86_64, Windows x86_64, macOS ARM64 တို့တွင် CI run 50457457324 ၌ အောင်မြင်ပြီး B4 acceptance contract certified ဖြစ်ပါသည်။ Rust က reference owner ဆက်ရှိပါသည်။
+- Genuine Zepa-produced-seed evidence သည် Linux x86_64, Windows x86_64, macOS ARM64 တို့တွင် CI run 50457457324 ၌ အောင်မြင်ပြီး B4 acceptance contract certified ဖြစ်ပါသည်။ Rust က reference owner ဆက်ရှိပါသည်။
 
 ## [2.11.18] - 2026-09-03
 
@@ -88,40 +90,40 @@
 ## [2.11.5] — 2026-08-24
 
 ### Release-gate နှင့် developer validation
-- Windows release smoke test များတွင် `zap.exe --version`၊ help၊ example၊ `zap new`၊ `zap check`၊ `zap build --locked` နှင့် `zap test` တို့ကို required fail-closed operation များအဖြစ် ထည့်ထားပါသည်။
+- Windows release smoke test များတွင် `zepa.exe --version`၊ help၊ example၊ `zepa new`၊ `zepa check`၊ `zepa build --locked` နှင့် `zepa test` တို့ကို required fail-closed operation များအဖြစ် ထည့်ထားပါသည်။
 - Bilingual canonical current-status page၊ signed-provenance documentation နှင့် regression coverage ပါသော `make doctor` ကို ထည့်ထားပါသည်။ Bootstrap သည် B0 ဖြစ်ပြီး Rust သည် reference owner အဖြစ် ဆက်ရှိပါသည်။
 
 ## [2.11.4] — 2026-08-24
 
 ### B2 bootstrap conformance
-- Provisional list-element inference path တစ်ခုနှင့် deterministic native/Zap-candidate diagnostic ပါသော negative collection-element fixture တစ်ခု ထည့်ထားပါသည်။ Rust သည် reference owner အဖြစ် ဆက်ရှိပြီး bootstrap stage သည် B0 ဖြစ်ပါသည်။
+- Provisional list-element inference path တစ်ခုနှင့် deterministic native/Zepa-candidate diagnostic ပါသော negative collection-element fixture တစ်ခု ထည့်ထားပါသည်။ Rust သည် reference owner အဖြစ် ဆက်ရှိပြီး bootstrap stage သည် B0 ဖြစ်ပါသည်။
 
 ## [2.11.3] — 2026-08-24
 
-### Zap-only bootstrap နှင့် release engineering
-- Provisional Zap-owned type-checker candidate ကို annotated function တစ်ခု၊ return propagation နှင့် deterministic incompatible function-call diagnostic အထိ ချဲ့ထားပါသည်။ Type checking နှင့် typed IR အပြည့်အစုံသည် native-owned အဖြစ် ဆက်ရှိပြီး stage သည် B0 ဖြစ်ပါသည်။
+### Zepa-only bootstrap နှင့် release engineering
+- Provisional Zepa-owned type-checker candidate ကို annotated function တစ်ခု၊ return propagation နှင့် deterministic incompatible function-call diagnostic အထိ ချဲ့ထားပါသည်။ Type checking နှင့် typed IR အပြည့်အစုံသည် native-owned အဖြစ် ဆက်ရှိပြီး stage သည် B0 ဖြစ်ပါသည်။
 - သီးခြား macOS ARM64 first-attempt failure နောက်တွင် target-native tests အတွက် fail-closed retry တစ်ကြိမ် ထည့်ထားပါသည်။ ရှိပြီးသား v2.11.2 tag ကို rewrite မလုပ်ထားပါ။
 
 ## [2.11.2] — 2026-08-24
 
-### Zap-only bootstrap foundations
-- Provisional Zap-owned type-checker candidate ကို annotated function တစ်ခု၊ return propagation နှင့် deterministic incompatible function-call diagnostic အထိ ချဲ့ထားပါသည်။ Type checking နှင့် typed IR အပြည့်အစုံသည် native-owned အဖြစ် ဆက်ရှိပြီး stage သည် B0 ဖြစ်ပါသည်။
+### Zepa-only bootstrap foundations
+- Provisional Zepa-owned type-checker candidate ကို annotated function တစ်ခု၊ return propagation နှင့် deterministic incompatible function-call diagnostic အထိ ချဲ့ထားပါသည်။ Type checking နှင့် typed IR အပြည့်အစုံသည် native-owned အဖြစ် ဆက်ရှိပြီး stage သည် B0 ဖြစ်ပါသည်။
 
 ## [2.11.1] — 2026-08-24
 
-### Zap-only bootstrap foundations
-- Annotated declaration၊ compatible conditional expression နှင့် incompatible number annotation များအတွက် ပထမဆုံး provisional Zap-owned type-checker candidate ကို deterministic CI/release-preflight coverage နှင့်အတူ ထည့်သွင်းထားပါသည်။
-- Annotated declaration fixture အတွက် candidate-only Zap typed-IR producer ကို ထည့်သွင်းပြီး ၎င်း၏ owned node field များကို native reference artifact နှင့် နှိုင်းယှဉ်ထားပါသည်။ Type checking နှင့် typed IR အပြည့်အစုံသည် native-owned အဖြစ် ဆက်ရှိပြီး stage သည် B0 အဖြစ်သာ ဆက်ရှိပါသည်။
+### Zepa-only bootstrap foundations
+- Annotated declaration၊ compatible conditional expression နှင့် incompatible number annotation များအတွက် ပထမဆုံး provisional Zepa-owned type-checker candidate ကို deterministic CI/release-preflight coverage နှင့်အတူ ထည့်သွင်းထားပါသည်။
+- Annotated declaration fixture အတွက် candidate-only Zepa typed-IR producer ကို ထည့်သွင်းပြီး ၎င်း၏ owned node field များကို native reference artifact နှင့် နှိုင်းယှဉ်ထားပါသည်။ Type checking နှင့် typed IR အပြည့်အစုံသည် native-owned အဖြစ် ဆက်ရှိပြီး stage သည် B0 အဖြစ်သာ ဆက်ရှိပါသည်။
 
 ## [2.11.0] — 2026-08-24
 
 ### Release engineering
-- Handler မ execute ဘဲ route match ကို ရှင်းပြသော bounded `zap explain route` command၊ parameter/wildcard extraction၊ JSON automation output နှင့် bilingual framework smoke coverage ကို ထည့်သွင်းထားပါသည်။
+- Handler မ execute ဘဲ route match ကို ရှင်းပြသော bounded `zepa explain route` command၊ parameter/wildcard extraction၊ JSON automation output နှင့် bilingual framework smoke coverage ကို ထည့်သွင်းထားပါသည်။
 
 ## [2.10.1] — 2026-08-24
 
-### Zap-only bootstrap foundations
-- Canonical reference parser AST နှင့် syntax-diagnostic differential fixture များ၊ arithmetic နှင့် compound corpus case များကို cover လုပ်ပြီး byte-for-byte CI/release-preflight check ပါဝင်သော provisional Zap-written parser candidate ကို ထည့်သွင်းထားပါသည်။
+### Zepa-only bootstrap foundations
+- Canonical reference parser AST နှင့် syntax-diagnostic differential fixture များ၊ arithmetic နှင့် compound corpus case များကို cover လုပ်ပြီး byte-for-byte CI/release-preflight check ပါဝင်သော provisional Zepa-written parser candidate ကို ထည့်သွင်းထားပါသည်။
 - Parser candidate ၏ substring-based bracket check အစား missing နှင့် unexpected closing bracket များကို cover လုပ်သော token-driven delimiter diagnostics ကို ထည့်သွင်းထားပါသည်။
 - Typed-IR reproducibility နှင့် type-check acceptance/rejection fixture များကို ထည့်သွင်းထားသော်လည်း typed IR နှင့် type checking ကို native-owned အဖြစ် တိကျစွာ ထိန်းသိမ်းထားပါသည်။
 - Bootstrap identity များကို upstream v2.10.0 နှင့် reconcile လုပ်ပြီး B0/non-self-hosted wording ကို ထိန်းသိမ်းကာ historical v2.9.2 freeze ကို immutable evidence အဖြစ် ဆက်ထားပါသည်။
@@ -145,7 +147,7 @@
 ## [2.9.0] — 2026-08-24
 
 ### Release engineering
-- zap web check နှင့် zap web routes အတွင်း duplicate method/path Web route registration များကို reject လုပ်ပြီး shared validation နှင့် နှစ်ဘာသာ documentation ထည့်သွင်းထားပါသည်။
+- zepa web check နှင့် zepa web routes အတွင်း duplicate method/path Web route registration များကို reject လုပ်ပြီး shared validation နှင့် နှစ်ဘာသာ documentation ထည့်သွင်းထားပါသည်။
 
 ## [2.8.0] — 2026-08-24
 
@@ -170,7 +172,7 @@
 ## [2.4.0] — 2026-08-23
 
 ### Release engineering
-- Installation မှ Advanced အထိ bilingual Zap Language Guide အသစ်၊ README ရှင်းလင်းမှုနှင့် stale package note ဖယ်ရှားမှုကို ထည့်သွင်းထားပါသည်။
+- Installation မှ Advanced အထိ bilingual Zepa Language Guide အသစ်၊ README ရှင်းလင်းမှုနှင့် stale package note ဖယ်ရှားမှုကို ထည့်သွင်းထားပါသည်။
 
 ## [2.3.0] — 2026-08-23
 
@@ -186,7 +188,7 @@
 ### Release engineering
 - Filesystem confinement၊ locked-build validation၊ bounded builtin၊ URL parsing၊ test discovery၊ registry-test isolation နှင့် cross-platform compatibility များကို harden လုပ်ပြီး framework အလုပ်မထည့်သွင်းပါ။
 - ခွင့်ပြုထားသော remediation branch တွင် `ureq 2.12.1`၊ `url 2.5.8`၊ `idna 1.1.0`၊ `rustls 0.23.40`၊ `rustls-webpki 0.103.15`၊ `rcgen 0.13.2` နှင့် development-only `time 0.3.47` သို့ update လုပ်ထားပြီး strict `cargo-audit 0.22.2` သည် locked crate dependency ၈၇ ခုအပေါ် unresolved advisory သုညခုကို report လုပ်ပါသည်။
-- `time 0.3.47` လိုအပ်ချက်ကြောင့် ထုတ်ဝေထားသော source နှင့် CI quality job တွင် Rust 1.88.0 ကို pin လုပ်ထားပါသည်။ Clean commit၊ GitHub CI၊ final preflight နှင့် signed-artifact verification gate များ အောင်မြင်ပြီးမှသာ v2.2.6 ကို ထုတ်ဝေခဲ့ပါသည်။ [Published release](https://github.com/hidecard/zap/releases/tag/v2.2.6) နှင့် [release workflow run](https://github.com/hidecard/zap/actions/runs/32638479414) ကို ကြည့်ရှုနိုင်ပါသည်။
+- `time 0.3.47` လိုအပ်ချက်ကြောင့် ထုတ်ဝေထားသော source နှင့် CI quality job တွင် Rust 1.88.0 ကို pin လုပ်ထားပါသည်။ Clean commit၊ GitHub CI၊ final preflight နှင့် signed-artifact verification gate များ အောင်မြင်ပြီးမှသာ v2.2.6 ကို ထုတ်ဝေခဲ့ပါသည်။ [Published release](https://github.com/hidecard/zepa/releases/tag/v2.2.6) နှင့် [release workflow run](https://github.com/hidecard/zepa/actions/runs/32638479414) ကို ကြည့်ရှုနိုင်ပါသည်။
 
 ## [2.2.5] — 2026-08-23
 
@@ -211,7 +213,7 @@
 ### v2.2.0 နောက်ပိုင်း corrective cycle
 - LSP-SYNC-01၊ LSP-REN-01၊ LSP-INTEROP-01 နှင့် EXT-201 ကို `master` တွင် ပြီးစီးထားသည်။ Standard full-document synchronization နှင့် versioned state၊ file-local scope-aware rename၊ negotiated UTF-8/UTF-16/UTF-32 position၊ strict file URI၊ bounded workspace indexing နှင့် canonical VS Code packaging များ ပါဝင်သည်။ Incremental range change နှင့် cross-file rename ကို support မလုပ်သေးပါ။
 - API-301 ကို post-release `master` တွင် ပြီးစီးထားသည်။ Schema-2 `determinism_class` (`pure`၊ `input-deterministic`၊ `runtime-dependent` နှင့် `external-io`)၊ explicit domain/builtin coverage နှင့် compatibility-preserving legacy `deterministic` boolean ကို ထည့်သွင်းထားသည်။
-- DOC-401 သည် provenance boundary ကို မှတ်တမ်းတင်သည်။ v2.2.0 သည် [`7a2269b`](https://github.com/hidecard/zap/commit/7a2269bfb70863608156484453576cbbe4376deb) tag commit တွင် immutable ဖြစ်ပြီး ပြင်ဆင်ထားသော behavior ကို v2.2.1 patch အသစ်တွင် ထုတ်ဝေရန် စီစဉ်ထားသည်။ [`POST_V2.2.0_REMEDIATION_MM.md`](docs/POST_V2.2.0_REMEDIATION_MM.md) ကို ကြည့်ပါ။
+- DOC-401 သည် provenance boundary ကို မှတ်တမ်းတင်သည်။ v2.2.0 သည် [`7a2269b`](https://github.com/hidecard/zepa/commit/7a2269bfb70863608156484453576cbbe4376deb) tag commit တွင် immutable ဖြစ်ပြီး ပြင်ဆင်ထားသော behavior ကို v2.2.1 patch အသစ်တွင် ထုတ်ဝေရန် စီစဉ်ထားသည်။ [`POST_V2.2.0_REMEDIATION_MM.md`](docs/POST_V2.2.0_REMEDIATION_MM.md) ကို ကြည့်ပါ။
 
 ## [2.2.1] — 2026-08-22
 
@@ -268,16 +270,16 @@
 - Section parity၊ code-fence parity၊ stale-version၊ required-file နှင့် navigation-link check များပါသော `scripts/validate_documentation_consistency.sh` နှင့် positive/negative regression harness ကို ထည့်သွင်းထားပါသည်။
 
 ### Benchmark regression ကာကွယ်မှု
-- Benchmark aggregation တွင် deterministic p95 column ကို တိုးချဲ့ပြီး `ZAP_BENCH_WARMUPS` မှတစ်ဆင့် configurable warm-up iteration များကို ထည့်သွင်းထားပါသည်။
+- Benchmark aggregation တွင် deterministic p95 column ကို တိုးချဲ့ပြီး `ZEPA_BENCH_WARMUPS` မှတစ်ဆင့် configurable warm-up iteration များကို ထည့်သွင်းထားပါသည်။
 - `scripts/check_benchmark_regression.sh` မှတစ်ဆင့် mean/p95 threshold comparison ကို ထည့်သွင်းပြီး CI နှင့် release-preflight တွင် enforce လုပ်ထားပါသည်။ Checked-in evidence အဖြစ် `benchmark-results/native-summary.csv` ကို အသုံးပြုထားပါသည်။
 
 ## [2.1.9] — 2026-08-21
 
 ### Release engineering
-- Panic မဖြစ်သော object borrow diagnostics၊ checked field access နှင့် stable ZAP-BORROW-001 error များကို ထည့်သွင်းထားပါသည်။
+- Panic မဖြစ်သော object borrow diagnostics၊ checked field access နှင့် stable ZEPA-BORROW-001 error များကို ထည့်သွင်းထားပါသည်။
 
 ### Memory borrow safety
-- Object field များအတွက် checked `try_borrow`/`try_borrow_mut` accessor များနှင့် `RefCell` panic မဖြစ်စေဘဲ stable `ZAP-BORROW-001` diagnostic ပါသော fail-closed `BorrowError` handling ကို ထည့်သွင်းထားပါသည်။
+- Object field များအတွက် checked `try_borrow`/`try_borrow_mut` accessor များနှင့် `RefCell` panic မဖြစ်စေဘဲ stable `ZEPA-BORROW-001` diagnostic ပါသော fail-closed `BorrowError` handling ကို ထည့်သွင်းထားပါသည်။
 - Recursive JSON error propagation နှင့် conflicting object borrow၊ structured diagnostic၊ safe object-field access regression များကို ထည့်သွင်းထားပါသည်။
 
 ## [2.1.8] — 2026-08-21
@@ -311,7 +313,7 @@
 - Bilingual `docs/P001_PARITY_MATRIX_EN.md` နှင့် `docs/P001_PARITY_MATRIX_MM.md` documentation များကို ထည့်သွင်းထားပါသည်။
 
 ### Replayable verification hardening
-- Parser၊ JSON၊ lockfile၊ registry၊ memory နှင့် async boundary များအတွက် fixed-seed `ZAP_CORPUS_SEED` replay ကို ထည့်သွင်းထားပါသည်။
+- Parser၊ JSON၊ lockfile၊ registry၊ memory နှင့် async boundary များအတွက် fixed-seed `ZEPA_CORPUS_SEED` replay ကို ထည့်သွင်းထားပါသည်။
 - Durable failure fixture ၂၁ ခု၊ deterministic replay ordering၊ `target/p105-replay.log` ထဲတွင် SHA-256/base64 input evidence နှင့် `scripts/test_p105_layers.sh` မှတစ်ဆင့် CI artifact gate ကို ထည့်သွင်းထားပါသည်။
 - Seed၊ fixture ownership၊ replay evidence နှင့် deferred fuzz scope များကို သတ်မှတ်သော bilingual `docs/P105_REPLAY_EN.md` နှင့် `docs/P105_REPLAY_MM.md` documentation များကို ထည့်သွင်းထားပါသည်။
 
@@ -327,7 +329,7 @@
 - Public weak reference နှင့် tracing collection များကို လက်ရှိတွင် unsupported/deferred အဖြစ် ထိန်းသိမ်းပြီး single-threaded ownership boundary ကို documentation တွင် ရှင်းလင်းထားပါသည်။
 
 ### Structured diagnostics hardening
-- CLI JSON နှင့် LSP output နှစ်ခုလုံးတွင် stable `ZAP-*` codes၊ severity၊ deterministic notes၊ ရွေးချယ်နိုင်သော help၊ source locations နှင့် TypeError parity regression assertions ပါဝင်သည့် တည်ငြိမ်သော structured diagnostic contract ကို ထည့်သွင်းထားပါသည်။
+- CLI JSON နှင့် LSP output နှစ်ခုလုံးတွင် stable `ZEPA-*` codes၊ severity၊ deterministic notes၊ ရွေးချယ်နိုင်သော help၊ source locations နှင့် TypeError parity regression assertions ပါဝင်သည့် တည်ငြိမ်သော structured diagnostic contract ကို ထည့်သွင်းထားပါသည်။
 - Diagnostic fields နှင့် compatibility rules များအတွက် bilingual `docs/DIAGNOSTIC_MODEL_EN.md` နှင့် `docs/DIAGNOSTIC_MODEL_MM.md` documentation များကို ထည့်သွင်းထားပါသည်။
 
 ## [2.1.6] — 2026-08-21
@@ -355,7 +357,7 @@
 ## [2.1.3] — 2026-08-21
 
 ### Release engineering
-- Windows deterministic archive ၏ zap/ root layout နှင့် release verification မကိုက်ညီမှုကို ပြင်ဆင်ထားပါသည်။
+- Windows deterministic archive ၏ zepa/ root layout နှင့် release verification မကိုက်ညီမှုကို ပြင်ဆင်ထားပါသည်။
 
 ## [2.1.2] — 2026-08-21
 
@@ -369,13 +371,13 @@
 
 ### Package reliability
 
-- Legacy lockfile များကို conservative အတိုင်း migrate လုပ်ရန် `zap lock-migrate [dir]` command အသစ် ထည့်သွင်းထားပါသည်။
+- Legacy lockfile များကို conservative အတိုင်း migrate လုပ်ရန် `zepa lock-migrate [dir]` command အသစ် ထည့်သွင်းထားပါသည်။
 - v1 lockfile compatibility ကို ဆက်လက်ထိန်းသိမ်းထားပြီး registry version သို့မဟုတ် checksum များကို မခန့်မှန်းပါ။ Registry-backed project များအတွက် verified registry metadata ရှိမှသာ migration လုပ်ပါသည်။
-- `zap install` သည် transitive package များအပါအဝင် resolved registry graph တစ်ခုလုံးကို deterministic `name@version` order ဖြင့် ပြသပြီး ရှိပြီးသား dependency-count prefix ကို ဆက်လက်ထိန်းသိမ်းထားပါသည်။
+- `zepa install` သည် transitive package များအပါအဝင် resolved registry graph တစ်ခုလုံးကို deterministic `name@version` order ဖြင့် ပြသပြီး ရှိပြီးသား dependency-count prefix ကို ဆက်လက်ထိန်းသိမ်းထားပါသည်။
 - Transitive resolution၊ cache verification၊ stable install output၊ transitive artifact ပျောက်ဆုံးမှု၊ cached checksum မကိုက်ညီမှုနှင့် မပြည့်စုံသော v2 lockfile များအတွက် deterministic diagnostics ပါသော offline nested-registry integration fixtures များ ထည့်သွင်းထားပါသည်။
-- Canonical project lockfile မှ keep entries များကို ရယူသော `zap registry gc [--dry-run] [dir]` ကို ထည့်သွင်းထားပါသည်။ Dry-run တွင် cache မပြောင်းဘဲ stale နှင့် temporary candidate များကို ပြသပြီး ပုံမှန် run တွင် candidate များကို deterministic lexical order ဖြင့် ဖယ်ရှားပါသည်။
+- Canonical project lockfile မှ keep entries များကို ရယူသော `zepa registry gc [--dry-run] [dir]` ကို ထည့်သွင်းထားပါသည်။ Dry-run တွင် cache မပြောင်းဘဲ stale နှင့် temporary candidate များကို ပြသပြီး ပုံမှန် run တွင် candidate များကို deterministic lexical order ဖြင့် ဖယ်ရှားပါသည်။
 - Transport နှင့် registry-service failure coverage များ ထည့်သွင်းပြီး insecure HTTP rejection၊ malformed remote-index diagnostic နှင့် non-2xx fetch/publish response များအတွက် deterministic HTTP-status error များကို စစ်ဆေးပြီးဖြစ်သည်။
-- v2.1-B trusted-registry enforcement အပိုင်းကို ပြီးစီးပြီး canonical origin normalization၊ bounded deterministic allowlist၊ persistent `zap registry trust list|add|remove` commands၊ origin-scoped bearer credential၊ bounded `zap registry credential list|set|remove` management၊ token validation/redaction၊ stable `ZAP-REG-AUTH-001`/`002`/`003` diagnostic၊ credential-aware remote index loading နှင့် dependency resolution၊ registry fetch/cache/publish လမ်းကြောင်းများတွင် effective-policy check များ၊ successful authenticated HTTPS fetch/publish အတွက် Rust 1.75-compatible local TLS fixture များကို ထည့်သွင်းထားပါသည်။ Final v2.1.0 release integration လည်း ပြီးစီးပါပြီ။
+- v2.1-B trusted-registry enforcement အပိုင်းကို ပြီးစီးပြီး canonical origin normalization၊ bounded deterministic allowlist၊ persistent `zepa registry trust list|add|remove` commands၊ origin-scoped bearer credential၊ bounded `zepa registry credential list|set|remove` management၊ token validation/redaction၊ stable `ZEPA-REG-AUTH-001`/`002`/`003` diagnostic၊ credential-aware remote index loading နှင့် dependency resolution၊ registry fetch/cache/publish လမ်းကြောင်းများတွင် effective-policy check များ၊ successful authenticated HTTPS fetch/publish အတွက် Rust 1.75-compatible local TLS fixture များကို ထည့်သွင်းထားပါသည်။ Final v2.1.0 release integration လည်း ပြီးစီးပါပြီ။
 
 ### Type checking နှင့် conformance
 
@@ -385,7 +387,7 @@
 - Guard ပါသော `while` body များအတွက် loop-boundary narrowing ကို ထည့်သွင်းထားပါသည်။ Narrowed payload ကို loop အတွင်း အသုံးပြုနိုင်ပြီး loop ပြီးနောက် မူလ wrapper type ကို ပြန်လည်ထားရှိသဖြင့် reassignment နှင့် post-loop use များသည် type-safe ဖြစ်ပါသည်။
 - Loop အတွင်း option payload အသုံးပြုမှုနှင့် loop ပြီးနောက် wrapper ပြန်လည်ရရှိမှုအတွက် permanent TC-006 conformance coverage ကို ထည့်သွင်းထားပါသည်။
 - `if ... then ... else ...` control-flow expression များအတွက် type checking ကို ထည့်သွင်းထားပါသည်။ Condition သည် `bool` ဖြစ်ရမည်၊ branch result type နှစ်ခု ကိုက်ညီရမည်၊ မကိုက်ညီပါက structured `TypeError` ဖြင့် reject လုပ်ပါသည်။
-- `zap check --json` ဖြင့် compatible branch၊ မကိုက်ညီသော branch result နှင့် bool မဟုတ်သော condition များကို စစ်ဆေးသည့် permanent TC-009 conformance fixtures များ ထည့်သွင်းထားပါသည်။ ထို့အပြင် conditional type error များအတွက် `ok`၊ `kind`၊ `file`၊ `line`၊ `column`၊ `message` နှင့် `error` fields များ တည်ငြိမ်စွာ ထွက်ရှိကြောင်း L3 regression ဖြင့် စစ်ဆေးထားပါသည်။
+- `zepa check --json` ဖြင့် compatible branch၊ မကိုက်ညီသော branch result နှင့် bool မဟုတ်သော condition များကို စစ်ဆေးသည့် permanent TC-009 conformance fixtures များ ထည့်သွင်းထားပါသည်။ ထို့အပြင် conditional type error များအတွက် `ok`၊ `kind`၊ `file`၊ `line`၊ `column`၊ `message` နှင့် `error` fields များ တည်ငြိမ်စွာ ထွက်ရှိကြောင်း L3 regression ဖြင့် စစ်ဆေးထားပါသည်။
 - `option<T>` နှင့် `result<T>` အတွက် alias assignment ဖြတ်သန်းသည့် wrapper preservation နှင့် reassignment ပြီးနောက် narrowing fact invalidation ကို စစ်ဆေးသည့် permanent TC-010 alias-narrowing fixtures များ ထည့်သွင်းထားပါသည်။
 - Bilingual type-checking conformance matrix များတွင် TC-006 loop-boundary coverage နှင့် TC-012 generic syntax ကို implemented baseline evidence အဖြစ် မှတ်တမ်းတင်ထားပါသည်။ Future generic declaration နှင့် advanced inference များကိုသာ deferred ထားရှိပါသည်။
 - L4 LSP diagnostic regression နှင့် shared source-diagnostic bridge ကို ထည့်သွင်းထားပါသည်။ CLI နှင့် LSP type error များသည် တူညီသော `TypeError` code၊ source-location semantics နှင့် normalized message ကို အသုံးပြုပါသည်။
@@ -412,7 +414,7 @@
 - Explicit local import များအတွက် module-aware workspace-symbol indexing ကို ထည့်သွင်းထားသည်။ Indexer သည် imported file များကို လုံခြုံစွာ canonicalize နှင့် bounded-read ပြုလုပ်ကာ traversal ဆန်သော path များကို reject လုပ်ပြီး nested module များကို duplicate မဖြစ်အောင် ထိန်းသိမ်းပါသည်။ Editor တွင် မဖွင့်ထားသော local package file များမှ symbol များကို deterministic အတိုင်း ပြန်ပေးပြီး safe discovery နှင့် traversal exclusion အတွက် regression coverage ရှိပါသည်။
 - Production-oriented blocking work အတွက် bounded `ThreadedRuntime` standard-library adapter ကို ထည့်သွင်းထားပါသည်။ Fixed worker scheduling၊ task admission limit၊ cross-thread join wake-up၊ panic-to-error conversion နှင့် capped asynchronous regular-file read များကို ပံ့ပိုးပါသည်။ Parallel execution၊ admission bound၊ wake-up behavior၊ panic propagation နှင့် file-size limit များအတွက် regression coverage ရှိပြီး security contract ကို bilingual async/LSP guide တွင် မှတ်တမ်းတင်ထားပါသည်။
 - `ThreadedRuntime` ပေါ်တွင် bounded non-blocking TCP request/response exchange နှင့် asynchronous process execution ကို ထည့်သွင်းထားပါသည်။ Socket operation များတွင် deadline၊ non-blocking polling နှင့် response cap များ အသုံးပြုထားပြီး process operation များတွင် null stdin၊ သီးခြား stdout/stderr drain၊ hard deadline၊ output cap နှင့် structured status report များ ပါဝင်ပါသည်။ Socket round trip၊ oversized response၊ cross-platform process output၊ capped output နှင့် deadline failure များအတွက် regression coverage ရှိပါသည်။ Arbitrary blocking system call များကို forced cancellation ပြုလုပ်ခြင်းသည် ဤ adapter contract ၏ အပြင်ဘက်တွင် ရှိနေဆဲဖြစ်ပါသည်။
-- Cancellation-aware child process execution ကို ထည့်သွင်းထားပြီး cancellation သို့မဟုတ် deadline ရောက်ပါက child ကို terminate လုပ်ကာ bounded output ကို drain ပြုလုပ်ပြီး deterministic status/error result ဖြင့် resolve လုပ်ပါသည်။ Arbitrary foreign blocking call များကို interrupt လုပ်နိုင်သည်ဟု မဆိုလိုပါ။ `zap registry serve` ဖြင့် controlled authenticated loopback registry service ကို ထည့်သွင်းထားပြီး bounded HTTP parsing၊ safe in-root path၊ atomic signed-index persistence၊ managed shutdown နှင့် unauthorized၊ traversal၊ malformed၊ oversized request များအတွက် deterministic rejection များ ပါဝင်ပါသည်။ Public deployment အတွက် TLS termination၊ ingress policy၊ external supervision၊ sandbox၊ quota နှင့် egress control များသည် သီးခြားလိုအပ်ချက်များအဖြစ် ကျန်ရှိပါသည်။
+- Cancellation-aware child process execution ကို ထည့်သွင်းထားပြီး cancellation သို့မဟုတ် deadline ရောက်ပါက child ကို terminate လုပ်ကာ bounded output ကို drain ပြုလုပ်ပြီး deterministic status/error result ဖြင့် resolve လုပ်ပါသည်။ Arbitrary foreign blocking call များကို interrupt လုပ်နိုင်သည်ဟု မဆိုလိုပါ။ `zepa registry serve` ဖြင့် controlled authenticated loopback registry service ကို ထည့်သွင်းထားပြီး bounded HTTP parsing၊ safe in-root path၊ atomic signed-index persistence၊ managed shutdown နှင့် unauthorized၊ traversal၊ malformed၊ oversized request များအတွက် deterministic rejection များ ပါဝင်ပါသည်။ Public deployment အတွက် TLS termination၊ ingress policy၊ external supervision၊ sandbox၊ quota နှင့် egress control များသည် သီးခြားလိုအပ်ချက်များအဖြစ် ကျန်ရှိပါသည်။
 - Deterministic `AsyncRuntime::spawn_joinable(future)` task submission၊ `JoinHandle<T>::is_ready()` နှင့် future အဖြစ် output join လုပ်နိုင်မှုတို့ကို ထည့်သွင်းထားပါသည်။
 - Joinable task admission အချိန် `SpawnError::TaskLimitReached` ကို propagate လုပ်ပြီး runtime task order၊ poll budget၊ Rust 1.75 compatibility နှင့် worker thread မဖန်တီးသော execution model ကို ထိန်းသိမ်းထားပါသည်။
 - Joined output အောင်မြင်မှုနှင့် task-limit error များအတွက် regression coverage ထည့်သွင်းပြီး ပထမ async slice ကို `docs/ASYNC_RUNTIME_EN.md` နှင့် `docs/ASYNC_RUNTIME_MM.md` တွင် မှတ်တမ်းတင်ထားပါသည်။
@@ -440,12 +442,12 @@
 ### Package reliability
 
 - Registry-backed lockfile များကို version 2 သို့ တိုးချဲ့ပြီး ရွေးချယ်ထားသော package version၊ source နှင့် SHA-256 checksum များအတွက် deterministic `[resolved]` entries များ ထည့်သွင်းထားပါသည်။
-- `zap lock` နှင့် `zap update` သည် resolved transitive packages များကို lockfile တွင် မှတ်တမ်းတင်ပြီး `zap install` သည် pinned graph တစ်ခုလုံးကို ပြန်လည် resolve/verify လုပ်ပါသည်။
+- `zepa lock` နှင့် `zepa update` သည် resolved transitive packages များကို lockfile တွင် မှတ်တမ်းတင်ပြီး `zepa install` သည် pinned graph တစ်ခုလုံးကို ပြန်လည် resolve/verify လုပ်ပါသည်။
 - ရှိပြီးသား v1 lockfile များနှင့် compatibility ထိန်းသိမ်းထားပြီး offline cache reuse နှင့် checksum-pinned install integration test များ ထည့်သွင်းထားပါသည်။
 
 ### Security audit remediation
 
-- `ZAP_UNTRUSTED=1` restricted mode ထည့်သွင်းပြီး filesystem၊ environment၊ process၊ network၊ local HTTP serving နှင့် local registry-source capability များကို default deny လုပ်ထားပါသည်။
+- `ZEPA_UNTRUSTED=1` restricted mode ထည့်သွင်းပြီး filesystem၊ environment၊ process၊ network၊ local HTTP serving နှင့် local registry-source capability များကို default deny လုပ်ထားပါသည်။
 - Loopback၊ private၊ link-local၊ unspecified၊ broadcast၊ IPv6 unique-local နှင့် IPv6 link-local destination များအတွက် SSRF ကာကွယ်မှု ထည့်သွင်းပြီး automatic HTTP redirect များကို restricted mode တွင် ပိတ်ထားပါသည်။
 - HTTP request body limit၊ hard child-process deadline နှင့် timeout kill behavior များ ထည့်သွင်းပြီး capability denial၊ private destination နှင့် oversized request body regression tests များ ရေးသားထားပါသည်။
 - OS-level sandbox၊ least-privilege deployment၊ resource quota နှင့် network egress control များ လိုအပ်နေသေးကြောင်း documentation တွင် ရှင်းလင်းဖော်ပြထားပါသည်။
@@ -457,7 +459,7 @@
 
 ## [2.0.3] — 2026-08-20
 
-Zap 2.0.3 သည် P3.3 Production Standard Library milestone ကို ပြီးစီးစေသော release ဖြစ်ပါသည်။
+Zepa 2.0.3 သည် P3.3 Production Standard Library milestone ကို ပြီးစီးစေသော release ဖြစ်ပါသည်။
 
 ### ထည့်သွင်းထားသော အချက်များ
 
@@ -468,7 +470,7 @@ Zap 2.0.3 သည် P3.3 Production Standard Library milestone ကို ပြ�
 - Loopback တွင် bind လုပ်ပြီး request တစ်ခုတည်းကို serve သည့် bounded `http_serve_once` local server၊ request၊ response နှင့် wait limit များပါဝင်ခြင်း။
 - API အသစ်များအတွက် deterministic standard-library catalog နှင့် English/Burmese documentation update များ။
 - `.zp` registration၊ TextMate syntax highlighting၊ snippets၊ autocomplete၊ CLI-backed diagnostics၊ workspace check နှင့် current-file run command များပါသော `vscode-extension` folder အသစ်။
-- Zap function call များအတွက် native နှင့် VS Code LSP signature help၊ `(` နှင့် `,` နောက် active parameter tracking ပါဝင်ခြင်း။
+- Zepa function call များအတွက် native နှင့် VS Code LSP signature help၊ `(` နှင့် `,` နောက် active parameter tracking ပါဝင်ခြင်း။
 - Line ending normalize၊ space လေးခု indentation နှင့် trailing whitespace cleanup ပါဝင်သော LSP document formatting။
 
 ### စစ်ဆေးမှု
@@ -480,7 +482,7 @@ Zap 2.0.3 သည် P3.3 Production Standard Library milestone ကို ပြ�
 
 ## [2.0.1] — 2026-08-20
 
-Zap v2.0.1 သည် P2 Ecosystem foundation နောက်ပိုင်း production-quality maintenance release ဖြစ်ပြီး P3.1 module/workspace architecture အပိုင်းကို ပြီးစီးစေကာ v2 audit findings များကို ပြင်ဆင်ထားပါသည်။
+Zepa v2.0.1 သည် P2 Ecosystem foundation နောက်ပိုင်း production-quality maintenance release ဖြစ်ပြီး P3.1 module/workspace architecture အပိုင်းကို ပြီးစီးစေကာ v2 audit findings များကို ပြင်ဆင်ထားပါသည်။
 
 ### ထည့်သွင်းပြီး ပြင်ဆင်ထားသော အချက်များ
 
@@ -504,7 +506,7 @@ Zap v2.0.1 သည် P2 Ecosystem foundation နောက်ပိုင်း p
 
 ## [2.0.0] — 2026-08-20
 
-Zap P2 သည် native runtime၊ deterministic package registry၊ async foundation နှင့် editor integration များအတွက် Ecosystem milestone ကို ပြီးစီးစေပါသည်။
+Zepa P2 သည် native runtime၊ deterministic package registry၊ async foundation နှင့် editor integration များအတွက် Ecosystem milestone ကို ပြီးစီးစေပါသည်။
 
 ### ထည့်သွင်းပြီးသော အင်္ဂါရပ်များ
 
@@ -548,7 +550,7 @@ Zap P2 သည် native runtime၊ deterministic package registry၊ async found
 
 ## [1.0.0] — 2026-08-20
 
-Zap P1 သည် standalone native runtime အတွက် ပထမဆုံး ပြည့်စုံသော Language Core milestone ဖြစ်ပါသည်။ ဤ release တွင် language semantics များကို ကြိုတင်ခန့်မှန်းနိုင်စေရန်၊ direct AST execution၊ လုံခြုံသော diagnostics နှင့် နောင် Ecosystem အလုပ်များအတွက် ခိုင်မာသော foundation ကို အဓိကထားပါသည်။
+Zepa P1 သည် standalone native runtime အတွက် ပထမဆုံး ပြည့်စုံသော Language Core milestone ဖြစ်ပါသည်။ ဤ release တွင် language semantics များကို ကြိုတင်ခန့်မှန်းနိုင်စေရန်၊ direct AST execution၊ လုံခြုံသော diagnostics နှင့် နောင် Ecosystem အလုပ်များအတွက် ခိုင်မာသော foundation ကို အဓိကထားပါသည်။
 
 ### ထည့်သွင်းပြီးသော အင်္ဂါရပ်များ
 
@@ -560,7 +562,7 @@ Zap P1 သည် standalone native runtime အတွက် ပထမဆုံး
 - Constructor visibility၊ field default initialization၊ explicit `super.init()` delegation နှင့် implicit parent-constructor delegation တစ်ကြိမ်သာ ပြုလုပ်ခြင်း။
 - Text၊ math၊ collections၊ filesystem၊ JSON၊ environment၊ path နှင့် time standard-library APIs များကို stabilization ပြုလုပ်ခြင်း။
 - Deterministic public standard-library domain catalog နှင့် English/Burmese API indexes။
-- Canonical `zap.lock` generation၊ dependency entries များကို sorted ပြုလုပ်ခြင်း၊ missing/stale lockfile rejection နှင့် deterministic local dependency validation။
+- Canonical `zepa.lock` generation၊ dependency entries များကို sorted ပြုလုပ်ခြင်း၊ missing/stale lockfile rejection နှင့် deterministic local dependency validation။
 - Structured diagnostics၊ JSON diagnostics၊ source locations၊ secret redaction နှင့် runtime resource limits။
 - Linux၊ macOS နှင့် Windows CLI version၊ help နှင့် example execution အတွက် cross-platform CI smoke checks။
 

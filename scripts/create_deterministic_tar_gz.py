@@ -44,7 +44,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source_root", type=Path)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--archive-root", default="zap")
+    parser.add_argument("--archive-root", default="zepa")
     args = parser.parse_args()
 
     source_root = args.source_root.resolve()

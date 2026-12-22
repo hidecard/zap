@@ -19,7 +19,7 @@ fi
 node "$EXTENSION_DIR/scripts/test-extension.js"
 node "$EXTENSION_DIR/scripts/package-extension.js"
 
-archive="$DIST_DIR/zap-language-support-${EXPECTED_VERSION}.vsix"
+archive="$DIST_DIR/zepa-language-support-${EXPECTED_VERSION}.vsix"
 test -s "$archive"
 unzip -t "$archive" >/dev/null
 
@@ -28,8 +28,8 @@ for entry in \
   extension.js \
   lsp-client.js \
   language-configuration.json \
-  syntaxes/zap.tmLanguage.json \
-  snippets/zap.json \
+  syntaxes/zepa.tmLanguage.json \
+  snippets/zepa.json \
   README.md \
   README_MM.md; do
   unzip -Z1 "$archive" | grep -Fxq "$entry" || {

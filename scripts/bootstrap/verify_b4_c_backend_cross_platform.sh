@@ -11,4 +11,4 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   exit 1
 fi
 
-exec "$PYTHON_BIN" "$ROOT_DIR/host/zap-bootstrap/verify_b4_c_backend_cross_platform.py"
+exec "$PYTHON_BIN" "$ROOT_DIR/host/zepa-bootstrap/verify_b4_c_backend_cross_platform.py"

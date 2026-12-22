@@ -1,8 +1,8 @@
 **Current release line:** v2.11.18
 # P0 Full Language Ownership Matrix
 
-**Verified baseline:** Zap v2.11.18
-**Purpose:** Canonical owner/fixture/status registry for every Zap language domain — grammar, generics, aliases, dataflow, overloads, traits/MRO, closures, diagnostics, stdlib, package resolver, lockfile, CLI/LSP, and VM behavior.
+**Verified baseline:** Zepa v2.11.18
+**Purpose:** Canonical owner/fixture/status registry for every Zepa language domain — grammar, generics, aliases, dataflow, overloads, traits/MRO, closures, diagnostics, stdlib, package resolver, lockfile, CLI/LSP, and VM behavior.
 **Machine-readable index:** [`LANGUAGE_OWNERSHIP_MATRIX.tsv`](LANGUAGE_OWNERSHIP_MATRIX.tsv)
 
 This matrix is the single source of truth for which implementation module owns each language rule, which fixture or test proves it, and what its current status is. Every public rule must have an owner, at least one fixture, and an explicit status. Gaps are explicit — unlisted behavior is not implicitly normative.
@@ -172,7 +172,7 @@ This matrix is the single source of truth for which implementation module owns e
 | CLOS-005 | Shadowing vs mutation semantics | `native/src/evaluator.rs` | `native/tests/core.rs` | implemented | normative | |
 | CLOS-006 | Recursion through closures | `native/src/evaluator.rs` | `native/tests/core.rs` | implemented | normative | |
 | CLOS-007 | Closure cycle behavior | `native/src/value.rs` | `native/tests/core.rs#cyclic_object_graph_can_be_explicitly_broken` | implemented | normative | Explicit clear required |
-| CLOS-008 | Callable value serialization | `native/src/value.rs` | `native/tests/core.rs` | implemented | normative | {"__zap_variant":"callable"} |
+| CLOS-008 | Callable value serialization | `native/src/value.rs` | `native/tests/core.rs` | implemented | normative | {"__zepa_variant":"callable"} |
 
 ---
 
@@ -180,15 +180,15 @@ This matrix is the single source of truth for which implementation module owns e
 
 | ID | Rule | Owner | Fixture/Test | Status | Compatibility | Notes |
 |---|---|---|---|---|---|---|
-| DIAG-001 | Stable ZAP-* code registry | `native/src/diagnostics.rs` | `docs/DIAGNOSTIC_MODEL_EN.md` | implemented | normative | |
+| DIAG-001 | Stable ZEPA-* code registry | `native/src/diagnostics.rs` | `docs/DIAGNOSTIC_MODEL_EN.md` | implemented | normative | |
 | DIAG-002 | kind field (SyntaxError, TypeError, etc.) | `native/src/diagnostics.rs` | `bootstrap/fixtures/diagnostics/` | implemented | normative | |
 | DIAG-003 | Source span (file/line/column) | `native/src/diagnostics.rs` | `bootstrap/fixtures/diagnostics/missing_closing_bracket.json` | implemented | normative | |
 | DIAG-004 | notes and help fields | `native/src/diagnostics.rs` | `native/tests/core.rs` | implemented | normative | |
 | DIAG-005 | CLI/LSP diagnostic parity | `native/src/lsp.rs` | `native/tests/core.rs#lsp_diagnostics_match_cli_type_error_contract` | implemented | normative | |
-| DIAG-006 | JSON diagnostic schema (zap check --json) | `native/src/diagnostics.rs` | `bootstrap/fixtures/diagnostics/invalid_character.json` | implemented | normative | |
+| DIAG-006 | JSON diagnostic schema (zepa check --json) | `native/src/diagnostics.rs` | `bootstrap/fixtures/diagnostics/invalid_character.json` | implemented | normative | |
 | DIAG-007 | Secret redaction in error messages | `native/src/diagnostics.rs` | `native/tests/core.rs` | implemented | normative | |
-| DIAG-008 | ZAP-BORROW-001 borrow conflict | `native/src/value.rs` | `native/tests/core.rs#conflicting_object_borrows_return_typed_failures` | implemented | normative | |
-| DIAG-009 | ZAP-MEMORY-001 memory limit | `native/src/value.rs` | `native/tests/core.rs` | implemented | normative | |
+| DIAG-008 | ZEPA-BORROW-001 borrow conflict | `native/src/value.rs` | `native/tests/core.rs#conflicting_object_borrows_return_typed_failures` | implemented | normative | |
+| DIAG-009 | ZEPA-MEMORY-001 memory limit | `native/src/value.rs` | `native/tests/core.rs` | implemented | normative | |
 | DIAG-010 | Invalid character diagnostics | `native/src/diagnostics.rs` | `bootstrap/fixtures/diagnostics/invalid_character.json` | implemented | normative | |
 | DIAG-011 | Unterminated string diagnostics | `native/src/diagnostics.rs` | `bootstrap/fixtures/diagnostics/unterminated_string.json` | implemented | normative | |
 | DIAG-012 | Missing closing bracket diagnostics | `native/src/diagnostics.rs` | `bootstrap/fixtures/diagnostics/missing_closing_bracket.json` | implemented | normative | |
@@ -250,7 +250,7 @@ This matrix is the single source of truth for which implementation module owns e
 
 | ID | Rule | Owner | Fixture/Test | Status | Compatibility | Notes |
 |---|---|---|---|---|---|---|
-| LOCK-001 | zap.lock v2 schema | `native/src/project.rs` | `native/tests/core.rs` | implemented | normative | |
+| LOCK-001 | zepa.lock v2 schema | `native/src/project.rs` | `native/tests/core.rs` | implemented | normative | |
 | LOCK-002 | SHA-256 checksum verification | `native/src/project.rs` | `native/tests/core.rs` | implemented | normative | |
 | LOCK-003 | Malformed lockfile rejection | `native/src/project.rs` | `native/tests/core.rs#malformed_lockfile_corpus_is_deterministic_and_panic_free` | implemented | normative | |
 | LOCK-004 | Lockfile generation | `native/src/project.rs` | `native/tests/core.rs#write_lockfile` | implemented | normative | |
@@ -264,14 +264,14 @@ This matrix is the single source of truth for which implementation module owns e
 
 | ID | Rule | Owner | Fixture/Test | Status | Compatibility | Notes |
 |---|---|---|---|---|---|---|
-| CLI-001 | zap run command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-002 | zap init command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-003 | zap build command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-004 | zap test command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-005 | zap check / zap check --json | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-006 | zap fmt command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-007 | zap lint command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-008 | zap --version output | `native/src/cli.rs` | `scripts/validate_release_version.sh` | implemented | normative | |
+| CLI-001 | zepa run command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
+| CLI-002 | zepa init command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
+| CLI-003 | zepa build command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
+| CLI-004 | zepa test command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
+| CLI-005 | zepa check / zepa check --json | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
+| CLI-006 | zepa fmt command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
+| CLI-007 | zepa lint command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
+| CLI-008 | zepa --version output | `native/src/cli.rs` | `scripts/validate_release_version.sh` | implemented | normative | |
 | CLI-009 | CLI exit codes (0/1/2) | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
 | CLI-010 | Project JSON output | `native/src/main.rs` | `native/tests/core.rs#print_project_json` | implemented | normative | |
 | LSP-001 | LSP document sync (full/incremental) | `native/src/lsp.rs` | `native/tests/core.rs` | implemented | normative | |
@@ -360,7 +360,7 @@ This matrix is the single source of truth for which implementation module owns e
 | REG-003 | Signed index mutation rejection | `native/src/registry.rs` | `native/tests/core.rs#security_property_signed_index_mutations_never_panic_or_accept_tampering` | implemented | normative | |
 | REG-004 | Trusted registry policy | `native/src/registry.rs` | `docs/REGISTRY_AUTH_EN.md` | implemented | normative | |
 | REG-005 | Credential scoping and resolution | `native/src/registry.rs` | `native/tests/core.rs` | implemented | normative | |
-| REG-006 | Authentication diagnostics (ZAP-REG-AUTH-*) | `native/src/registry.rs` | `native/tests/core.rs` | implemented | normative | |
+| REG-006 | Authentication diagnostics (ZEPA-REG-AUTH-*) | `native/src/registry.rs` | `native/tests/core.rs` | implemented | normative | |
 | REG-007 | Chunked response body handling | `native/src/registry.rs` | `native/tests/core.rs` | implemented | normative | |
 | REG-008 | Truncated Content-Length rejection | `native/src/registry.rs` | `native/tests/core.rs` | implemented | normative | |
 | REG-009 | Oversized response rejection | `native/src/registry.rs` | `native/tests/core.rs` | implemented | normative | |
@@ -447,7 +447,7 @@ The machine-readable TSV is validated by `scripts/validate_spec_ownership.sh` wh
 
 Run locally:
 ```bash
-ZAP_SPEC_OWNERSHIP_REPORT=target/language-ownership-report.tsv scripts/validate_spec_ownership.sh
+ZEPA_SPEC_OWNERSHIP_REPORT=target/language-ownership-report.tsv scripts/validate_spec_ownership.sh
 ```
 
 ---

@@ -12,7 +12,7 @@ PYTHON_HOST = "scripts/bootstrap/_run_parser.py"
 
 def run_parser(mode, fixture_path):
     subprocess.run([sys.executable, PYTHON_HOST, mode, fixture_path], check=True)
-    with open(".zap-parser-actual.txt", "r", encoding="utf-8") as f:
+    with open(".zepa-parser-actual.txt", "r", encoding="utf-8") as f:
         return json.load(f)
 
 

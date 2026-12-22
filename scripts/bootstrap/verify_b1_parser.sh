@@ -2,24 +2,24 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" || -x "$ROOT_DIR/bin/zap.exe" ]]; then
-    if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-      "$ROOT_DIR/bin/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" || -x "$ROOT_DIR/bin/zepa.exe" ]]; then
+    if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+      "$ROOT_DIR/bin/zepa" "$@"
     else
-      "$ROOT_DIR/bin/zap.exe" "$@"
+      "$ROOT_DIR/bin/zepa.exe" "$@"
     fi
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" || -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    if [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-      "$ROOT_DIR/native/target/release/zap" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" || -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    if [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+      "$ROOT_DIR/native/target/release/zepa" "$@"
     else
-      "$ROOT_DIR/native/target/release/zap.exe" "$@"
+      "$ROOT_DIR/native/target/release/zepa.exe" "$@"
     fi
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" || -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    if [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-      "$ROOT_DIR/native/target/debug/zap" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" || -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    if [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+      "$ROOT_DIR/native/target/debug/zepa" "$@"
     else
-      "$ROOT_DIR/native/target/debug/zap.exe" "$@"
+      "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
     fi
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
@@ -34,20 +34,20 @@ fixtures=(
 run_native() {
   local mode=$1
   local fixture=$2
-  if [[ -x "$ROOT_DIR/bin/zap" || -x "$ROOT_DIR/bin/zap.exe" ]]; then
-    if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-      "$ROOT_DIR/bin/zap" bootstrap "$mode" "$fixture"
+  if [[ -x "$ROOT_DIR/bin/zepa" || -x "$ROOT_DIR/bin/zepa.exe" ]]; then
+    if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+      "$ROOT_DIR/bin/zepa" bootstrap "$mode" "$fixture"
     else
-      "$ROOT_DIR/bin/zap.exe" bootstrap "$mode" "$fixture"
+      "$ROOT_DIR/bin/zepa.exe" bootstrap "$mode" "$fixture"
     fi
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" || -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    if [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-      "$ROOT_DIR/native/target/release/zap" bootstrap "$mode" "$fixture"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" || -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    if [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+      "$ROOT_DIR/native/target/release/zepa" bootstrap "$mode" "$fixture"
     else
-      "$ROOT_DIR/native/target/release/zap.exe" bootstrap "$mode" "$fixture"
+      "$ROOT_DIR/native/target/release/zepa.exe" bootstrap "$mode" "$fixture"
     fi
   else
-    run_zap bootstrap "$mode" "$fixture"
+    run_zepa bootstrap "$mode" "$fixture"
   fi
 }
 
@@ -57,16 +57,16 @@ for entry in "${fixtures[@]}"; do
     printf 'missing B1 parser fixture or expected artifact: %s\n' "$fixture" >&2
     exit 2
   }
-  first=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-first.XXXXXX")
-  second=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-second.XXXXXX")
-  normalized_first=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-normalized.XXXXXX")
-  normalized_expected=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-expected-normalized.XXXXXX")
+  first=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-first.XXXXXX")
+  second=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-second.XXXXXX")
+  normalized_first=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-normalized.XXXXXX")
+  normalized_expected=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-expected-normalized.XXXXXX")
   trap 'rm -f "$first" "$second" "$normalized_first" "$normalized_expected"' EXIT
   run_native "$mode" "$fixture" > "$first"
   run_native "$mode" "$fixture" > "$second"
   cmp "$first" "$second"
-  normalized_first=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-normalized.XXXXXX")
-  normalized_expected=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-expected-normalized.XXXXXX")
+  normalized_first=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-normalized.XXXXXX")
+  normalized_expected=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-expected-normalized.XXXXXX")
   python3 - "$first" "$expected" "$normalized_first" "$normalized_expected" <<'PY'
 import json
 import pathlib
@@ -108,9 +108,9 @@ normalized_expected_path.write_text(json.dumps(expected_data, ensure_ascii=False
 PY
   cmp "$normalized_first" "$normalized_expected"
   if [[ "$mode" == "ast" ]]; then
-    python3 -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8-sig')); sys.exit(0 if d.get('kind')=='zap.ast' and d.get('schema_version')==1 and len(d.get('ast',{}).get('statements',[]))>0 else 1)" "$first" >/dev/null
+    python3 -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8-sig')); sys.exit(0 if d.get('kind')=='zepa.ast' and d.get('schema_version')==1 and len(d.get('ast',{}).get('statements',[]))>0 else 1)" "$first" >/dev/null
   else
-    python3 -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8-sig')); diags=d.get('diagnostics',[]); sys.exit(0 if d.get('kind')=='zap.diagnostics' and d.get('schema_version')==1 and diags and diags[0].get('code')=='ZAP-SYNTAX-001' else 1)" "$first" >/dev/null
+    python3 -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8-sig')); diags=d.get('diagnostics',[]); sys.exit(0 if d.get('kind')=='zepa.diagnostics' and d.get('schema_version')==1 and diags and diags[0].get('code')=='ZEPA-SYNTAX-001' else 1)" "$first" >/dev/null
   fi
   rm -f "$first" "$second" "$normalized_first" "$normalized_expected"
   trap - EXIT

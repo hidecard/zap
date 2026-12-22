@@ -573,15 +573,15 @@ export fn lower_ast_node(node, function_depth):
     return {"error": "unsupported_ast_statement:" + kind, "instructions": []}
 
 export fn lower_ast_program(ast):
-    if ast["kind"] != "zap.ast":
+    if ast["kind"] != "zepa.ast":
         return {"error": "invalid_ast_kind", "instructions": []}
     let lowered = lower_ast_block({"statements": ast["ast"]["statements"]}, 0)
     if lowered["error"] != none:
         return {"error": lowered["error"], "instructions": []}
-    return {"error": none, "instructions": append(lowered["instructions"], {"op": "halt"}), "kind": "zap.bytecode", "schema_version": 1}
+    return {"error": none, "instructions": append(lowered["instructions"], {"op": "halt"}), "kind": "zepa.bytecode", "schema_version": 1}
 
 export fn lower_typed_ir(ir):
-    if ir["kind"] != "zap.typed_ir":
+    if ir["kind"] != "zepa.typed_ir":
         return {"error": "invalid_typed_ir_kind", "instructions": []}
     let instructions = []
     for node in ir["ir"]["nodes"]:
@@ -594,4 +594,4 @@ export fn lower_typed_ir(ir):
         for instruction in lowered["instructions"]:
             instructions = append(instructions, instruction)
     let final_instructions = append(instructions, {"op": "halt"})
-    return {"error": none, "instructions": final_instructions, "kind": "zap.bytecode", "schema_version": 1}
+    return {"error": none, "instructions": final_instructions, "kind": "zepa.bytecode", "schema_version": 1}

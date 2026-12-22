@@ -3,7 +3,7 @@ set -euo pipefail
 
 BASELINE=${1:-}
 CURRENT=${2:-}
-MAX_REGRESSION_PERCENT=${3:-${ZAP_BENCH_MAX_REGRESSION_PERCENT:-200}}
+MAX_REGRESSION_PERCENT=${3:-${ZEPA_BENCH_MAX_REGRESSION_PERCENT:-${ZAP_BENCH_MAX_REGRESSION_PERCENT:-200}}}
 
 if [[ -z "$BASELINE" || -z "$CURRENT" ]]; then
   printf 'usage: check_benchmark_regression.sh BASELINE.csv CURRENT.csv [max-regression-percent]\n' >&2

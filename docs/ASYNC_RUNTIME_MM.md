@@ -1,8 +1,8 @@
-# Zap Async Runtime
+# Zepa Async Runtime
 
 ## v2.1-D ပထမအဆင့်
 
-Zap ၏ async runtime တွင် deterministic ဖြစ်သော single-threaded executor foundation ရှိပြီးဖြစ်သည်။ v2.1-D ၏ ပထမအဆင့်တွင် worker thread များ မဖန်တီးဘဲ၊ synchronous language surface ကို မပြောင်းလဲဘဲ **joinable task handle** များကို ထည့်သွင်းထားသည်။
+Zepa ၏ async runtime တွင် deterministic ဖြစ်သော single-threaded executor foundation ရှိပြီးဖြစ်သည်။ v2.1-D ၏ ပထမအဆင့်တွင် worker thread များ မဖန်တီးဘဲ၊ synchronous language surface ကို မပြောင်းလဲဘဲ **joinable task handle** များကို ထည့်သွင်းထားသည်။
 
 > Joinable task ဆိုသည်မှာ runtime သို့ future တစ်ခုကို တင်သွင်းပြီး runtime က task ကို ပြီးဆုံးသည်အထိ poll လုပ်ပြီးနောက် ထွက်လာသော output ကို handle မှတစ်ဆင့် ရယူနိုင်သော task ဖြစ်သည်။
 
@@ -39,7 +39,7 @@ let value = block_on(handle).unwrap();
 
 ပထမဆုံး language-level facade ကို `.zp` program များတွင် အသုံးပြုနိုင်သည်။
 
-```zap
+```zepa
 async fn load() -> number:
     return 42
 

@@ -1,4 +1,4 @@
-# B1 candidate parser written in Zap.
+# B1 candidate parser written in Zepa.
 # B1 parser implementation: the general entry owns token/indentation-driven
 # AST assembly while the Rust implementation remains the differential reference.
 import "bootstrap/b1/lexer.zp"

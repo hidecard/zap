@@ -1,7 +1,7 @@
-# Reference policy for the zap-host adapter.
+# Reference policy for the zepa-host adapter.
 # This is not a credential store and is not sufficient by itself for deployment.
 version = 1
-service = "zap-host"
+service = "zepa-host"
 bind_address = "127.0.0.1:3000"
 public_ingress = "tls-terminating-proxy-only"
 http_redirect = true
@@ -14,7 +14,7 @@ readiness_path = "/ready"
 liveness_path = "/health"
 
 [sandbox]
-user = "zap-host"
+user = "zepa-host"
 dynamic_user = true
 no_new_privileges = true
 private_tmp = true
@@ -55,7 +55,7 @@ source = "deployment-secret-manager"
 file_mode = "0600"
 required = []
 redacted_from_logs = true
-raw_credentials_enter_zap_contract = false
+raw_credentials_enter_zepa_contract = false
 
 [egress]
 backend_network = "deployment-specific-allowlist"

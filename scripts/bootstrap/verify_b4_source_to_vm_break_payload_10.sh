@@ -3,27 +3,27 @@ set -euo pipefail
 ROOT_DIR="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 cd "$ROOT_DIR"
 
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap.exe" ]]; then
-    "$ROOT_DIR/bin/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/debug/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa.exe" ]]; then
+    "$ROOT_DIR/bin/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env" || true
 
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-TMPDIR_GATE=$(mktemp -d "$ROOT_DIR/.zap-break-gate.XXXXXX")
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+TMPDIR_GATE=$(mktemp -d "$ROOT_DIR/.zepa-break-gate.XXXXXX")
 mkdir -p "$TMPDIR_GATE"
 trap 'rm -rf "$TMPDIR_GATE" "${out:-}" "${expected:-}"' EXIT
 
@@ -32,13 +32,13 @@ run_case() {
   local out="$2"
   local runner_name
   runner_name="$(basename "$runner_path")"
-  cp "$runner_path" "$ROOT_DIR/.zap-break-$$-$runner_name"
-  if [ -x "$ZAP_BIN" ]; then
-    (cd "$ROOT_DIR" && "$ZAP_BIN" ".zap-break-$$-$runner_name") > "$out" 2> "$out.err"
+  cp "$runner_path" "$ROOT_DIR/.zepa-break-$$-$runner_name"
+  if [ -x "$ZEPA_BIN" ]; then
+    (cd "$ROOT_DIR" && "$ZEPA_BIN" ".zepa-break-$$-$runner_name") > "$out" 2> "$out.err"
   else
-    (cd "$ROOT_DIR" && run_zap ".zap-break-$$-$runner_name") > "$out" 2> "$out.err"
+    (cd "$ROOT_DIR" && run_zepa ".zepa-break-$$-$runner_name") > "$out" 2> "$out.err"
   fi
-  rm -f "$ROOT_DIR/.zap-break-$$-$runner_name"
+  rm -f "$ROOT_DIR/.zepa-break-$$-$runner_name"
 }
 
 cat > "$TMPDIR_GATE/case1.zp" <<'EOF'

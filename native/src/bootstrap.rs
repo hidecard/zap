@@ -4,7 +4,7 @@ use serde_json::{json, Value as JsonValue};
 
 use crate::ast::{BinaryOp, CallArg, Expr, Literal, Program, Spanned, Stmt, UnaryOp};
 use crate::lexer::{tokenize_with_spans, SpannedToken, Token};
-use crate::{read_limited_text, ZapResult};
+use crate::{read_limited_text, ZepaResult};
 
 pub(crate) const TOKEN_SCHEMA_VERSION: u32 = 1;
 pub(crate) const DIAGNOSTIC_SCHEMA_VERSION: u32 = 1;
@@ -32,12 +32,12 @@ pub(crate) fn status_json() -> String {
 }
 
 pub(crate) fn driver_status_json() -> String {
-    let seed = std::env::var_os("ZAP_BOOTSTRAP_BIN")
+    let seed = crate::env_compat::env_var_os("ZEPA_BOOTSTRAP_BIN")
         .map(std::path::PathBuf::from)
         .filter(|path| path.is_file())
         .map(|path| path.to_string_lossy().replace('\\', "/"));
     json!({
-        "contract_id": "ZAP-COMPILER-DRIVER",
+        "contract_id": "ZEPA-COMPILER-DRIVER",
         "contract_schema_version": 1,
         "contract_status": "candidate",
         "delegation_ready": false,
@@ -52,13 +52,13 @@ pub(crate) fn driver_status_json() -> String {
     .to_string()
 }
 
-pub(crate) fn tokens_json(path: &Path) -> ZapResult<String> {
+pub(crate) fn tokens_json(path: &Path) -> ZepaResult<String> {
     let source = read_limited_text(path, "bootstrap source read")
-        .map_err(crate::diagnostics::ZapError::from_message)?;
+        .map_err(crate::diagnostics::ZepaError::from_message)?;
     let tokens =
-        tokenize_with_spans(&source).map_err(crate::diagnostics::ZapError::from_message)?;
+        tokenize_with_spans(&source).map_err(crate::diagnostics::ZepaError::from_message)?;
     let mut artifact = BTreeMap::new();
-    artifact.insert("kind", json!("zap.token_stream"));
+    artifact.insert("kind", json!("zepa.token_stream"));
     artifact.insert("schema_version", json!(TOKEN_SCHEMA_VERSION));
     artifact.insert("source_name", json!(path.to_string_lossy()));
     artifact.insert(
@@ -66,42 +66,42 @@ pub(crate) fn tokens_json(path: &Path) -> ZapResult<String> {
         JsonValue::Array(tokens.iter().map(token_json).collect()),
     );
     serde_json::to_string(&artifact).map_err(|error| {
-        crate::diagnostics::ZapError::from_message(format!(
+        crate::diagnostics::ZepaError::from_message(format!(
             "bootstrap token encoding failed: {error}"
         ))
     })
 }
 
-pub(crate) fn ast_json(path: &Path) -> ZapResult<String> {
+pub(crate) fn ast_json(path: &Path) -> ZepaResult<String> {
     let source = read_limited_text(path, "bootstrap source read")
-        .map_err(crate::diagnostics::ZapError::from_message)?;
+        .map_err(crate::diagnostics::ZepaError::from_message)?;
     let program =
-        crate::ast::parse_program(&source).map_err(crate::diagnostics::ZapError::from_message)?;
+        crate::ast::parse_program(&source).map_err(crate::diagnostics::ZepaError::from_message)?;
     let mut artifact = BTreeMap::new();
     artifact.insert("ast", program_json(&program));
-    artifact.insert("kind", json!("zap.ast"));
+    artifact.insert("kind", json!("zepa.ast"));
     artifact.insert("schema_version", json!(AST_SCHEMA_VERSION));
     artifact.insert("source_name", json!(path.to_string_lossy()));
     serde_json::to_string(&artifact).map_err(|error| {
-        crate::diagnostics::ZapError::from_message(format!(
+        crate::diagnostics::ZepaError::from_message(format!(
             "bootstrap AST encoding failed: {error}"
         ))
     })
 }
 
-pub(crate) fn typed_ir_json(path: &Path) -> ZapResult<String> {
+pub(crate) fn typed_ir_json(path: &Path) -> ZepaResult<String> {
     let source = read_limited_text(path, "bootstrap source read")
-        .map_err(crate::diagnostics::ZapError::from_message)?;
+        .map_err(crate::diagnostics::ZepaError::from_message)?;
     let program =
-        crate::ast::parse_program(&source).map_err(crate::diagnostics::ZapError::from_message)?;
+        crate::ast::parse_program(&source).map_err(crate::diagnostics::ZepaError::from_message)?;
     let mut artifact = BTreeMap::new();
     artifact.insert("ir", typed_ir_program(&program));
-    artifact.insert("kind", json!("zap.typed_ir"));
+    artifact.insert("kind", json!("zepa.typed_ir"));
     artifact.insert("reference_only", json!(true));
     artifact.insert("schema_version", json!(TYPED_IR_SCHEMA_VERSION));
     artifact.insert("source_name", json!(path.to_string_lossy()));
     serde_json::to_string(&artifact).map_err(|error| {
-        crate::diagnostics::ZapError::from_message(format!(
+        crate::diagnostics::ZepaError::from_message(format!(
             "bootstrap typed IR encoding failed: {error}"
         ))
     })
@@ -196,12 +196,12 @@ pub(crate) fn diagnostics_json(path: &Path) -> String {
     };
     let mut artifact = BTreeMap::new();
     artifact.insert("diagnostics", JsonValue::Array(diagnostics));
-    artifact.insert("kind", json!("zap.diagnostics"));
+    artifact.insert("kind", json!("zepa.diagnostics"));
     artifact.insert("schema_version", json!(DIAGNOSTIC_SCHEMA_VERSION));
     artifact.insert("source_name", json!(path.to_string_lossy()));
     serde_json::to_string(&artifact).unwrap_or_else(|error| {
         format!(
-            "{{\"diagnostics\":[{{\"code\":\"ZAP-DIAG-ENCODE-001\",\"message\":{}}}],\"kind\":\"zap.diagnostics\",\"schema_version\":{DIAGNOSTIC_SCHEMA_VERSION}}}",
+            "{{\"diagnostics\":[{{\"code\":\"ZEPA-DIAG-ENCODE-001\",\"message\":{}}}],\"kind\":\"zepa.diagnostics\",\"schema_version\":{DIAGNOSTIC_SCHEMA_VERSION}}}",
             serde_json::to_string(&error.to_string()).unwrap_or_else(|_| "\"encoding failed\"".into())
         )
     })
@@ -582,7 +582,7 @@ fn binary_name(op: BinaryOp) -> &'static str {
 
 fn diagnostic_json(path: &Path, message: &str) -> JsonValue {
     let (code, line, column) = classify_error(message);
-    let help = if code.starts_with("ZAP-SYNTAX") {
+    let help = if code.starts_with("ZEPA-SYNTAX") {
         "check the surrounding syntax and delimiters"
     } else {
         "check the source token and its spelling"
@@ -600,20 +600,20 @@ fn diagnostic_json(path: &Path, message: &str) -> JsonValue {
 
 fn classify_error(message: &str) -> (&'static str, Option<usize>, Option<usize>) {
     let code = if message.starts_with("invalid integer literal") {
-        "ZAP-LEX-INT-001"
+        "ZEPA-LEX-INT-001"
     } else if message.starts_with("unterminated string") {
-        "ZAP-LEX-STR-001"
+        "ZEPA-LEX-STR-001"
     } else if message.starts_with("unexpected character") {
-        "ZAP-LEX-CHAR-001"
+        "ZEPA-LEX-CHAR-001"
     } else if message.starts_with("expected ")
         || message.starts_with("unexpected token")
         || message.starts_with("invalid ")
         || message.contains("expects an expression")
         || message.contains("expects '")
     {
-        "ZAP-SYNTAX-001"
+        "ZEPA-SYNTAX-001"
     } else {
-        "ZAP-LEX-001"
+        "ZEPA-LEX-001"
     };
     let (line, column) = message
         .split_once(" at ")
@@ -650,7 +650,7 @@ mod tests {
     fn driver_status_is_explicit_candidate_and_fail_closed() {
         let status: serde_json::Value =
             serde_json::from_str(&driver_status_json()).expect("driver status JSON");
-        assert_eq!(status["contract_id"], "ZAP-COMPILER-DRIVER");
+        assert_eq!(status["contract_id"], "ZEPA-COMPILER-DRIVER");
         assert_eq!(status["contract_status"], "candidate");
         assert_eq!(status["delegation_ready"], false);
         assert_eq!(status["full_language_owner"], "native Rust implementation");
@@ -688,11 +688,11 @@ mod tests {
     fn lexer_errors_get_stable_codes_and_locations() {
         assert_eq!(
             classify_error("unexpected character at 3:7: @"),
-            ("ZAP-LEX-CHAR-001", Some(3), Some(7))
+            ("ZEPA-LEX-CHAR-001", Some(3), Some(7))
         );
         assert_eq!(
             classify_error("unterminated string at 2:4"),
-            ("ZAP-LEX-STR-001", Some(2), Some(4))
+            ("ZEPA-LEX-STR-001", Some(2), Some(4))
         );
     }
 }

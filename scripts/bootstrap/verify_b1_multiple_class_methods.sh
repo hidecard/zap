@@ -2,22 +2,22 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
-runner=$(mktemp "$ROOT_DIR/.zap-b1-class-methods.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b1-class-methods.XXXXXX.zp")
 runner_rel=$(basename "$runner")
-out=$(mktemp "${TMPDIR:-/tmp}/zap-b1-class-methods-out.XXXXXX")
+out=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-class-methods-out.XXXXXX")
 trap 'rm -f "$runner" "$out"' EXIT
-cat >"$runner" <<'ZAP'
+cat >"$runner" <<'ZEPA'
 import "bootstrap/b1/parser.zp"
 let one = parse_generic_class(["class Box:", "    fn get(self):", "        return 1"])
 let two = parse_generic_class(["class Box:", "    fn get(self):", "        return 1", "    fn set(self, value):", "        return value"])
@@ -35,14 +35,14 @@ say two_members[1]["name"]
 say three_members[2]["name"]
 say len(mixed_members)
 say mixed_members[1]["body"]["statements"][0]["kind"]
-ZAP
+ZEPA
 export PATH="$HOME/.cargo/bin:$PATH"
 export RUSTUP_TOOLCHAIN=1.88.0
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}"
-if [ -x "$ZAP_BIN" ]; then
-  "$ZAP_BIN" "$runner_rel"
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}"
+if [ -x "$ZEPA_BIN" ]; then
+  "$ZEPA_BIN" "$runner_rel"
 else
-  run_zap "$runner_rel"
+  run_zepa "$runner_rel"
 fi >"$out"
 grep -q '^1$' "$out"
 grep -q '^2$' "$out"

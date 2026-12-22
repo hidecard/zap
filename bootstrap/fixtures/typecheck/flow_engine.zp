@@ -1,5 +1,5 @@
 let number = {"kind": "literal", "literal_kind": "number", "value": 1, "span": {"line": 1, "column": 1, "length": 1}}
-let text = {"kind": "literal", "literal_kind": "text", "value": "zap", "span": {"line": 1, "column": 1, "length": 5}}
+let text = {"kind": "literal", "literal_kind": "text", "value": "zepa", "span": {"line": 1, "column": 1, "length": 5}}
 let option_value = {"kind": "name", "name": "value", "span": {"line": 2, "column": 4, "length": 5}}
 let is_some = {"kind": "call", "callee": {"kind": "name", "name": "is_some"}, "args": [{"kind": "positional", "value": option_value}], "span": {"line": 3, "column": 1, "length": 14}}
 let nested = {"kind": "list", "elements": [{"kind": "list", "elements": [number, number]}], "span": {"line": 1, "column": 1, "length": 9}}

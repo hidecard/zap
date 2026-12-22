@@ -13,15 +13,15 @@
 # NOT a portability claim.
 #
 # Environment variables (all optional):
-#   ZAP_TYPED_IR_AGG_INPUT   raw CSV (default: benchmark-results/b2-typed-ir.csv)
-#   ZAP_TYPED_IR_AGG_OUTPUT  summary CSV (default: <input>.summary.csv)
+#   ZEPA_TYPED_IR_AGG_INPUT   raw CSV (default: benchmark-results/b2-typed-ir.csv)
+#   ZEPA_TYPED_IR_AGG_OUTPUT  summary CSV (default: <input>.summary.csv)
 
 set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-INPUT=${ZAP_TYPED_IR_AGG_INPUT:-$ROOT_DIR/benchmark-results/b2-typed-ir.csv}
-OUTPUT=${ZAP_TYPED_IR_AGG_OUTPUT:-"$INPUT.summary.csv"}
+INPUT=${ZEPA_TYPED_IR_AGG_INPUT:-${ZAP_TYPED_IR_AGG_INPUT:-$ROOT_DIR/benchmark-results/b2-typed-ir.csv}}
+OUTPUT=${ZEPA_TYPED_IR_AGG_OUTPUT:-${ZAP_TYPED_IR_AGG_OUTPUT:-"$INPUT.summary.csv"}}
 
 if [[ ! -s "$INPUT" ]]; then
   printf 'B2 typed-IR aggregate: missing raw CSV %s\n' "$INPUT" >&2

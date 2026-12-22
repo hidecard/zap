@@ -1,5 +1,5 @@
 # B4 acceptance fixture: the complete language surface must be compiled by the
-# Zap-owned pipeline before this fixture can be promoted from provisional.
+# Zepa-owned pipeline before this fixture can be promoted from provisional.
 module b4.full_language_surface
 
 import "bootstrap/fixtures/typecheck/generic_cross_module.zp" as generic_module

@@ -1,13 +1,13 @@
 **လက်ရှိ release line:** v2.11.19
-# Zap Generic Type Syntax ဆုံးဖြတ်ချက်မှတ်တမ်း
+# Zepa Generic Type Syntax ဆုံးဖြတ်ချက်မှတ်တမ်း
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.16
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.16
 
 **ဆုံးဖြတ်ချက်:** TC-012 generic type syntax သည် v2.11.16 type-checking contract အတွက် implemented baseline အဖြစ် သတ်မှတ်နိုင်ပါသည်။ ဤ design gate အတွက် parser သို့မဟုတ် runtime code အသစ် ထပ်မံပြင်ဆင်ရန် မလိုအပ်ပါ။
 
 ## အကျုံးဝင်သည့်အပိုင်း
 
-Zap သည် angle brackets ဖြင့် nested generic annotation များကို လက်ခံပါသည်။ လက်ရှိထောက်ပံ့ထားသော form များမှာ `list<T>`၊ `map<K, V>`၊ `option<T>` နှင့် `result<T>` ဖြစ်ပြီး type argument တစ်ခုချင်းစီသည် ခွင့်ပြုထားသော primitive၊ wrapper၊ collection သို့မဟုတ် `any` annotation ဖြစ်ရမည်။
+Zepa သည် angle brackets ဖြင့် nested generic annotation များကို လက်ခံပါသည်။ လက်ရှိထောက်ပံ့ထားသော form များမှာ `list<T>`၊ `map<K, V>`၊ `option<T>` နှင့် `result<T>` ဖြစ်ပြီး type argument တစ်ခုချင်းစီသည် ခွင့်ပြုထားသော primitive၊ wrapper၊ collection သို့မဟုတ် `any` annotation ဖြစ်ရမည်။
 
 လက်ရှိ parser သည် nested type argument များကို deterministic အတိုင်း ခွဲခြမ်းပြီး empty argument၊ မညီသော delimiter၊ မထောက်ပံ့သော generic base နှင့် argument အရေအတွက်မမှန်ခြင်းတို့ကို reject လုပ်ပါသည်။ `map<K, V>` သည် argument နှစ်ခုတိတိသာ ခွင့်ပြုပြီး annotation matching contract အရ key type ကို `text` သို့မဟုတ် `any` သို့ ကန့်သတ်ထားပါသည်။
 

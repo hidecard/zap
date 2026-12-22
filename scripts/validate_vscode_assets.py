@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Zap's checked-in VS Code assets and canonical extension package."""
+"""Validate Zepa's checked-in VS Code assets and canonical extension package."""
 from __future__ import annotations
 
 import json
@@ -21,7 +21,7 @@ def fail(message: str) -> None:
 
 def load_asset_set(root: Path) -> tuple[dict, dict, dict]:
     paths = {
-        "grammar": root / "syntaxes" / "zap.tmLanguage.json",
+        "grammar": root / "syntaxes" / "zepa.tmLanguage.json",
         "configuration": root / "language-configuration.json",
         "manifest": root / "package.json",
     }
@@ -50,11 +50,11 @@ def main() -> None:
         ("editors/vscode", editor_grammar, editor_configuration, editor_manifest),
         ("vscode-extension", distribution_grammar, distribution_configuration, distribution_manifest),
     ):
-        if grammar.get("scopeName") != "source.zap":
-            fail(f"{label} grammar scopeName must be source.zap")
+        if grammar.get("scopeName") != "source.zepa":
+            fail(f"{label} grammar scopeName must be source.zepa")
         grammars = manifest.get("contributes", {}).get("grammars", [])
-        if not grammars or grammars[0].get("scopeName") != "source.zap":
-            fail(f"{label} manifest grammar scope does not match source.zap")
+        if not grammars or grammars[0].get("scopeName") != "source.zepa":
+            fail(f"{label} manifest grammar scope does not match source.zepa")
         languages = manifest.get("contributes", {}).get("languages", [])
         if not languages or languages[0].get("configuration") != "./language-configuration.json":
             fail(f"{label} manifest does not point to language-configuration.json")
@@ -70,8 +70,8 @@ def main() -> None:
         ("editors/vscode", editor_manifest),
         ("vscode-extension", distribution_manifest),
     ):
-        if manifest.get("name") != "zap-language-support":
-            fail(f"{label} package name must be zap-language-support")
+        if manifest.get("name") != "zepa-language-support":
+            fail(f"{label} package name must be zepa-language-support")
         if manifest.get("version") != version:
             fail(f"{label} manifest version does not match native Cargo version")
 

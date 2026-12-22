@@ -398,7 +398,7 @@ mod tests {
     fn parser_golden_static_literal_types_are_stable() {
         let cases = [
             ("\"Zap\"", Some("text")),
-            ("'Zap'", Some("text")),
+            ("'Zepa'", Some("text")),
             ("42", Some("number")),
             ("false", Some("bool")),
             ("none", Some("none")),

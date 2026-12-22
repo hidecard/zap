@@ -1,13 +1,13 @@
-# Canonical Zap AST interchange contract.
+# Canonical Zepa AST interchange contract.
 # This version is independent from the language and bootstrap-stage versions.
-schema = "zap.ast"
+schema = "zepa.ast"
 version = 1
 status = "stable"
 compatibility = "minor-additive-fields-only"
 
 [envelope]
 required_fields = ["ast", "kind", "schema_version", "source_name"]
-kind = "zap.ast"
+kind = "zepa.ast"
 schema_version = 1
 
 [ast]
@@ -23,7 +23,7 @@ required_fields = ["kind", "span"]
 
 [diagnostics]
 required_fields = ["diagnostics", "kind", "schema_version"]
-kind = "zap.diagnostics"
+kind = "zepa.diagnostics"
 schema_version = 1
 
 [compatibility_policy]

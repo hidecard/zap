@@ -1,6 +1,6 @@
-# Zap Compatibility Matrix
+# Zepa Compatibility Matrix
 
-This document tracks version compatibility across Zap components and platforms.
+This document tracks version compatibility across Zepa components and platforms.
 
 ## Current Release
 
@@ -9,18 +9,18 @@ This document tracks version compatibility across Zap components and platforms.
 | Compiler | 2.11.19 | Native Rust implementation |
 | Language | 2.11.19 | AST schema v1 |
 | Standard Library | 2.11.19 | 68 entries across 9 domains |
-| Package Format | 2.11.19 | `zap.toml` manifest |
-| LSP | 2.11.19 | `zap lsp` |
-| Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zap-produced-seed evidence passed Linux/Windows/macOS, CI run 50457457324; Rust remains reference owner |
+| Package Format | 2.11.19 | `zepa.toml` manifest |
+| LSP | 2.11.19 | `zepa lsp` |
+| Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zepa-produced-seed evidence passed Linux/Windows/macOS, CI run 50457457324; Rust remains reference owner |
 
 ## Platform Support
 
 | Platform | Status | Binary | CI |
 |----------|--------|--------|-----|
-| Linux x86_64 | ✅ Supported | `zap` | ✅ |
-| macOS x86_64 | ✅ Supported | `zap` | ✅ |
-| macOS ARM64 | ✅ Supported | `zap` | ✅ |
-| Windows x86_64 | ✅ Supported | `zap.exe` | ✅ |
+| Linux x86_64 | ✅ Supported | `zepa` | ✅ |
+| macOS x86_64 | ✅ Supported | `zepa` | ✅ |
+| macOS ARM64 | ✅ Supported | `zepa` | ✅ |
+| Windows x86_64 | ✅ Supported | `zepa.exe` | ✅ |
 | Linux ARM64 | ⏳ Planned | - | ❌ |
 | Windows ARM64 | ⏳ Planned | - | ❌ |
 

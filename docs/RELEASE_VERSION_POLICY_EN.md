@@ -2,7 +2,7 @@
 
 ## Authority
 
-The native package version in `native/Cargo.toml` is the authoritative Zap release version. `native/Cargo.lock` must record the same `zap-native` package version, and the compiled CLI must report the same value through `zap --version`.
+The native package version in `native/Cargo.toml` is the authoritative Zepa release version. `native/Cargo.lock` must record the same `zepa-native` package version, and the compiled CLI must report the same value through `zepa --version`.
 
 No release workflow may publish artifacts when the package version, tag, CLI output, changelogs, bilingual README onboarding, security policy, or release notes disagree. The version is intentionally validated rather than inferred from an older document or manually copied across release surfaces.
 
@@ -11,8 +11,8 @@ No release workflow may publish artifacts when the package version, tag, CLI out
 | Surface | Required contract |
 |---|---|
 | `native/Cargo.toml` | Authoritative semantic version |
-| `native/Cargo.lock` | Matching `zap-native` package version |
-| `zap --version` | Matching CLI output |
+| `native/Cargo.lock` | Matching `zepa-native` package version |
+| `zepa --version` | Matching CLI output |
 | `CHANGELOG.md`, `CHANGELOG_EN.md`, `CHANGELOG_MM.md` | Current release version is mentioned |
 | `README.md`, `README_MM.md` | Current release line, release URL, and all three platform archive names are current |
 | `SECURITY.md` | Supported release line and official release-integrity URL are current |
@@ -26,7 +26,7 @@ Run the gate locally with:
 ```bash
 EXPECTED_VERSION=2.1.9 \
 RELEASE_TAG=v2.1.9 \
-ZAP_VERSION_REPORT=target/version-consistency.tsv \
+ZEPA_VERSION_REPORT=target/version-consistency.tsv \
 scripts/validate_release_version.sh 2.1.9
 scripts/test_validate_release_version.sh
 ```

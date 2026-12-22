@@ -11,6 +11,6 @@ fn recover<T>(value: result<T>) -> result<T>:
     return value
 
 let numeric: number = identity(1)
-let pair: number = first(1, "zap")
+let pair: number = first(1, "zepa")
 let optional: option<number> = keep(some(1))
 let result_value: result<text> = recover(err("bad"))

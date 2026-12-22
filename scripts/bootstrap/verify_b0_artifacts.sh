@@ -16,17 +16,17 @@ if (($# > 0)); then
   exit 2
 fi
 
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/debug/zap.exe" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
   elif [[ "$PROFILE" == release ]]; then
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   else
@@ -34,25 +34,25 @@ run_zap() {
   fi
 }
 
-tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/zap-b0-artifacts.XXXXXX")
+tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/zepa-b0-artifacts.XXXXXX")
 cleanup() {
   rm -rf "$tmp_dir"
 }
 trap cleanup EXIT
 
-run_zap bootstrap status > "$tmp_dir/status.json"
-run_zap bootstrap tokens bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/basic.tokens.json"
-run_zap bootstrap tokens bootstrap/fixtures/lexer/unicode.zp > "$tmp_dir/unicode.tokens.json"
-run_zap bootstrap ast bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/basic.ast.json"
-run_zap bootstrap typed-ir bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/basic.typed-ir.json"
-run_zap bootstrap diagnostics bootstrap/fixtures/diagnostics/invalid_character.zp > "$tmp_dir/invalid.json"
-run_zap bootstrap diagnostics bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/valid.json"
+run_zepa bootstrap status > "$tmp_dir/status.json"
+run_zepa bootstrap tokens bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/basic.tokens.json"
+run_zepa bootstrap tokens bootstrap/fixtures/lexer/unicode.zp > "$tmp_dir/unicode.tokens.json"
+run_zepa bootstrap ast bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/basic.ast.json"
+run_zepa bootstrap typed-ir bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/basic.typed-ir.json"
+run_zepa bootstrap diagnostics bootstrap/fixtures/diagnostics/invalid_character.zp > "$tmp_dir/invalid.json"
+run_zepa bootstrap diagnostics bootstrap/fixtures/lexer/basic.zp > "$tmp_dir/valid.json"
 
 for file in "$tmp_dir"/*.json; do
   python3 -m json.tool "$file" >/dev/null
 done
 
-cmp "$tmp_dir/status.json" <(run_zap bootstrap status)
+cmp "$tmp_dir/status.json" <(run_zepa bootstrap status)
 
 python3 - "$ROOT_DIR" "$tmp_dir" <<'PY'
 import json

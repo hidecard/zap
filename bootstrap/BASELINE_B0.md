@@ -1,4 +1,4 @@
-# Zap B0 Baseline Freeze
+# Zepa B0 Baseline Freeze
 
 **Baseline release:** v2.9.2  
 **Bootstrap stage:** B0  
@@ -9,7 +9,7 @@
 
 ## Baseline meaning
 
-This document freezes the current Rust implementation as the reference behavior owner for the first Zap-only bootstrap batch. The baseline is **not self-hosted**. It records the behavior that future Zap-owned lexer, parser, diagnostics, type-checker, standard-library, IR, package, VM, and platform-seed implementations must reproduce or explicitly supersede through a compatibility decision.
+This document freezes the current Rust implementation as the reference behavior owner for the first Zepa-only bootstrap batch. The baseline is **not self-hosted**. It records the behavior that future Zepa-owned lexer, parser, diagnostics, type-checker, standard-library, IR, package, VM, and platform-seed implementations must reproduce or explicitly supersede through a compatibility decision.
 
 ## Scope of frozen artifacts
 
@@ -48,7 +48,7 @@ The baseline was executed from the reference commit with the pinned repository t
 
 ```text
 cargo test --manifest-path native/Cargo.toml --all-targets
-cargo test --manifest-path host/zap-host/Cargo.toml --all-targets
+cargo test --manifest-path host/zepa-host/Cargo.toml --all-targets
 ```
 
 The full command output was captured during the freeze and is retained as local audit evidence outside the repository. Future CI jobs must rerun these commands before accepting a bootstrap-layer change.
@@ -63,7 +63,7 @@ The full command output was captured during the freeze and is retained as local 
 | Runtime values | `native/src/value.rs`, `native/src/evaluator.rs` | stdout, stderr, exit-status, and error behavior fixtures |
 | Standard library | `native/src/stdlib.rs`, `native/src/stdlib_catalog.rs` | Catalog, signature, determinism, and security classification |
 | Project/package | `native/src/project.rs`, `native/src/registry.rs` | Manifest, lockfile, offline resolution, hash, and signature evidence |
-| Host boundary | `host/zap-host` | Cross-process HTTP and capability-denial regression coverage |
+| Host boundary | `host/zepa-host` | Cross-process HTTP and capability-denial regression coverage |
 
 ## Freeze rules
 

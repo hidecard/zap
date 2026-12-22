@@ -1,13 +1,13 @@
-# Zap Standard Library: Text, Math, and Collections
+# Zepa Standard Library: Text, Math, and Collections
 
-This reference documents the stabilized text, math, and collection helpers available in Zap. The APIs use direct AST evaluation and validate argument count and runtime types before execution.
+This reference documents the stabilized text, math, and collection helpers available in Zepa. The APIs use direct AST evaluation and validate argument count and runtime types before execution.
 
 ## Text APIs
 
 | Function | Signature | Returns | Behavior |
 |---|---|---|---|
 | `len` | `len(value)` | `number` | Returns Unicode character count for text, or element count for a list/map. |
-| `str` | `str(value)` | `text` | Converts a Zap value to its display representation. |
+| `str` | `str(value)` | `text` | Converts a Zepa value to its display representation. |
 | `type` | `type(value)` | `text` | Returns the runtime category: `none`, `bool`, `number`, `text`, `list`, `map`, `object`, `result`, or `option`. |
 | `contains` | `contains(text, part)` or `contains(list, value)` | `bool` | Checks text containment or list membership. |
 | `is_empty` | `is_empty(value)` | `bool` | Checks whether text, list, or map has no elements. |
@@ -25,12 +25,12 @@ This reference documents the stabilized text, math, and collection helpers avail
 
 Text operations are Unicode-aware where the operation is character-based. `char_at`, `substring`, `codepoints`, `len`, and `reverse` operate on Unicode scalar values rather than UTF-8 byte offsets. Negative indices and out-of-range `char_at` indices are rejected, while an out-of-range `substring` end produces the available suffix. `join` requires every list element to be text; it does not silently stringify mixed values.
 
-```zap
-let source: text = "  Zap Language  "
+```zepa
+let source: text = "  Zepa Language  "
 say trim(source)
 say upper(trim(source))
-say replace("zap language", "zap", "Zap")
-say starts_with("Zap", "Z")
+say replace("zepa language", "zepa", "Zepa")
+say starts_with("Zepa", "Z")
 say char_at("က🙂ab", 1)
 say substring("က🙂ab", 1, 3)
 say codepoints("က🙂")
@@ -50,7 +50,7 @@ say join(["web", "ai", "iot"], ", ")
 
 Math helpers accept integer `number` values. `pow` rejects negative or over-limit exponents before execution, uses checked exponentiation-by-squaring, and returns a deterministic overflow error instead of wrapping. Other overflow and invalid-exponent cases also produce runtime errors.
 
-```zap
+```zepa
 say abs(-42)
 say min(8, 3)
 say max(8, 3)
@@ -69,16 +69,16 @@ say range(2, 5)
 | `enumerate` | `enumerate(values)` | `list<map>` | Returns `{index, value}` records with zero-based list indexes. |
 | `count` | `count(values, item)` | `number` | Counts values equal to `item` in a list. |
 | `reverse` | `reverse(values)` | `list<T>` | Returns a reversed copy; the input list is not mutated. |
-| `contains` | `contains(values, item)` | `bool` | Checks list membership using Zap value equality. |
+| `contains` | `contains(values, item)` | `bool` | Checks list membership using Zepa value equality. |
 | `is_empty` | `is_empty(values)` | `bool` | Checks whether a list or map is empty. |
 
-```zap
+```zepa
 let values: list<number> = [1, 2, 1, 3]
 say count(values, 1)
 say contains(values, 3)
 say reverse(values)
 
-let record = {"name": "Zap", "version": 1}
+let record = {"name": "Zepa", "version": 1}
 say keys(record)
 say entries(record)
 say enumerate(["first", "second"])

@@ -3,8 +3,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 fail() { echo "B4 three-stage self-hosting failed: $*" >&2; exit 1; }
-SEED="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/bin/zap}}"
-[[ -x "$SEED" ]] || fail "prebuilt Zap seed required"
+SEED="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/bin/zepa}}}}"
+[[ -x "$SEED" ]] || fail "prebuilt Zepa seed required"
 
 # Windows seed stdout is text-mode CRLF; expected heredocs are LF.
 # Strip only trailing CR per line so content comparison stays exact.
@@ -14,7 +14,7 @@ normalize_crlf() {
 }
 REPORT="${B4_THREE_STAGE_REPORT:-target/b4-three-stage-self-hosting.tsv}"
 mkdir -p "$(dirname "$REPORT")"
-runner=$(mktemp "$ROOT_DIR/.zap-b4-three-stage.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b4-three-stage.XXXXXX.zp")
 out_a=$(mktemp)
 out_b=$(mktemp)
 trap 'rm -f "$runner" "$out_a" "$out_b"' EXIT
@@ -53,5 +53,5 @@ seed_sha=$(sha256sum "$SEED" | awk '{print $1}')
 : > "$REPORT"
 printf 'schema_version\t1\ncontract_id\tB4-THREE-STAGE-SELF-HOSTING\nstatus\tpassed\n' >> "$REPORT"
 printf 'seed_path\t%s\nseed_sha256\t%s\n' "$SEED" "$seed_sha" >> "$REPORT"
-printf 'seed_runtime\tzap-prebuilt\nrust_environment\tunavailable\nstage_count\t3\nstage_chain_valid\ttrue\nartifact_replay_deterministic\ttrue\n' >> "$REPORT"
+printf 'seed_runtime\tzepa-prebuilt\nrust_environment\tunavailable\nstage_count\t3\nstage_chain_valid\ttrue\nartifact_replay_deterministic\ttrue\n' >> "$REPORT"
 printf 'B4 three-stage self-hosting gate passed: Rust-free runtime, source->typed-IR->bytecode->execution chain, and fresh-process replay verified\n'

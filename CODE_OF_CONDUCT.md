@@ -2,7 +2,7 @@
 
 ## Our Pledge
 
-We are committed to making participation in the Zap community a welcoming, respectful, and constructive experience for everyone, regardless of background, identity, experience level, language, or location.
+We are committed to making participation in the Zepa community a welcoming, respectful, and constructive experience for everyone, regardless of background, identity, experience level, language, or location.
 
 ## Expected Behavior
 

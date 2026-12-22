@@ -9,9 +9,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
-run_zap() {
-  local seed="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zap.exe}}"
-  [[ -x "$seed" ]] || fail "prebuilt Zap seed required; set ZAP_BOOTSTRAP_BIN (Cargo fallback is disabled)"
+run_zepa() {
+  local seed="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/bin/zepa.exe}}}}"
+  [[ -x "$seed" ]] || fail "prebuilt Zepa seed required; set ZEPA_BOOTSTRAP_BIN (Cargo fallback is disabled)"
   "$seed" "$@"
 }
 
@@ -31,7 +31,7 @@ normalize_crlf() {
   awk '{ sub(/\r$/, ""); print }' "$f" > "$f.lf" && mv "$f.lf" "$f"
 }
 
-runner=$(mktemp "$ROOT_DIR/.zap-2nd-stage.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-2nd-stage.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
 expected=$(mktemp)
@@ -81,16 +81,16 @@ true
 true
 EOF
 
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || fail "prebuilt Zepa seed required"
+"$ZEPA_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
 normalize_crlf "$out"
 cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "second-stage rebuild verification failed"; }
 
 # Second run: fresh process, same source
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || fail "prebuilt Zepa seed required"
+"$ZEPA_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
 normalize_crlf "$out"
 cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "second-stage rebuild not reproducible across runs"; }
 
@@ -119,9 +119,9 @@ true
 true
 EOF
 
-ZAP_BIN="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-native/target/release/zap}}}"
-[ -x "$ZAP_BIN" ] || fail "prebuilt Zap seed required"
-"$ZAP_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
+ZEPA_BIN="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-native/target/release/zepa}}}}}}"
+[ -x "$ZEPA_BIN" ] || fail "prebuilt Zepa seed required"
+"$ZEPA_BIN" "$runner_rel" > "$out" || { echo "second-stage seed run failed, seed output:" >&2; cat "$out" >&2; fail "second-stage seed run failed"; }
 normalize_crlf "$out"
 cmp "$out" "$expected" || { diff "$expected" "$out" >&2 || true; fail "typed IR second-stage rebuild failed"; }
 

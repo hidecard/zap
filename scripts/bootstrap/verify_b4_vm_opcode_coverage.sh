@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the Zap-owned VM opcode-coverage increment (blocker sub-step (a),
+# Verify the Zepa-owned VM opcode-coverage increment (blocker sub-step (a),
 # first increment).
 #
 # Static part: bootstrap/b3/vm.zp must dispatch the seed-dialect list/map
@@ -13,13 +13,13 @@
 # (starts_with/ends_with/substring/char_at/trim/split/replace/sort/
 # range/from_json/type/read_text/write_text) dispatch in the VM and
 # exist in the C seed runtime, so the compiler-driver chain runs on
-# the Zap-produced seed. Semantics follow the Rust reference.
+# the Zepa-produced seed. Semantics follow the Rust reference.
 # Dynamic part: run hand-built bytecode programs through vm_run under a
-# verified Zap binary and compare output/error byte-for-byte with values
+# verified Zepa binary and compare output/error byte-for-byte with values
 # hand-computed from the reference semantics in
-# host/zap-bootstrap/c_backend.py (vconcat, index_get/index_set,
+# host/zepa-bootstrap/c_backend.py (vconcat, index_get/index_set,
 # contains_value, map_get/map_set/map_has_key/map_keys/map_values) and
-# host/zap-bootstrap/compile.py (operand order; make_map + map_set_pair).
+# host/zepa-bootstrap/compile.py (operand order; make_map + map_set_pair).
 # Known deliberate divergence: vm_map_get returns none for a missing key
 # (existing vm convention, same as the index op); the C backend returns "".
 # Increment (a2) adds option/error/struct opcodes (46->61/66) and the
@@ -33,7 +33,7 @@
 # empty input yields "0") and pushes the canonical decimal string; join
 # delegates to host join after a list check and fails closed with
 # join_non_list; diagnostic pushes code + " " + message with default
-# code ZAP-DIAG-000 for an empty code and no 512-byte truncation
+# code ZEPA-DIAG-000 for an empty code and no 512-byte truncation
 # (decision D4). Increment (a3.2) adds the task registry: async_new /
 # await opcodes (61->63/66) and async / await builtins (26->28/31).
 # Canonical semantics follow c_backend.py: async_new stores the
@@ -57,7 +57,7 @@
 # loading happens here; that belongs to the runner sub-step.
 # Increment (a3.4) adds the file builtins read_file / write_file /
 # exists (28->31/31, all seed builtins dispatched), completing opcode
-# + builtin coverage closure. They delegate to the host Zap
+# + builtin coverage closure. They delegate to the host Zepa
 # read_text / write_text / exists, inheriting host path confinement
 # (decision D3) instead of the C backend's unconfined I/O, while
 # keeping the C-canonical surface: exists and write_file push
@@ -67,7 +67,7 @@
 # error rather than "false"; that divergence is documented here, not
 # pinned by fixture. Runner increment r1 (blocker sub-step (b)) adds
 # end-to-end fixtures: bootstrap/b4/runner_entry.zp compiles single-file
-# Zap source with the Zap-owned seed frontend and executes it on this VM;
+# Zepa source with the Zepa-owned seed frontend and executes it on this VM;
 # vm_step now guards the optional function_def binding key (seed lowering
 # emits function_def without binding/captures). Runner increment r2 adds
 # import resolution: top-level import lines are resolved recursively and
@@ -78,9 +78,9 @@
 # argv()/argc() builtins return it, and the runner forwards a
 # caller-supplied argument list (plain entry points pass []).
 # Differential increment s2 adds a corpus of guest programs run through
-# the seed/runner path and compared with Rust-zap reference semantics
+# the seed/runner path and compared with Rust-zepa reference semantics
 # (arithmetic, comparison, logic, strings, lists, maps, loops,
-# recursion, argv forwarding). Declared divergences from Rust zap,
+# recursion, argv forwarding). Declared divergences from Rust zepa,
 # pinned by the bytecode/seed fixtures above where noted: async is an
 # evaluated-payload box, not concurrency; export_value writes are not
 # visible via import_symbol (C asymmetry replicated); module maps are
@@ -113,7 +113,7 @@
 # field_load_value, x.y = v -> field_store, x.y.z = v ->
 # field_store_path, x.m(args) -> method_call with args pushed
 # first; a non-variable method receiver is compiled into a
-# __zap_recv_<base> temporary because the VM has no
+# __zepa_recv_<base> temporary because the VM has no
 # method_call_value). VM field/method ops act on objects
 # ({class_name, fields, object}), not maps, and guest source
 # cannot construct an object until f4 (class def), so the
@@ -326,7 +326,7 @@ for required in \
     'import "bootstrap/b4/runner_entry.zp"' \
     'export fn seed_dispatch(' \
     'export fn seed_main(' \
-    '"usage: zap run <file>' \
+    '"usage: zepa run <file>' \
     'runner_run_file_with_argv(args[1]'; do
     if ! grep -Fq "$required" "$SEED_ENTRY"; then
         echo "FAIL: seed entry missing required structure: $required" >&2
@@ -349,14 +349,14 @@ for required in \
         exit 1
     fi
 done
-grep -Fq 'source_path = "bootstrap/b4/seed_main.zp"' host/zap-bootstrap/produce_zap_seed.py \
-    || fail "produce_zap_seed.py default subject is not the seed entry wrapper"
-grep -Fq 'def inline_imports(' host/zap-bootstrap/produce_zap_seed.py \
-    || fail "produce_zap_seed.py missing import inlining for the seed subject"
-grep -Fq '"exit": (1, "builtin_exit(bi_args[0])")' host/zap-bootstrap/c_backend.py \
+grep -Fq 'source_path = "bootstrap/b4/seed_main.zp"' host/zepa-bootstrap/produce_zepa_seed.py \
+    || fail "produce_zepa_seed.py default subject is not the seed entry wrapper"
+grep -Fq 'def inline_imports(' host/zepa-bootstrap/produce_zepa_seed.py \
+    || fail "produce_zepa_seed.py missing import inlining for the seed subject"
+grep -Fq '"exit": (1, "builtin_exit(bi_args[0])")' host/zepa-bootstrap/c_backend.py \
     || fail "host C backend missing exit builtin"
 grep -Fq 'name == "exit"' bootstrap/b4/c_backend.zp \
-    || fail "Zap-owned C backend missing exit builtin"
+    || fail "Zepa-owned C backend missing exit builtin"
 # Frontend f1 structure: try/except/raise lowering + seed bare-file dispatch.
 grep -Fq '"op": "try_begin"' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing try_begin lowering"
@@ -430,20 +430,20 @@ grep -Fq '"binding": stmt["name"]' bootstrap/b4/seed_lowering.zp \
 grep -Fq 'export fn seed_lowering_closure_captures(' bootstrap/b4/seed_lowering.zp \
     || fail "seed lowering missing closure capture collection"
 
-echo "PASS: Zap VM opcode dispatch structure present"
+echo "PASS: Zepa VM opcode dispatch structure present"
 
-ZAP_BIN="${ZAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zap}}"
-if [ ! -x "$ZAP_BIN" ] && [ -x "$ZAP_BIN.exe" ]; then
-    ZAP_BIN="$ZAP_BIN.exe"
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-$ROOT_DIR/bin/zepa}}}}"
+if [ ! -x "$ZEPA_BIN" ] && [ -x "$ZEPA_BIN.exe" ]; then
+    ZEPA_BIN="$ZEPA_BIN.exe"
 fi
-if [ ! -x "$ZAP_BIN" ]; then
-    echo "SKIP: No Zap binary available for VM opcode coverage test"
+if [ ! -x "$ZEPA_BIN" ]; then
+    echo "SKIP: No Zepa binary available for VM opcode coverage test"
     exit 0
 fi
 
-TEST_FILE=$(mktemp ".zap-vm-opcodes.XXXXXX.zp")
+TEST_FILE=$(mktemp ".zepa-vm-opcodes.XXXXXX.zp")
 OUTPUT=$(mktemp)
-trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-main.zp .zap-runner-entry-missing.zp .zap-runner-lib.zp .zap-runner-main2.zp .zap-runner-cycle-a.zp .zap-runner-cycle-b.zp .zap-runner-lib2.zp .zap-runner-main3.zp .zap-runner-no-such.zp .zap-runner-argv-main.zp .zap-seed-missing.zp .zap-vm-coverage-builtin.txt' EXIT
+trap 'rm -f "$TEST_FILE" "$OUTPUT" "${OUTPUT}.expected" .zepa-vm-coverage-roundtrip.txt .zepa-vm-coverage-missing.txt .zepa-runner-entry-main.zp .zepa-runner-entry-missing.zp .zepa-runner-lib.zp .zepa-runner-main2.zp .zepa-runner-cycle-a.zp .zepa-runner-cycle-b.zp .zepa-runner-lib2.zp .zepa-runner-main3.zp .zepa-runner-no-such.zp .zepa-runner-argv-main.zp .zepa-seed-missing.zp .zepa-vm-coverage-builtin.txt' EXIT
 
 cat > "$TEST_FILE" <<'EOF'
 import "bootstrap/b3/vm.zp"
@@ -493,7 +493,7 @@ check("builtin_error_option", [{"op": "const", "value": "oops"}, {"op": "call", 
 check("builtin_int", [{"op": "const", "value": "42"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "-007"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "12a"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": ""}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "-"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "+5"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": "-0"}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "const", "value": 9}, {"op": "call", "name": "int", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("builtin_join", [{"op": "const", "value": "a"}, {"op": "const", "value": "b"}, {"op": "make_list", "count": 2}, {"op": "const", "value": "-"}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "const", "value": 3}, {"op": "make_list", "count": 3}, {"op": "const", "value": ","}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "make_list", "count": 0}, {"op": "const", "value": ","}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "halt"}])
 check("builtin_join_non_list", [{"op": "const", "value": "a"}, {"op": "const", "value": "-"}, {"op": "call", "name": "join", "argc": 2}, {"op": "print"}, {"op": "halt"}])
-check("builtin_diagnostic", [{"op": "const", "value": "ZAP-E001"}, {"op": "const", "value": "bad input"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "const", "value": ""}, {"op": "const", "value": "no code"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "halt"}])
+check("builtin_diagnostic", [{"op": "const", "value": "ZEPA-E001"}, {"op": "const", "value": "bad input"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "const", "value": ""}, {"op": "const", "value": "no code"}, {"op": "call", "name": "diagnostic", "argc": 2}, {"op": "print"}, {"op": "halt"}])
 check("async_new_await", [{"op": "const", "value": 42}, {"op": "async_new"}, {"op": "await"}, {"op": "print"}, {"op": "const", "value": "hi"}, {"op": "async_new"}, {"op": "dup"}, {"op": "await"}, {"op": "print"}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
 check("builtin_async_await", [{"op": "const", "value": 7}, {"op": "call", "name": "async", "argc": 1}, {"op": "call", "name": "await", "argc": 1}, {"op": "print"}, {"op": "const", "value": 1}, {"op": "const", "value": 2}, {"op": "make_list", "count": 2}, {"op": "call", "name": "async", "argc": 1}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
 check("await_non_task_fails", [{"op": "const", "value": 5}, {"op": "await"}, {"op": "print"}, {"op": "halt"}])
@@ -505,8 +505,8 @@ check("export_import_asymmetry", [{"op": "const", "value": "beta"}, {"op": "impo
 check("export_without_module", [{"op": "const", "value": "x"}, {"op": "const", "value": 1}, {"op": "export_value"}, {"op": "const", "value": "__main__"}, {"op": "import_module"}, {"op": "map_keys"}, {"op": "print"}, {"op": "halt"}])
 check("import_symbol_from_map", [{"op": "const", "value": "k"}, {"op": "const", "value": 7}, {"op": "make_map", "count": 1}, {"op": "dup"}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "print"}, {"op": "const", "value": "zz"}, {"op": "import_symbol"}, {"op": "const", "value": none}, {"op": "equal"}, {"op": "print"}, {"op": "halt"}])
 check("import_symbol_non_map_fails", [{"op": "const", "value": 1}, {"op": "const", "value": "k"}, {"op": "import_symbol"}, {"op": "print"}, {"op": "halt"}])
-check("builtin_file_roundtrip", [{"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "const", "value": "zap-vm-a34"}, {"op": "call", "name": "write_file", "argc": 2}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zap-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "print"}, {"op": "halt"}])
-check("builtin_read_file_missing", [{"op": "const", "value": ".zap-vm-coverage-missing.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_error", "argc": 1}, {"op": "print"}, {"op": "call", "name": "error_message", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("builtin_file_roundtrip", [{"op": "const", "value": ".zepa-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zepa-vm-coverage-roundtrip.txt"}, {"op": "const", "value": "zepa-vm-a34"}, {"op": "call", "name": "write_file", "argc": 2}, {"op": "print"}, {"op": "const", "value": ".zepa-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "exists", "argc": 1}, {"op": "print"}, {"op": "const", "value": ".zepa-vm-coverage-roundtrip.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "print"}, {"op": "halt"}])
+check("builtin_read_file_missing", [{"op": "const", "value": ".zepa-vm-coverage-missing.txt"}, {"op": "call", "name": "read_file", "argc": 1}, {"op": "dup"}, {"op": "call", "name": "is_error", "argc": 1}, {"op": "print"}, {"op": "call", "name": "error_message", "argc": 1}, {"op": "print"}, {"op": "halt"}])
 check("unknown_opcode_fails_closed", [{"op": "const", "value": 1}, {"op": "no_such_opcode"}, {"op": "print"}, {"op": "halt"}])
 check("field_load_ops", [{"op": "const", "value": {"class_name": "Point", "fields": [{"name": "x", "value": 3}, {"name": "y", "value": 4}], "object": true}}, {"op": "store", "name": "p"}, {"field": "x", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"op": "field_load_path", "path": ["p", "y"]}, {"op": "print"}, {"name": "p", "op": "load"}, {"field": "y", "op": "field_load_value"}, {"op": "print"}, {"op": "halt"}])
 check("field_store_read", [{"op": "const", "value": {"class_name": "Point", "fields": [{"name": "x", "value": 3}], "object": true}}, {"op": "store", "name": "p"}, {"op": "const", "value": 9}, {"field": "x", "op": "field_store", "receiver": "p"}, {"op": "const", "value": 7}, {"field": "z", "op": "field_store", "receiver": "p"}, {"field": "x", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"field": "z", "op": "field_load", "receiver": "p"}, {"op": "print"}, {"op": "halt"}])
@@ -528,17 +528,17 @@ check_runner("runner_list", runner_run_source(runner_list_source))
 check_runner("runner_for", runner_run_source("for x in [10, 20]:\n    say x"))
 check_runner("runner_string_concat", runner_run_source("say \"za\" + \"p\""))
 check_runner("runner_unknown_local", runner_run_source("say missing_name"))
-check_runner("runner_file", runner_run_file(".zap-runner-entry-main.zp"))
-check_runner("runner_file_missing", runner_run_file(".zap-runner-entry-missing.zp"))
-check_runner("runner_import_two_file", runner_run_file(".zap-runner-main2.zp"))
-check_runner("runner_import_cycle", runner_run_file(".zap-runner-cycle-a.zp"))
-check_runner("runner_import_dedupe", runner_run_file(".zap-runner-main3.zp"))
-check_runner("runner_import_missing", runner_run_source("import \".zap-runner-no-such.zp\"\nsay 1"))
-check_runner("runner_argv_echo", runner_run_source_with_argv("say argv()\nsay argc()", ["zap", "hello", "world"]))
+check_runner("runner_file", runner_run_file(".zepa-runner-entry-main.zp"))
+check_runner("runner_file_missing", runner_run_file(".zepa-runner-entry-missing.zp"))
+check_runner("runner_import_two_file", runner_run_file(".zepa-runner-main2.zp"))
+check_runner("runner_import_cycle", runner_run_file(".zepa-runner-cycle-a.zp"))
+check_runner("runner_import_dedupe", runner_run_file(".zepa-runner-main3.zp"))
+check_runner("runner_import_missing", runner_run_source("import \".zepa-runner-no-such.zp\"\nsay 1"))
+check_runner("runner_argv_echo", runner_run_source_with_argv("say argv()\nsay argc()", ["zepa", "hello", "world"]))
 let runner_argv_index_source = "let args = argv()\nsay args[1]"
 check_runner("runner_argv_index", runner_run_source_with_argv(runner_argv_index_source, ["prog", "second"]))
 check_runner("runner_argv_default_empty", runner_run_source("say argv()\nsay argc()"))
-check_runner("runner_argv_file", runner_run_file_with_argv(".zap-runner-argv-main.zp", ["a", "b"]))
+check_runner("runner_argv_file", runner_run_file_with_argv(".zepa-runner-argv-main.zp", ["a", "b"]))
 say runner_entry_ownership()["status"]
 fn check_seed(name, result):
     say name + ":" + json(result["lines"]) + ":" + str(result["exit_code"])
@@ -546,9 +546,9 @@ check_seed("seed_help", seed_dispatch(["--help"]))
 check_seed("seed_no_args", seed_dispatch([]))
 check_seed("seed_unknown", seed_dispatch(["bogus"]))
 check_seed("seed_run_no_file", seed_dispatch(["run"]))
-check_seed("seed_run_missing", seed_dispatch(["run", ".zap-seed-missing.zp"]))
-check_seed("seed_run_file", seed_dispatch(["run", ".zap-runner-entry-main.zp"]))
-check_seed("seed_run_argv", seed_dispatch(["run", ".zap-runner-argv-main.zp", "a", "b"]))
+check_seed("seed_run_missing", seed_dispatch(["run", ".zepa-seed-missing.zp"]))
+check_seed("seed_run_file", seed_dispatch(["run", ".zepa-runner-entry-main.zp"]))
+check_seed("seed_run_argv", seed_dispatch(["run", ".zepa-runner-argv-main.zp", "a", "b"]))
 let diff_fib_source = "fn fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\nsay fib(10)"
 check_runner("diff_fib", runner_run_source(diff_fib_source))
 let diff_map_source = "let m = {\"a\": 1}\nsay m[\"a\"] + 1"
@@ -559,7 +559,7 @@ let diff_compare_source = "say 3 < 5\nsay 5 <= 5\nsay 3 == 4\nsay 3 != 4"
 check_runner("diff_compare", runner_run_source(diff_compare_source))
 let diff_logic_source = "say 1 < 2 and 3 < 4\nsay 1 > 2 or 3 < 4"
 check_runner("diff_logic", runner_run_source(diff_logic_source))
-let diff_string_source = "say len(\"zap\")\nsay \"a\" + \"b\" + \"c\""
+let diff_string_source = "say len(\"zepa\")\nsay \"a\" + \"b\" + \"c\""
 check_runner("diff_string", runner_run_source(diff_string_source))
 let diff_list_assign_source = "let xs = [1, 2, 3]\nxs[1] = 9\nsay xs\nsay xs[0] + xs[2]"
 check_runner("diff_list_assign", runner_run_source(diff_list_assign_source))
@@ -575,11 +575,11 @@ let diff_branch_source = "let n = 2\nif n == 1:\n    say \"one\"\nelse:\n    if 
 check_runner("diff_branch", runner_run_source(diff_branch_source))
 let diff_map_sum_source = "let m = {\"a\": 1, \"b\": 2}\nsay m[\"a\"] + m[\"b\"]"
 check_runner("diff_map_sum", runner_run_source(diff_map_sum_source))
-let diff_str_cmp_source = "say \"zap\" == \"zap\"\nsay \"a\" != \"b\""
+let diff_str_cmp_source = "say \"zepa\" == \"zepa\"\nsay \"a\" != \"b\""
 check_runner("diff_string_compare", runner_run_source(diff_str_cmp_source))
 let diff_countdown_source = "let n = 3\nwhile n > 0:\n    say n\n    n = n - 1"
 check_runner("diff_countdown", runner_run_source(diff_countdown_source))
-check_seed("diff_seed_argv", seed_dispatch(["run", ".zap-runner-argv-main.zp", "a", "b", "c"]))
+check_seed("diff_seed_argv", seed_dispatch(["run", ".zepa-runner-argv-main.zp", "a", "b", "c"]))
 let diff_try_source = "try:\n    raise \"boom\"\nexcept e:\n    say e"
 check_runner("diff_try_raise", runner_run_source(diff_try_source))
 let diff_try_ok_source = "try:\n    say 1\nexcept e:\n    say 2\nsay 3"
@@ -711,7 +711,7 @@ let f5_break_source = "fn outer():\n    let total = 0\n    for x in [1, 2, 3]:\n
 check_runner("f5_closure_break_not_outer_loop", runner_run_source(f5_break_source))
 let f5_recursion_source = "fn make_fact():\n    fn inner(n):\n        if n <= 1:\n            return 1\n        return n * inner(n - 1)\n    return inner\nlet fact = make_fact()\nsay fact(3)"
 check_runner("f5_closure_recursion_unsupported", runner_run_source(f5_recursion_source))
-let builtin_string_source = "say starts_with(\"zap.zp\", \"zap\")\nsay ends_with(\"zap.zp\", \".zp\")\nsay substring(\"hello\", 1, 4)\nsay char_at(\"hello\", 1)\nsay trim(\"  hi  \")\nsay split(\"a,b,c\", \",\")\nsay replace(\"a/b\", \"/\", \"-\")"
+let builtin_string_source = "say starts_with(\"zepa.zp\", \"zepa\")\nsay ends_with(\"zepa.zp\", \".zp\")\nsay substring(\"hello\", 1, 4)\nsay char_at(\"hello\", 1)\nsay trim(\"  hi  \")\nsay split(\"a,b,c\", \",\")\nsay replace(\"a/b\", \"/\", \"-\")"
 check_runner("builtin_string_ops", runner_run_source(builtin_string_source))
 let builtin_len_contains_source = "say len(\"hello\")\nsay contains(\"hello\", \"ell\")\nsay contains([1, 2], 2)\nsay len([1, 2, 3])"
 check_runner("builtin_len_contains", runner_run_source(builtin_len_contains_source))
@@ -721,7 +721,7 @@ let builtin_list_source = "say sort([\"b\", \"a\", \"c\"])\nsay sort([3, 1, 2])\
 check_runner("builtin_sort_range", runner_run_source(builtin_list_source))
 let builtin_json_source = "say from_json(\"[1, 2]\")[1]\nsay from_json(\"42\") + 1\nsay type([1])\nsay type(\"x\")\nsay type(3)"
 check_runner("builtin_from_json_type", runner_run_source(builtin_json_source))
-let builtin_text_file_source = "write_text(\".zap-vm-coverage-builtin.txt\", \"hi\")\nsay read_text(\".zap-vm-coverage-builtin.txt\")"
+let builtin_text_file_source = "write_text(\".zepa-vm-coverage-builtin.txt\", \"hi\")\nsay read_text(\".zepa-vm-coverage-builtin.txt\")"
 check_runner("builtin_read_write_text", runner_run_source(builtin_text_file_source))
 let loop_break_continue_source = "let i = 0\nlet total = 0\nwhile true:\n    i = i + 1\n    if i == 2:\n        continue\n    if i >= 4:\n        break\n    total = total + i\nsay total\nfor x in [1, 2, 3, 4]:\n    if x == 2:\n        continue\n    if x == 4:\n        break\n    total = total + x\nsay total"
 check_runner("loop_break_continue", runner_run_source(loop_break_continue_source))
@@ -729,24 +729,24 @@ let string_escape_source = "say \"x\\\"y\"\nsay len(\"a\\tb\")\nfn id(v):\n    r
 check_runner("string_escape_json", runner_run_source(string_escape_source))
 let fmt_json_source = "let m = {\"alpha\": 30, \"beta\": 20}\nsay str(m)\nsay json(m)\nsay str([1, \"x\"])\nsay json([1, \"x\"])"
 check_runner("fmt_json_map", runner_run_source(fmt_json_source))
-let json_roundtrip_source = "let v = from_json(\"{\\\"kind\\\":\\\"zap.ast\\\",\\\"n\\\":42,\\\"ok\\\":true,\\\"x\\\":null,\\\"items\\\":[\\\"a\\\",1]}\")\nsay json(v)\nsay type(v[\"kind\"])\nsay type(v[\"n\"])\nsay json(from_json(json(v)))"
+let json_roundtrip_source = "let v = from_json(\"{\\\"kind\\\":\\\"zepa.ast\\\",\\\"n\\\":42,\\\"ok\\\":true,\\\"x\\\":null,\\\"items\\\":[\\\"a\\\",1]}\")\nsay json(v)\nsay type(v[\"kind\"])\nsay type(v[\"n\"])\nsay json(from_json(json(v)))"
 check_runner("json_roundtrip", runner_run_source(json_roundtrip_source))
 let conditional_source = "fn pick(n):\n    return if n > 0 then \"pos\" else \"neg\"\nsay pick(1)\nsay pick(0 - 1)\nsay if true then 1 else 2\nsay if false then 1 else if true then 2 else 3"
 check_runner("conditional_expr", runner_run_source(conditional_source))
-check_seed("seed_bare_file", seed_dispatch([".zap-runner-entry-main.zp"]))
+check_seed("seed_bare_file", seed_dispatch([".zepa-runner-entry-main.zp"]))
 say seed_entry_ownership()["status"]
 EOF
 
-rm -f .zap-seed-missing.zp .zap-vm-coverage-roundtrip.txt .zap-vm-coverage-missing.txt .zap-runner-entry-missing.zp .zap-runner-no-such.zp
-printf 'say 6 * 7\n' > .zap-runner-entry-main.zp
-printf 'export let base_value = 5\nexport fn triple(x):\n    return x * 3\n' > .zap-runner-lib.zp
-printf 'import ".zap-runner-lib.zp"\nsay triple(base_value + 9)\n' > .zap-runner-main2.zp
-printf 'import ".zap-runner-cycle-b.zp"\nsay "a"\n' > .zap-runner-cycle-a.zp
-printf 'import ".zap-runner-cycle-a.zp"\nsay "b"\n' > .zap-runner-cycle-b.zp
-printf 'say "lib"\nexport fn seven():\n    return 7\n' > .zap-runner-lib2.zp
-printf 'import ".zap-runner-lib2.zp"\nimport ".zap-runner-lib2.zp"\nsay seven()\n' > .zap-runner-main3.zp
-printf 'say argc()\n' > .zap-runner-argv-main.zp
-"$ZAP_BIN" "$TEST_FILE" > "$OUTPUT" || { cat "$OUTPUT" >&2; exit 1; }
+rm -f .zepa-seed-missing.zp .zepa-vm-coverage-roundtrip.txt .zepa-vm-coverage-missing.txt .zepa-runner-entry-missing.zp .zepa-runner-no-such.zp
+printf 'say 6 * 7\n' > .zepa-runner-entry-main.zp
+printf 'export let base_value = 5\nexport fn triple(x):\n    return x * 3\n' > .zepa-runner-lib.zp
+printf 'import ".zepa-runner-lib.zp"\nsay triple(base_value + 9)\n' > .zepa-runner-main2.zp
+printf 'import ".zepa-runner-cycle-b.zp"\nsay "a"\n' > .zepa-runner-cycle-a.zp
+printf 'import ".zepa-runner-cycle-a.zp"\nsay "b"\n' > .zepa-runner-cycle-b.zp
+printf 'say "lib"\nexport fn seven():\n    return 7\n' > .zepa-runner-lib2.zp
+printf 'import ".zepa-runner-lib2.zp"\nimport ".zepa-runner-lib2.zp"\nsay seven()\n' > .zepa-runner-main3.zp
+printf 'say argc()\n' > .zepa-runner-argv-main.zp
+"$ZEPA_BIN" "$TEST_FILE" > "$OUTPUT" || { cat "$OUTPUT" >&2; exit 1; }
 
 cat > "${OUTPUT}.expected" <<'EOF'
 list_concat:[[1,2,3]]:ok
@@ -786,7 +786,7 @@ builtin_error_option:["true","oops","true",8,"true"]:ok
 builtin_int:["42","-7","0","0","0","0","0","9"]:ok
 builtin_join:["a-b","1,2,3",""]:ok
 builtin_join_non_list:[]:error:join_non_list
-builtin_diagnostic:["ZAP-E001 bad input","ZAP-DIAG-000 no code"]:ok
+builtin_diagnostic:["ZEPA-E001 bad input","ZEPA-DIAG-000 no code"]:ok
 async_new_await:[42,"hi","hi"]:ok
 builtin_async_await:[7,[1,2]]:ok
 await_non_task_fails:[]:error:await_non_task
@@ -798,7 +798,7 @@ export_import_asymmetry:[true,[]]:ok
 export_without_module:[[]]:ok
 import_symbol_from_map:[7,true]:ok
 import_symbol_non_map_fails:[]:error:import_symbol_non_map
-builtin_file_roundtrip:["false","true","true","zap-vm-a34"]:ok
+builtin_file_roundtrip:["false","true","true","zepa-vm-a34"]:ok
 builtin_read_file_missing:["true","read_file_failed"]:ok
 unknown_opcode_fails_closed:[]:error:unknown_opcode:no_such_opcode
 field_load_ops:[3,4,4]:ok
@@ -811,24 +811,24 @@ runner_function:[42]:ok:0
 runner_if_else:["big"]:ok:0
 runner_list:[2,3]:ok:0
 runner_for:[10,20]:ok:0
-runner_string_concat:["zap"]:ok:0
+runner_string_concat:["zepa"]:ok:0
 runner_unknown_local:[]:error:unknown_local:missing_name:1
 runner_file:[42]:ok:0
-runner_file_missing:[]:error:file_not_found:.zap-runner-entry-missing.zp:1
+runner_file_missing:[]:error:file_not_found:.zepa-runner-entry-missing.zp:1
 runner_import_two_file:[42]:ok:0
 runner_import_cycle:["b","a"]:ok:0
 runner_import_dedupe:["lib",7]:ok:0
-runner_import_missing:[]:error:import_not_found:.zap-runner-no-such.zp:1
-runner_argv_echo:[["zap","hello","world"],3]:ok:0
+runner_import_missing:[]:error:import_not_found:.zepa-runner-no-such.zp:1
+runner_argv_echo:[["zepa","hello","world"],3]:ok:0
 runner_argv_index:["second"]:ok:0
 runner_argv_default_empty:[[],0]:ok:0
 runner_argv_file:[2]:ok:0
-zap_owned_runner_entry_r3
-seed_help:["usage: zap run <file> [args...] | zap --help"]:0
-seed_no_args:["usage: zap run <file> [args...] | zap --help"]:1
-seed_unknown:["error: unknown_command:bogus","usage: zap run <file> [args...] | zap --help"]:1
-seed_run_no_file:["error: run_requires_file","usage: zap run <file> [args...] | zap --help"]:1
-seed_run_missing:["error: file_not_found:.zap-seed-missing.zp"]:1
+zepa_owned_runner_entry_r3
+seed_help:["usage: zepa run <file> [args...] | zepa --help"]:0
+seed_no_args:["usage: zepa run <file> [args...] | zepa --help"]:1
+seed_unknown:["error: unknown_command:bogus","usage: zepa run <file> [args...] | zepa --help"]:1
+seed_run_no_file:["error: run_requires_file","usage: zepa run <file> [args...] | zepa --help"]:1
+seed_run_missing:["error: file_not_found:.zepa-seed-missing.zp"]:1
 seed_run_file:["42"]:0
 seed_run_argv:["2"]:0
 diff_fib:[55]:ok:0
@@ -926,10 +926,10 @@ builtin_read_write_text:["hi"]:ok:0
 loop_break_continue:[4,8]:ok:0
 string_escape_json:["x\"y",3,true,false,"\"7\"","7"]:ok:0
 fmt_json_map:["{alpha: 30, beta: 20}","{\"alpha\":30,\"beta\":20}","[1, x]","[1,\"x\"]"]:ok:0
-json_roundtrip:["{\"items\":[\"a\",1],\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null}","text","number","{\"items\":[\"a\",1],\"kind\":\"zap.ast\",\"n\":42,\"ok\":true,\"x\":null}"]:ok:0
+json_roundtrip:["{\"items\":[\"a\",1],\"kind\":\"zepa.ast\",\"n\":42,\"ok\":true,\"x\":null}","text","number","{\"items\":[\"a\",1],\"kind\":\"zepa.ast\",\"n\":42,\"ok\":true,\"x\":null}"]:ok:0
 conditional_expr:["pos","neg",1,2]:ok:0
 seed_bare_file:["42"]:0
-zap_owned_seed_entry_s1
+zepa_owned_seed_entry_s1
 EOF
 
 if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
@@ -937,5 +937,5 @@ if ! cmp "$OUTPUT" "${OUTPUT}.expected"; then
     diff -u "${OUTPUT}.expected" "$OUTPUT" >&2 || true
     fail "VM opcode coverage output changed"
 fi
-echo "PASS: Zap VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures + f4 diagnostic stage probes + frontend f5 import/export/closure on 16 fixtures + evidence string/list/json/file builtins on 4 fixtures"
-echo "Zap VM opcode coverage verification passed"
+echo "PASS: Zepa VM executes the 66 seed-dialect opcodes on 54 fixtures + runner r3 on 18 fixtures + seed s1 on 7 fixtures + differential s2 on 16 fixtures + seed s3 evidence wiring structure + frontend f1 try/except/raise on 5 fixtures + seed bare-file + frontend f2 break/continue on 9 fixtures + frontend f3 field access/method call on 10 fixtures + frontend f4 class/constructor on 15 fixtures + f4 diagnostic stage probes + frontend f5 import/export/closure on 16 fixtures + evidence string/list/json/file builtins on 4 fixtures"
+echo "Zepa VM opcode coverage verification passed"

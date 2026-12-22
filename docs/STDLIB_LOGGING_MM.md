@@ -1,4 +1,4 @@
-# Zap Structured Logging Standard Library
+# Zepa Structured Logging Standard Library
 
 `logging` domain သည် machine-readable event များအတွက် deterministic structured record builder များကို ပေးပါသည်။ Runtime သည် validation ပြီးသော record ကိုသာ ပြန်ပေးပြီး stdout သို့မဟုတ် stderr သို့ တိုက်ရိုက်မရေးပါ။ ထို့ကြောင့် application သည် မိမိလိုအပ်သော output sink ကို ရွေးချယ်နိုင်ပါသည်။
 
@@ -6,7 +6,7 @@
 
 `level`၊ `message` နှင့် `fields` key သုံးခုပါသော map ကို ပြန်ပေးပါသည်။ Level သည် `trace`၊ `debug`၊ `info`၊ `warn` သို့မဟုတ် `error` တစ်ခုဖြစ်ရပါမည်။ Message သည် ဗလာမဖြစ်သော text ဖြစ်ရပြီး `fields` သည် map ဖြစ်ရပါမည်။
 
-```zap
+```zepa
 let event = log_record("info", "server started", {"port": 8080, "mode": "dev"})
 say event["level"]
 say event["fields"]["port"]
@@ -16,7 +16,7 @@ say event["fields"]["port"]
 
 တူညီသော logical record ကို JSON line တစ်ကြောင်းအဖြစ် ပြန်ပေးပါသည်။ Top-level key များကို `fields`၊ `level`၊ `message` အစီအစဉ်ဖြင့် ထုတ်ပေးပြီး field name များကို အက္ခရာစဉ်အလိုက် စီပေးပါသည်။ ထို ordering သည် deterministic API contract ၏ အစိတ်အပိုင်းဖြစ်ပါသည်။
 
-```zap
+```zepa
 let line = log_json("warn", "slow request", {"path": "/health", "duration_ms": 250})
 say line
 ```
@@ -34,7 +34,7 @@ say line
 
 Structured logging သည် timestamp ကို အလိုအလျောက် မထည့်ပါ။ Event time လိုအပ်ပါက `utc_now()` ကို အသုံးပြုပြီး fields map ထဲသို့ explicit ထည့်နိုင်ပါသည်။
 
-```zap
+```zepa
 let current = utc_now()
 let event = log_record("debug", "poll completed", {
     "unix_millis": current["unix_millis"],
@@ -55,14 +55,14 @@ Explicit UTC event timestamp အတွက် `utc_now()`၊ အထွေထွ�
 
 ---
 
-Author: **Zap project maintainers**
+Author: **Zepa project maintainers**
 _Last updated: 2026-08-21._
 
 ## References
 
-[1]: ../native/src/evaluator.rs "Zap evaluator structured logging implementation and tests"
-[2]: ../native/src/stdlib_catalog.rs "Zap public standard-library catalog"
+[1]: ../native/src/evaluator.rs "Zepa evaluator structured logging implementation and tests"
+[2]: ../native/src/stdlib_catalog.rs "Zepa public standard-library catalog"
 
 [1] [2]
 
-ဤ guide သည် Zap v2.1-C structured logging slice ကို မှတ်တမ်းတင်ထားပါသည်။
+ဤ guide သည် Zepa v2.1-C structured logging slice ကို မှတ်တမ်းတင်ထားပါသည်။

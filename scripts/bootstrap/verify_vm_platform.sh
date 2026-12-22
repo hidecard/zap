@@ -3,13 +3,13 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
@@ -20,21 +20,21 @@ if (($# > 0)); then
   exit 2
 fi
 
-actual=$(mktemp "${TMPDIR:-/tmp}/zap-vm-platform.XXXXXX.json")
+actual=$(mktemp "${TMPDIR:-/tmp}/zepa-vm-platform.XXXXXX.json")
 cleanup() {
   rm -f "$actual"
 }
 trap cleanup EXIT
 
-if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-  ZAP_BIN="$ROOT_DIR/bin/zap"
-elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-  ZAP_BIN="$ROOT_DIR/native/target/release/zap"
+if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+  ZEPA_BIN="$ROOT_DIR/bin/zepa"
+elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+  ZEPA_BIN="$ROOT_DIR/native/target/release/zepa"
 else
-  ZAP_BIN="cargo run --quiet --release --locked --manifest-path native/Cargo.toml --"
+  ZEPA_BIN="cargo run --quiet --release --locked --manifest-path native/Cargo.toml --"
 fi
 
-"$ZAP_BIN" bootstrap vm-demo > "$actual"
+"$ZEPA_BIN" bootstrap vm-demo > "$actual"
 python3 - "$ROOT_DIR" "$actual" <<'PY'
 import json
 import pathlib
@@ -47,7 +47,7 @@ if actual.read_bytes() != expected.read_bytes():
     raise SystemExit("reference VM smoke output is not reproducible")
 
 result = json.loads(actual.read_text(encoding="utf-8"))
-if result != {"kind": "zap.bytecode_result", "schema_version": 1, "value": 6}:
+if result != {"kind": "zepa.bytecode_result", "schema_version": 1, "value": 6}:
     raise SystemExit("unexpected reference VM smoke artifact")
 
 seed = json.loads((root / "bootstrap/fixtures/metadata/platform_seed.json").read_text(encoding="utf-8"))

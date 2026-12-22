@@ -8,27 +8,27 @@ IFS=$'\n\t'
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-ZAP_BIN="${ZAP_BIN:-$ROOT_DIR/native/target/release/zap}"
-work_root=$(mktemp -d "${TMPDIR:-/tmp}/zap-race-boundary.XXXXXX")
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-$ROOT_DIR/native/target/release/zepa}}"
+work_root=$(mktemp -d "${TMPDIR:-/tmp}/zepa-race-boundary.XXXXXX")
 trap 'rm -rf "$work_root"' EXIT
 
-if [[ ! -x "$ZAP_BIN" ]]; then
-  cargo build --quiet --release --locked --manifest-path native/Cargo.toml --bin zap
+if [[ ! -x "$ZEPA_BIN" ]]; then
+  cargo build --quiet --release --locked --manifest-path native/Cargo.toml --bin zepa
 fi
-[[ -x "$ZAP_BIN" ]] || { printf 'race boundary test: missing executable: %s\n' "$ZAP_BIN" >&2; exit 2; }
+[[ -x "$ZEPA_BIN" ]] || { printf 'race boundary test: missing executable: %s\n' "$ZEPA_BIN" >&2; exit 2; }
 
 # Test 1: Filesystem race boundary - ensure no TOCTOU issues in file operations
 test_filesystem_race() {
   local project="$work_root/filesystem_race"
   mkdir -p "$project"
-  printf '[package]\nname = "filesystem_race"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zap.toml"
+  printf '[package]\nname = "filesystem_race"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zepa.toml"
   
   # Create a test that exercises file operations that could be subject to race conditions
   printf 'let file = "test.txt"\nlet content = "test content"\nwrite_text(file, content)\nlet read = read_text(file)\nassert(read == content, "file content mismatch")\n' > "$project/main.zp"
   
   output="$work_root/filesystem_race.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
+  timeout 30s "$ZEPA_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   
@@ -45,7 +45,7 @@ test_filesystem_race() {
 test_process_cleanup() {
   local project="$work_root/process_cleanup"
   mkdir -p "$project"
-  printf '[package]\nname = "process_cleanup"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zap.toml"
+  printf '[package]\nname = "process_cleanup"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zepa.toml"
   
   # Create a test that spawns a process and ensures it's cleaned up
   if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
@@ -56,7 +56,7 @@ test_process_cleanup() {
   
   output="$work_root/process_cleanup.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
+  timeout 30s "$ZEPA_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   
@@ -73,7 +73,7 @@ test_process_cleanup() {
 test_no_zombie_processes() {
   local project="$work_root/no_zombies"
   mkdir -p "$project"
-  printf '[package]\nname = "no_zombies"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zap.toml"
+  printf '[package]\nname = "no_zombies"\nversion = "0.1.0"\nmain = "main.zp"\n' > "$project/zepa.toml"
   if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
     printf 'let result = process_run("cmd", ["/C", "echo", "test"])\nassert(result["status"] == 0, "process failed")\n' > "$project/main.zp"
   else
@@ -82,7 +82,7 @@ test_no_zombie_processes() {
   
   output="$work_root/no_zombies.output"
   set +e
-  timeout 30s "$ZAP_BIN" run "$project/main.zp" >"$output" 2>&1
+  timeout 30s "$ZEPA_BIN" run "$project/main.zp" >"$output" 2>&1
   status=$?
   set -e
   

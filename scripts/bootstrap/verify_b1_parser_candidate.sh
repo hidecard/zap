@@ -2,17 +2,17 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$ROOT_DIR"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/debug/zap.exe" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
@@ -20,10 +20,10 @@ run_zap() {
 
 # Optional: regenerate missing parser-corpus golden fixtures before the
 # existence-check. Disabled by default; enable with
-#   ZAP_REGENERATE_PARSER_FIXTURES=1 bash scripts/bootstrap/verify_b1_parser_candidate.sh
+#   ZEPA_REGENERATE_PARSER_FIXTURES=1 bash scripts/bootstrap/verify_b1_parser_candidate.sh
 # The capture script requires a working Rust toolchain or a prebuilt binary;
 # see bootstrap/fixtures/parser/README.md.
-if [[ "${ZAP_REGENERATE_PARSER_FIXTURES:-0}" == "1" ]]; then
+if [[ "${ZEPA_REGENERATE_PARSER_FIXTURES:-${ZAP_REGENERATE_PARSER_FIXTURES:-0}}" == "1" ]]; then
     bash "$ROOT_DIR/scripts/bootstrap/capture_parser_fixtures.sh" --check
 fi
 
@@ -137,12 +137,12 @@ for path in "$valid_fixture" "$valid_expected" "$compound_fixture" "$compound_ex
   [[ -f "$path" ]] || { printf 'missing parser candidate fixture: %s\n' "$path" >&2; exit 2; }
 done
 
-runner=$(mktemp "$ROOT_DIR/.zap-b1-parser-candidate-runner.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b1-parser-candidate-runner.XXXXXX.zp")
 runner_rel=$(basename "$runner")
-output=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-candidate-output.XXXXXX")
-expected=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-candidate-expected.XXXXXX")
-normalized_output=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-candidate-normalized.XXXXXX")
-normalized_expected=$(mktemp "${TMPDIR:-/tmp}/zap-b1-parser-candidate-expected-normalized.XXXXXX")
+output=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-candidate-output.XXXXXX")
+expected=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-candidate-expected.XXXXXX")
+normalized_output=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-candidate-normalized.XXXXXX")
+normalized_expected=$(mktemp "${TMPDIR:-/tmp}/zepa-b1-parser-candidate-expected-normalized.XXXXXX")
 trap 'rm -f "$runner" "$output" "$expected" "$normalized_output" "$normalized_expected"' EXIT
 cat > "$runner" <<'EOF'
 import "bootstrap/b1/lexer.zp"
@@ -366,7 +366,7 @@ EOF
   cat "$option_constructors_expected"
   cat "$await_expression_expected"
 } > "$expected"
-run_zap "$runner_rel" > "$output"
+run_zepa "$runner_rel" > "$output"
 python3 - "$output" "$expected" "$normalized_output" "$normalized_expected" <<'PY'
 import json
 import pathlib
@@ -414,9 +414,9 @@ normalize_and_dump(output_path, normalized_output_path)
 normalize_and_dump(expected_path, normalized_expected_path)
 PY
 if cmp "$normalized_output" "$normalized_expected"; then
-    printf 'B1 Zap parser candidate differential passed: arithmetic AST, compound AST, and token-driven delimiter diagnostics\n'
+    printf 'B1 Zepa parser candidate differential passed: arithmetic AST, compound AST, and token-driven delimiter diagnostics\n'
 else
-    printf 'B1 Zap parser candidate differential failed\n' >&2
+    printf 'B1 Zepa parser candidate differential failed\n' >&2
     python3 -c "
 import sys
 a = open(sys.argv[1]).read()

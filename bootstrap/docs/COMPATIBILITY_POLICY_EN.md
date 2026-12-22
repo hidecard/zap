@@ -1,4 +1,4 @@
-# Zap Compatibility Policy
+# Zepa Compatibility Policy
 
 **Specification status:** Normative for B0→B4 transition
 **Owner:** `docs/COMPATIBILITY_POLICY_EN.md`
@@ -6,15 +6,15 @@
 
 ## 1. Purpose
 
-This document classifies every behavior deviation between the Rust reference implementation and the emerging Zap-owned compiler stages. It prevents Rust-accepted behavior from becoming normative by accident, and it gives users a deterministic migration path when behavior changes.
+This document classifies every behavior deviation between the Rust reference implementation and the emerging Zepa-owned compiler stages. It prevents Rust-accepted behavior from becoming normative by accident, and it gives users a deterministic migration path when behavior changes.
 
 ## 2. Behavior classes
 
 | Class | Meaning | Allowed in stable release | Required action |
 |---|---|---|---|
-| `normative` | Canonical Zap behavior defined by the language specification | Yes | None beyond specification |
+| `normative` | Canonical Zepa behavior defined by the language specification | Yes | None beyond specification |
 | `compatibility` | Accepted today but not normative; may become normative only through RFC | Yes | Document in release notes; do not introduce new `compatibility` behavior without RFC |
-| `deprecated` | Accepted today with deterministic warning; removal requires RFC and one major-version notice | Yes | Emit `ZAP-DEPRECATED-*` diagnostic; schedule removal in next major version |
+| `deprecated` | Accepted today with deterministic warning; removal requires RFC and one major-version notice | Yes | Emit `ZEPA-DEPRECATED-*` diagnostic; schedule removal in next major version |
 | `rejected` | Parser/runtime rejects with stable diagnostic | Yes | None; fixture must assert rejection |
 | `native-only` | Implementation detail with no user-visible contract | Yes | May change without notice; never expose in public API or diagnostics |
 
@@ -24,7 +24,7 @@ Every user-facing diagnostic must carry:
 
 ```json
 {
-  "code": "ZAP-LEX-001",
+  "code": "ZEPA-LEX-001",
   "severity": "error",
   "line": 1,
   "column": 1,
@@ -43,17 +43,17 @@ Every user-facing diagnostic must carry:
 ## 4. Differential verification rule
 
 During B1–B3, every owned corpus fixture must be run through both:
-1. The Zap-owned candidate path (`bootstrap/b1/lexer.zp`, `bootstrap/b1/parser.zp`, `bootstrap/b2/typecheck.zp`, etc.)
+1. The Zepa-owned candidate path (`bootstrap/b1/lexer.zp`, `bootstrap/b1/parser.zp`, `bootstrap/b2/typecheck.zp`, etc.)
 2. The Rust reference path (`cargo run -- bootstrap tokens|ast|typed-ir|diagnostics <file>`)
 
 If the outputs diverge, the divergence must be recorded as one of:
-- **Zap bug** — fix the Zap candidate
+- **Zepa bug** — fix the Zepa candidate
 - **Rust legacy** — document the Rust behavior as `compatibility` or `deprecated` in this policy, add a fixture asserting the new normative behavior, and update the specification
-- **Intentional deviation** — record in `bootstrap/contracts/DEVIATIONS.tsv` with `rule_id`, `fixture`, `rust_behavior`, `zap_behavior`, `rationale`, `version`
+- **Intentional deviation** — record in `bootstrap/contracts/DEVIATIONS.tsv` with `rule_id`, `fixture`, `rust_behavior`, `zepa_behavior`, `rationale`, `version`
 
 ## 5. No hidden fallback rule
 
-The Zap compiler MUST NOT silently invoke the Rust evaluator, parser, or type checker when the Zap-owned path fails. Fallbacks are forbidden unless:
+The Zepa compiler MUST NOT silently invoke the Rust evaluator, parser, or type checker when the Zepa-owned path fails. Fallbacks are forbidden unless:
 1. The fallback mode is explicitly opt-in via CLI flag (e.g., `--reference-oracle`)
 2. The diagnostic output clearly states which path was used
 3. The CI default runs with fallbacks disabled
@@ -86,6 +86,6 @@ A stage transition (B0→B1→B2→B3→B4) requires:
 
 After B4 certification:
 - The Rust implementation moves to `legacy/` or `reference/`
-- Normal `zap build`, `zap test`, `zap run`, `zap compiler rebuild` paths MUST NOT depend on `cargo`, `rustc`, or `rustup`
-- `zap --reference-oracle` may still use Rust for differential testing, but this mode must be explicitly requested
+- Normal `zepa build`, `zepa test`, `zepa run`, `zepa compiler rebuild` paths MUST NOT depend on `cargo`, `rustc`, or `rustup`
+- `zepa --reference-oracle` may still use Rust for differential testing, but this mode must be explicitly requested
 - Release artifacts are scanned for Rust/Cargo dependency strings; presence in the user-facing path fails the release gate

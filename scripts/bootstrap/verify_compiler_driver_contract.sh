@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the candidate compiler-driver contract and its stable Zap exports.
+# Verify the candidate compiler-driver contract and its stable Zepa exports.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
@@ -21,7 +21,7 @@ import sys, tomllib
 with open(sys.argv[1], "rb") as handle:
     data = tomllib.load(handle)
 assert data["schema_version"] == 1
-assert data["contract_id"] == "ZAP-COMPILER-DRIVER"
+assert data["contract_id"] == "ZEPA-COMPILER-DRIVER"
 assert data["status"] == "candidate"
 assert data["pipeline"]["stages"] == ["source", "typed_ir", "bytecode", "execution"]
 assert data["pipeline"]["owner"] == "bootstrap/b4/compiler_driver.zp"
@@ -42,9 +42,9 @@ grep -q 'typed_ir_promotion_blocked' "$DRIVER" || fail "typed-IR promotion must 
 if grep -q 'import "bootstrap/b4/native_independent.zp"' "$CONTRACT" "$DRIVER"; then
   fail "driver contract must not depend on the removed composite seed"
 fi
-grep -q 'ZAP_BOOTSTRAP_BIN' scripts/bootstrap/verify_b4_byte_determinism.sh || fail "byte-determinism gate must require a prebuilt seed"
-grep -q 'ZAP_BOOTSTRAP_BIN' scripts/bootstrap/verify_b4_second_stage_rebuild.sh || fail "second-stage gate must require a prebuilt seed"
-grep -q 'ZAP_BOOTSTRAP_BIN' scripts/bootstrap/verify_b4_clean_environment.sh || fail "clean-environment gate must require a prebuilt seed"
+grep -q 'ZEPA_BOOTSTRAP_BIN' scripts/bootstrap/verify_b4_byte_determinism.sh || fail "byte-determinism gate must require a prebuilt seed"
+grep -q 'ZEPA_BOOTSTRAP_BIN' scripts/bootstrap/verify_b4_second_stage_rebuild.sh || fail "second-stage gate must require a prebuilt seed"
+grep -q 'ZEPA_BOOTSTRAP_BIN' scripts/bootstrap/verify_b4_clean_environment.sh || fail "clean-environment gate must require a prebuilt seed"
 if grep -n -E 'timestamp|hostname|username|absolute_path|temp_path|pointer_address' "$DRIVER"; then
   fail "driver source contains forbidden non-deterministic metadata"
 fi

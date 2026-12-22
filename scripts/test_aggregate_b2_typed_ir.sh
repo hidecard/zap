@@ -2,7 +2,7 @@
 # Regression tests for scripts/aggregate_b2_typed_ir.sh.
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zap-b2-typed-ir-aggregate.XXXXXX")
+WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zepa-b2-typed-ir-aggregate.XXXXXX")
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 INPUT="$WORK_DIR/b2-typed-ir.csv"
@@ -19,7 +19,7 @@ printf 'owned,3,0.51,30050\n' >> "$INPUT"
 printf 'owned,4,0.49,30020\n' >> "$INPUT"
 printf 'owned,5,0.53,30080\n' >> "$INPUT"
 
-ZAP_TYPED_IR_AGG_INPUT="$INPUT" ZAP_TYPED_IR_AGG_OUTPUT="$OUTPUT" \
+ZEPA_TYPED_IR_AGG_INPUT="$INPUT" ZEPA_TYPED_IR_AGG_OUTPUT="$OUTPUT" \
   bash "$ROOT_DIR/scripts/aggregate_b2_typed_ir.sh" >/dev/null
 
 header='suite,iterations,min_seconds,mean_seconds,p95_seconds,max_seconds,stddev_seconds,variance_seconds,cv_percent,peak_rss_kb_min,peak_rss_kb_mean,peak_rss_kb_max'

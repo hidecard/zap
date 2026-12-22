@@ -1,4 +1,4 @@
-# Zap Production Load နှင့် Chaos Testing
+# Zepa Production Load နှင့် Chaos Testing
 
 Framework branch တွင် bounded standard-library test tool နှစ်ခု ထည့်ထားပါသည်။ `scripts/load_zap_host.py` သည် သတ်မှတ်ပေးထားသော endpoint အတွက် redacted latency/status report ထုတ်ပါသည်။ `scripts/chaos_zap_host.py` သည် authentication နှင့် service recovery experiment များကို opt-in ဖြင့် run လုပ်ပါသည်။ Tool နှစ်ခုလုံးသည် default အနေဖြင့် loopback target သာ သုံးပြီး remote target အတွက် explicit flag လိုအပ်ပါသည်။ မသိသော public service သို့ မတော်တဆ traffic မပို့ပါ။
 
@@ -12,7 +12,7 @@ Load test ကို local/staging smoke test၊ production canary တွင် s
 | Ramp | Canary တစ်ခု၏ saturation စတင်သည့်နေရာရှာခြင်း | 60 seconds၊ workers 8–32 |
 | Soak | Leak၊ pool starvation နှင့် cache churn ရှာခြင်း | 10–30 minutes၊ approved steady rate |
 
-Script သည် duration နှင့် concurrency နှစ်ခုလုံး bounded ဖြစ်ပါသည်။ Bearer token ကို command line တွင် မပေးဘဲ `ZAP_LOAD_BEARER_TOKEN` environment မှ ဖတ်ပြီး token ကို မပြန်ထုတ်ပါ။ Remote test အတွက် `--allow-remote` လိုအပ်သဖြင့် approved host/canary window တွင်သာ သုံးပါ။
+Script သည် duration နှင့် concurrency နှစ်ခုလုံး bounded ဖြစ်ပါသည်။ Bearer token ကို command line တွင် မပေးဘဲ `ZEPA_LOAD_BEARER_TOKEN` environment မှ ဖတ်ပြီး token ကို မပြန်ထုတ်ပါ။ Remote test အတွက် `--allow-remote` လိုအပ်သဖြင့် approved host/canary window တွင်သာ သုံးပါ။
 
 ### Health endpoint smoke test
 
@@ -29,7 +29,7 @@ python3 scripts/load_zap_host.py \
 ### Authenticated API canary
 
 ```bash
-export ZAP_LOAD_BEARER_TOKEN="$(security-tool read zap/staging/load-token)"
+export ZEPA_LOAD_BEARER_TOKEN="$(security-tool read zepa/staging/load-token)"
 python3 scripts/load_zap_host.py \
   --url https://api.example.com/api/users \
   --allow-remote \
@@ -38,7 +38,7 @@ python3 scripts/load_zap_host.py \
   --max-p95-ms 500 \
   --min-success-ratio 0.995 \
   --output target/load-api-canary.json
-unset ZAP_LOAD_BEARER_TOKEN
+unset ZEPA_LOAD_BEARER_TOKEN
 ```
 
 Short-lived၊ least-privilege test token သုံးပါ။ Production administrator token၊ refresh token သို့မဟုတ် user session မှ ကူးထားသော token ကို မသုံးရပါ။ Load test အတွက် read-only path သုံးပြီး synthetic data create လုပ်မည့်အခါ test plan ထဲ cleanup ထည့်ထားရမည်။

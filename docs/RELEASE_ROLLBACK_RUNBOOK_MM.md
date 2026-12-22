@@ -1,8 +1,8 @@
-# Zap Release Rollback နှင့် Quarantine လုပ်ငန်းစဉ်လမ်းညွှန်
+# Zepa Release Rollback နှင့် Quarantine လုပ်ငန်းစဉ်လမ်းညွှန်
 
 ## ရည်ရွယ်ချက်
 
-ဤလုပ်ငန်းစဉ်လမ်းညွှန်သည် မပြည့်စုံသော၊ verify မလုပ်နိုင်သော၊ tamper ဖြစ်နိုင်သော သို့မဟုတ် လုပ်ငန်းလည်ပတ်မှုအတွက် မလုံခြုံသော Zap release တစ်ခုကို ထိန်းချုပ်တုံ့ပြန်ရန် သတ်မှတ်ထားပါသည်။ ၎င်းသည် v2.1-E release pipeline အတွက် သက်ဆိုင်ပြီး GitHub Release assets၊ platform installers၊ checksums၊ signatures၊ provenance metadata နှင့် registry deployment reference များကို အကျုံးဝင်ပါသည်။
+ဤလုပ်ငန်းစဉ်လမ်းညွှန်သည် မပြည့်စုံသော၊ verify မလုပ်နိုင်သော၊ tamper ဖြစ်နိုင်သော သို့မဟုတ် လုပ်ငန်းလည်ပတ်မှုအတွက် မလုံခြုံသော Zepa release တစ်ခုကို ထိန်းချုပ်တုံ့ပြန်ရန် သတ်မှတ်ထားပါသည်။ ၎င်းသည် v2.1-E release pipeline အတွက် သက်ဆိုင်ပြီး GitHub Release assets၊ platform installers၊ checksums၊ signatures၊ provenance metadata နှင့် registry deployment reference များကို အကျုံးဝင်ပါသည်။
 
 Rollback သည် ထိန်းချုပ်ထားသော ပြောင်းလဲမှုတစ်ခုဖြစ်ပါသည်။ အထောက်အထားများကို မဖျက်ရ၊ ရှိပြီးသား tag ကို ပြန်ရေးရ၊ publish လုပ်ထားသော asset ကို မည်သူမျှမသိဘဲ အစားထိုးရပါ။ ထိခိုက်နေသော release ကို quarantine လုပ်ပြီး logs နှင့် hashes များကို ထိန်းသိမ်းကာ incident ပြန်လည်သုံးသပ်ချိန်အထိ last known-good release သို့ အသုံးပြုသူများကို ညွှန်ပြရပါမည်။
 
@@ -45,10 +45,10 @@ docs/RELEASE_ROLLBACK_RUNBOOK_MM.md
 Published assets များကို သီးခြား isolated directory ထဲသို့ download လုပ်ပြီး public verification key ကို `GNUPGHOME` မှတစ်ဆင့် ရရှိစေကာ verification script ကို run ပါ။
 
 ```bash
-mkdir -m 700 /tmp/zap-release-incident
+mkdir -m 700 /tmp/zepa-release-incident
 # အတည်ပြုထားသော GitHub/registry လုပ်ထုံးလုပ်နည်းဖြင့် assets များကို download လုပ်ပါ။
 GNUPGHOME=/secure/verification/gnupg \
-  bash scripts/verify_published_release.sh 2.1.0 /tmp/zap-release-incident
+  bash scripts/verify_published_release.sh 2.1.0 /tmp/zepa-release-incident
 ```
 
 Verifier output၊ manifest၊ provenance file၊ aggregate checksum file၊ signature files၊ artifact listing နှင့် သက်ဆိုင်သော CI logs များကို incident evidence အဖြစ် သိမ်းဆည်းပါ။ Manifest ထဲရှိ commit နှင့် release ref ကို ရည်ရွယ်ထားသော source commit နှင့် တိုက်စစ်ပါ။ မကိုက်ညီပါက release integrity failure ဖြစ်ပါသည်။

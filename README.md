@@ -1,20 +1,22 @@
-# Zap — AI-Native Programming Language
+# Zepa — AI-Native Programming Language
 
-![Zap AI-Native Programming Language banner](assets/branding/zap-banner.png)
+![Zepa AI-Native Programming Language banner](assets/branding/zap-banner.png)
 
-[![Zap CI](https://github.com/hidecard/zap/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zap/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/hidecard/zap?display_name=tag&sort=semver&color=2ea44f)](https://github.com/hidecard/zap/releases/latest)
+[![Zepa CI](https://github.com/hidecard/zepa/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zepa/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/hidecard/zepa?display_name=tag&sort=semver&color=2ea44f)](https://github.com/hidecard/zepa/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](https://github.com/hidecard/zap/actions)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](https://github.com/hidecard/zepa/actions)
 [![Source: .zp](https://img.shields.io/badge/source-.zp-8A2BE2.svg)](README.md)
 
-**Documentation:** [English](README.md) · [မြန်မာ](README_MM.md) · [Documentation hub](docs/DOCUMENTATION_NAVIGATION_EN.md) · [Language Guide](docs/LEARN_ZAP_EN.md)
+**Documentation:** [English](README.md) · [မြန်မာ](README_MM.md) · [Documentation hub](docs/DOCUMENTATION_NAVIGATION_EN.md) · [Language Guide](docs/LEARN_ZEPA_EN.md)
 
-**VS Code:** [ZapLang for VS Code](https://marketplace.visualstudio.com/items?itemName=ArkarYan.zaplang-support) — syntax highlighting, LSP diagnostics, run/check/format commands.
+**VS Code:** [ZepaLang for VS Code](https://marketplace.visualstudio.com/items?itemName=ArkarYan.zaplang-support) — syntax highlighting, LSP diagnostics, run/check/format commands.
 
-> **Zap** is an AI-native, readable general-purpose programming language with `.zp` source files, indentation-based blocks, optional type checking, explicit modules, structured errors, and a standalone native runtime. Its tools and project contracts are designed so both people and AI agents can inspect, build, test, debug, and maintain Zap projects reliably.
+> **Zepa** is an AI-native, readable general-purpose programming language with `.zp` source files, indentation-based blocks, optional type checking, explicit modules, structured errors, and a standalone native runtime. Its tools and project contracts are designed so both people and AI agents can inspect, build, test, debug, and maintain Zepa projects reliably.
 
-Zap is distributed as a native executable. After Zap is installed, a project can be created, checked, built, tested, and served without installing Python, Node.js, Java, or Rust as application runtime dependencies. HTML, CSS, plain JavaScript, or the built output of React, Vue, Svelte, and other frontend tools can be placed under the project’s `public/` directory and served by Zap.
+Zepa is distributed as a native executable. After Zepa is installed, a project can be created, checked, built, tested, and served without installing Python, Node.js, Java, or Rust as application runtime dependencies. HTML, CSS, plain JavaScript, or the built output of React, Vue, Svelte, and other frontend tools can be placed under the project’s `public/` directory and served by Zepa.
+
+> **Renamed:** Zepa was formerly called Zap. The `.zp` extension is unchanged; legacy `zap.toml`/`zap.lock`, `ZAP_*` environment variables, and other pre-rename names are still read as fallbacks. See the changelog for details.
 
 ## AI-Native Programming Language — Current Release
 
@@ -22,71 +24,71 @@ Zap is distributed as a native executable. After Zap is installed, a project can
 |---|---|
 | Current release line | `v2.11.19` |
 | Source files | `.zp`, commonly `main.zp` |
-| Project manifest | `zap.toml` |
-| Lockfile | `zap.lock` |
+| Project manifest | `zepa.toml` |
+| Lockfile | `zepa.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64, Windows x86_64, macOS ARM64 |
-| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zap-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324); Rust remains reference owner of complete semantics (see boundary below) |
+| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zepa-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324); Rust remains reference owner of complete semantics (see boundary below) |
 | Reference implementation | Rust native CLI/runtime remains the owner of complete semantics |
 | License | MIT |
-| Repository | [github.com/hidecard/zap](https://github.com/hidecard/zap) |
-| Releases | [GitHub Releases](https://github.com/hidecard/zap/releases) |
+| Repository | [github.com/hidecard/zepa](https://github.com/hidecard/zepa) |
+| Releases | [GitHub Releases](https://github.com/hidecard/zepa/releases) |
 | Current status | [Canonical current-status page](docs/CURRENT_STATUS_EN.md) |
 
 ## Install the AI-Native Programming Language
 
-Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zap/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zap` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.11.19; Intel Mac users build from source (Development below).
+Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.11.19; Intel Mac users build from source (Development below).
 
 ### Linux
 
 ```bash
-tar -xzf zap-2.11.19-linux-x86_64.tar.gz
-cd zap
+tar -xzf zepa-2.11.19-linux-x86_64.tar.gz
+cd zepa
 bash install.sh
-zap --version
+zepa --version
 ```
 
 ### macOS ARM64
 
 ```bash
-tar -xzf zap-2.11.19-macos-arm64.tar.gz
-cd zap
+tar -xzf zepa-2.11.19-macos-arm64.tar.gz
+cd zepa
 chmod +x install.sh
 ./install.sh
-zap --version
+zepa --version
 ```
 
 ### Windows
 
-The expected archive is `zap-2.11.19-windows-x86_64.zip`.
+The expected archive is `zepa-2.11.19-windows-x86_64.zip`.
 
 ```bat
-cd C:\Zap
+cd C:\Zepa
 install_windows.bat
-zap.exe --version
+zepa.exe --version
 ```
 
-If you do not have administrator access, keep the executable in a user-owned directory and add that directory to `PATH`. The [complete Language Guide](docs/LEARN_ZAP_EN.md) contains platform-specific installation and verification details.
+If you do not have administrator access, keep the executable in a user-owned directory and add that directory to `PATH`. The [complete Language Guide](docs/LEARN_ZEPA_EN.md) contains platform-specific installation and verification details.
 
-## Create an AI-Native Zap Project
+## Create an AI-Native Zepa Project
 
-Zap intentionally uses a simple, user-managed project workflow. There is no Django-style `startapp` command and no hidden app registry.
+Zepa intentionally uses a simple, user-managed project workflow. There is no Django-style `startapp` command and no hidden app registry.
 
 ```bash
-zap new my_app
+zepa new my_app
 cd my_app
-zap check
-zap build --locked
-zap test tests
-zap dev
+zepa check
+zepa build --locked
+zepa test tests
+zepa dev
 ```
 
 The single generator creates the following structure:
 
 ```text
 my_app/
-├── zap.toml
-├── zap.lock
+├── zepa.toml
+├── zepa.lock
 ├── main.zp
 ├── web.zp
 ├── server.zp
@@ -103,28 +105,28 @@ my_app/
 
 These are ordinary user-owned directories. Add, remove, rename, and organize modules directly inside the project as it grows. Use `models/` for data shape and validation, `functions/` for business logic, `ui/` for browser UI metadata, `routes/` for HTTP routes, `middleware/` for request/response policy, `migrations/` for schema changes, `admin/` for optional administration registrations, `public/` for browser assets, and `tests/` for executable checks.
 
-## First Zap Program
+## First Zepa Program
 
 Create `hello.zp`:
 
-```zap
+```zepa
 fn greet(name: text) -> text:
     return "Hello, " + name
 
-say greet("Zap")
+say greet("Zepa")
 ```
 
 Run it with:
 
 ```bash
-zap hello.zp
+zepa hello.zp
 # or
-zap run hello.zp
+zepa run hello.zp
 ```
 
 ## Language at a Glance
 
-```zap
+```zepa
 let scores: list<number> = [80, 45, 90]
 
 fn passed(score: number) -> bool:
@@ -139,38 +141,38 @@ The language includes text, numbers, booleans, lists, maps, objects, functions, 
 
 ## AI-Native Developer Documentation
 
-Zap follows an AI-native development roadmap: first complete compiler correctness and B4 self-hosting, then strengthen language/runtime reliability, developer tooling, machine-readable project interfaces, permission-aware agent tools, real-world application workflows, provider-neutral AI contracts, and community adoption. The roadmap does not treat scaffolding as production readiness. See the [AI-native roadmap](docs/ROADMAP_EN.md), [remaining implementation plan](TODO_REMAINING_PLAN.md), and [current status](docs/CURRENT_STATUS_EN.md).
+Zepa follows an AI-native development roadmap: first complete compiler correctness and B4 self-hosting, then strengthen language/runtime reliability, developer tooling, machine-readable project interfaces, permission-aware agent tools, real-world application workflows, provider-neutral AI contracts, and community adoption. The roadmap does not treat scaffolding as production readiness. See the [AI-native roadmap](docs/ROADMAP_EN.md), [remaining implementation plan](TODO_REMAINING_PLAN.md), and [current status](docs/CURRENT_STATUS_EN.md).
 
 | Need | Start here |
 |---|---|
-| Install and learn Zap from beginner to advanced | [English Language Guide](docs/LEARN_ZAP_EN.md) · [မြန်မာ Language Guide](docs/LEARN_ZAP_MM.md) |
+| Install and learn Zepa from beginner to advanced | [English Language Guide](docs/LEARN_ZEPA_EN.md) · [မြန်မာ Language Guide](docs/LEARN_ZEPA_MM.md) |
 | Searchable syntax reference | [English syntax](docs/SYNTAX_GUIDE_EN.md) · [မြန်မာ syntax](docs/SYNTAX_GUIDE.md) |
 | Normative language behavior | [English specification](docs/LANGUAGE_SPEC_EN.md) · [မြန်မာ specification](docs/LANGUAGE_SPEC_MM.md) |
 | Standard library | [English index](docs/STDLIB_INDEX_EN.md) · [မြန်မာ index](docs/STDLIB_INDEX_MM.md) |
 | Package and lockfile workflow | [English package guide](docs/PACKAGE_EN.md) · [မြန်မာ package guide](docs/PACKAGE.md) |
-| Web framework and frontend integration | [Zap Web guide](docs/ZAP_WEB_NATIVE_EN.md) · [Frontend integration](docs/FRONTEND_INTEGRATION_EN.md) |
+| Web framework and frontend integration | [Zepa Web guide](docs/ZEPA_WEB_NATIVE_EN.md) · [Frontend integration](docs/FRONTEND_INTEGRATION_EN.md) |
 | Runtime, memory, and async boundaries | [Runtime state](docs/RUNTIME_STATE_EN.md) · [Memory contract](docs/MEMORY_BUDGET_OBJECT_STORE_EN.md) · [Async boundaries](docs/ASYNC_BOUNDARIES_EN.md) |
-| Host adapter and deployment | [Host guide](docs/ZAP_HOST_EN.md) · [Deployment guide](docs/DEPLOYMENT_EN.md) · [Cloud deployment guide](docs/DEPLOYMENT_CLOUD_EN.md) |
+| Host adapter and deployment | [Host guide](docs/ZEPA_HOST_EN.md) · [Deployment guide](docs/DEPLOYMENT_EN.md) · [Cloud deployment guide](docs/DEPLOYMENT_CLOUD_EN.md) |
 | Roadmap and planning | [Roadmap](docs/ROADMAP_EN.md) · [Repository structure](docs/REPO_STRUCTURE.md) · [B4 certification plan](docs/B4_CERTIFICATION_ACTION_PLAN.md) · [Database strategy](docs/DATABASE_PROVIDER_STRATEGY_EN.md) · [Adoption tracker](docs/M7_ADOPTION_TRACKER.md) |
 | Burmese documentation navigation | [မြန်မာ documentation hub](docs/DOCUMENTATION_NAVIGATION_MM.md) |
 
 ## AI-Native CLI Essentials
 
 ```bash
-zap file.zp                 # run a source file
-zap new my_app               # create a complete user-managed Web project
-zap check .                  # validate a Zap project directory
-zap check --json .           # emit structured diagnostics
-zap build --locked .         # validate reproducible build inputs
-zap test tests               # run Zap tests
-zap fmt main.zp              # format source
-zap lint main.zp             # report style issues
-zap lock                    # generate canonical lock data
-zap install                 # validate locked dependencies
-zap update                  # regenerate lock data after manifest changes
-zap web check               # validate Web configuration
-zap dev                     # start the bounded development server
-zap --help                  # show all commands
+zepa file.zp                 # run a source file
+zepa new my_app               # create a complete user-managed Web project
+zepa check .                  # validate a Zepa project directory
+zepa check --json .           # emit structured diagnostics
+zepa build --locked .         # validate reproducible build inputs
+zepa test tests               # run Zepa tests
+zepa fmt main.zp              # format source
+zepa lint main.zp             # report style issues
+zepa lock                    # generate canonical lock data
+zepa install                 # validate locked dependencies
+zepa update                  # regenerate lock data after manifest changes
+zepa web check               # validate Web configuration
+zepa dev                     # start the bounded development server
+zepa --help                  # show all commands
 ```
 
 ## Application and Frontend Integration
@@ -181,7 +183,7 @@ Plain HTML, CSS, and JavaScript work without a JavaScript runtime in production:
 <script type="module" src="/assets/app.js"></script>
 ```
 
-A React, Vue, Svelte, or other frontend project may be built separately and its output copied into `public/`. Zap serves the resulting files; it does not require npm or Node.js at deployment time. Keep API route declarations in `routes/` and browser assets in `public/` as described in the [frontend integration guide](docs/FRONTEND_INTEGRATION_EN.md).
+A React, Vue, Svelte, or other frontend project may be built separately and its output copied into `public/`. Zepa serves the resulting files; it does not require npm or Node.js at deployment time. Keep API route declarations in `routes/` and browser assets in `public/` as described in the [frontend integration guide](docs/FRONTEND_INTEGRATION_EN.md).
 
 ## What Is Implemented and What Is Deferred
 
@@ -189,25 +191,25 @@ The current stable direction covers the `.zp` language core, native CLI, project
 
 ### Bootstrap and self-hosting status
 
-Zap's B4 acceptance contract is **certified**: genuine Zap-produced-seed evidence passed on all three platforms in CI run [50457457324](https://github.com/hidecard/zap/actions/runs/50457457324) (head `687b11e3`), covering validation parity, the Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, and byte determinism. The Rust native implementation remains the reference owner for complete semantics; certification covers the B4 acceptance contract, not a claim that the shipped Rust CLI is Zap-owned or production Zap-only. Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along.
+Zepa's B4 acceptance contract is **certified**: genuine Zepa-produced-seed evidence passed on all three platforms in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) (head `687b11e3`), covering validation parity, the Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, and byte determinism. The Rust native implementation remains the reference owner for complete semantics; certification covers the B4 acceptance contract, not a claim that the shipped Rust CLI is Zepa-owned or production Zepa-only. Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along.
 
 **Proven state (2026-12-19, master `687b11e3`):**
 
-- Zap-owned VM coverage is **66/66 opcodes + 31/31 builtins, CI-proven**, and the seed lowering gate runs **1,263 fixtures in CI**.
+- Zepa-owned VM coverage is **66/66 opcodes + 31/31 builtins, CI-proven**, and the seed lowering gate runs **1,263 fixtures in CI**.
 - Runner slices r1–r3 are in: single-file running, import inlining, and guest `argv`.
 - General-purpose seed slices s1–s3 are in: `seed_main` entry and its exit surface.
-- Seed frontend slices: f1 `try`/`except`, f2 `break`/`continue`, and f3 field/method access are landed; the f3 guard fix (`306ad5c3`) passed CI run [49934258199](https://github.com/hidecard/zap/actions/runs/49934258199) (all jobs success except Sonar, which was cancelled). f4 (class definitions) is landed with CI green after the stale-host-while-condition guard fix (`fd6e6e20`), and f5 (import/export statement lowering and nested-fn closures) is landed with CI green after the parse-shape fix (`22c0729a`, CI run [50053465353](https://github.com/hidecard/zap/actions/runs/50053465353); Rust quality checks success including seed lowering 1,263 fixtures and VM opcode coverage).
-- **B4 certified:** the genuine Zap-produced seed (not the cargo Rust seed) passed the full evidence chain on Linux x86_64, Windows x86_64, and macOS ARM64; `certification_ready=true` and `rust_free_provenance=true` now apply to Zap-produced seeds only (cargo-built seeds remain `false`). The `stdlib_catalog` update remains held pending its own go-ahead.
+- Seed frontend slices: f1 `try`/`except`, f2 `break`/`continue`, and f3 field/method access are landed; the f3 guard fix (`306ad5c3`) passed CI run [49934258199](https://github.com/hidecard/zepa/actions/runs/49934258199) (all jobs success except Sonar, which was cancelled). f4 (class definitions) is landed with CI green after the stale-host-while-condition guard fix (`fd6e6e20`), and f5 (import/export statement lowering and nested-fn closures) is landed with CI green after the parse-shape fix (`22c0729a`, CI run [50053465353](https://github.com/hidecard/zepa/actions/runs/50053465353); Rust quality checks success including seed lowering 1,263 fixtures and VM opcode coverage).
+- **B4 certified:** the genuine Zepa-produced seed (not the cargo Rust seed) passed the full evidence chain on Linux x86_64, Windows x86_64, and macOS ARM64; `certification_ready=true` and `rust_free_provenance=true` now apply to Zepa-produced seeds only (cargo-built seeds remain `false`). The `stdlib_catalog` update remains held pending its own go-ahead.
 
-B4 certification is scoped to the acceptance contract and its evidence chain; it does not mean the shipped Rust CLI is Zap-owned or that Zap is production Zap-only.
+B4 certification is scoped to the acceptance contract and its evidence chain; it does not mean the shipped Rust CLI is Zepa-owned or that Zepa is production Zepa-only.
 
-Zap is now in a **compiler maturity phase**: P0 parser completeness, complete type inference, general typed-IR production, and diagnostic parity; then P1 runtime/package reliability and reproducible builds; P2 machine-readable AI interfaces and stdlib; P3 real-world validation and community. Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, and package/build ownership remain future roadmap work beyond the certified B4 acceptance scope. Do not interpret certification as fully Zap-only production ownership. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
+Zepa is now in a **compiler maturity phase**: P0 parser completeness, complete type inference, general typed-IR production, and diagnostic parity; then P1 runtime/package reliability and reproducible builds; P2 machine-readable AI interfaces and stdlib; P3 real-world validation and community. Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, and package/build ownership remain future roadmap work beyond the certified B4 acceptance scope. Do not interpret certification as fully Zepa-only production ownership. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
 
 A complete ORM, provider-neutral production migration platform, user-defined trait syntax, production asynchronous I/O reactor, cross-file semantic rename, template compiler, and hidden app registry are not claimed as complete. Their status is tracked in the same specification and release documentation.
 
 ## Development and AI-Agent Contribution Workflow
 
-Zap itself is implemented in Rust. To build the runtime from source, install the pinned toolchain described by `rust-toolchain.toml`, then run:
+Zepa itself is implemented in Rust. To build the runtime from source, install the pinned toolchain described by `rust-toolchain.toml`, then run:
 
 ```bash
 cargo test --manifest-path native/Cargo.toml --all-targets
@@ -218,8 +220,8 @@ Before contributing, run `make doctor` to distinguish missing environment prereq
 
 ## Release provenance
 
-The current source baseline is v2.11.19. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zap/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
+The current source baseline is v2.11.19. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zepa/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
 
 ## License
 
-Zap is released under the [MIT License](LICENSE).
+Zepa is released under the [MIT License](LICENSE).

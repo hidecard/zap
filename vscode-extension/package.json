@@ -1,7 +1,7 @@
 {
-  "name": "zap-language-support",
-  "displayName": "Zap Language Support",
-  "description": "Syntax highlighting, LSP completion, signature help, hover, definitions, formatting, diagnostics, and run support for the Zap programming language.",
+  "name": "zepa-language-support",
+  "displayName": "Zepa Language Support",
+  "description": "Syntax highlighting, LSP completion, signature help, hover, definitions, formatting, diagnostics, and run support for the Zepa programming language.",
   "version": "2.11.19",
   "publisher": "ArkarYan",
   "license": "MIT",
@@ -9,109 +9,109 @@
     "vscode": ">=1.85.0"
   },
   "categories": ["Programming Languages", "Linters"],
-  "keywords": ["zap", "zap-language", "zp", "language-server"],
+  "keywords": ["zepa", "zepa-language", "zp", "language-server"],
   "activationEvents": [
-    "onLanguage:zap",
-    "onCommand:zap.runFile",
-    "onCommand:zap.checkWorkspace",
-    "onCommand:zap.restartDiagnostics"
+    "onLanguage:zepa",
+    "onCommand:zepa.runFile",
+    "onCommand:zepa.checkWorkspace",
+    "onCommand:zepa.restartDiagnostics"
   ],
   "main": "extension.js",
   "contributes": {
     "languages": [
       {
-        "id": "zap",
-        "aliases": ["Zap", "zap"],
+        "id": "zepa",
+        "aliases": ["Zepa", "zepa"],
         "extensions": [".zp"],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "zap",
-        "scopeName": "source.zap",
-        "path": "./syntaxes/zap.tmLanguage.json"
+        "language": "zepa",
+        "scopeName": "source.zepa",
+        "path": "./syntaxes/zepa.tmLanguage.json"
       }
     ],
     "snippets": [
       {
-        "language": "zap",
-        "path": "./snippets/zap.json"
+        "language": "zepa",
+        "path": "./snippets/zepa.json"
       }
     ],
     "commands": [
       {
-        "command": "zap.runFile",
-        "title": "Zap: Run Current File",
+        "command": "zepa.runFile",
+        "title": "Zepa: Run Current File",
         "icon": "$(play)"
       },
       {
-        "command": "zap.checkWorkspace",
-        "title": "Zap: Check Workspace",
+        "command": "zepa.checkWorkspace",
+        "title": "Zepa: Check Workspace",
         "icon": "$(check)"
       },
       {
-        "command": "zap.restartDiagnostics",
-        "title": "Zap: Restart Diagnostics",
+        "command": "zepa.restartDiagnostics",
+        "title": "Zepa: Restart Diagnostics",
         "icon": "$(refresh)"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "zap.runFile",
-          "when": "editorLangId == zap",
+          "command": "zepa.runFile",
+          "when": "editorLangId == zepa",
           "group": "navigation@1"
         }
       ],
       "editor/context": [
         {
-          "command": "zap.runFile",
-          "when": "editorLangId == zap",
-          "group": "zap@1"
+          "command": "zepa.runFile",
+          "when": "editorLangId == zepa",
+          "group": "zepa@1"
         }
       ],
       "commandPalette": [
         {
-          "command": "zap.runFile"
+          "command": "zepa.runFile"
         },
         {
-          "command": "zap.checkWorkspace"
+          "command": "zepa.checkWorkspace"
         },
         {
-          "command": "zap.restartDiagnostics"
+          "command": "zepa.restartDiagnostics"
         }
       ]
     },
     "configuration": {
-      "title": "Zap",
+      "title": "Zepa",
       "properties": {
-        "zap.executable": {
+        "zepa.executable": {
           "type": "string",
-          "default": "zap",
-          "description": "Path or command name for the Zap CLI executable."
+          "default": "zepa",
+          "description": "Path or command name for the Zepa CLI executable."
         },
-        "zap.enableLsp": {
+        "zepa.enableLsp": {
           "type": "boolean",
           "default": true,
-          "description": "Launch the Zap stdio language server for completion, signature help, hover, definitions, formatting, symbols, and diagnostics."
+          "description": "Launch the Zepa stdio language server for completion, signature help, hover, definitions, formatting, symbols, and diagnostics."
         },
-        "zap.enableDiagnostics": {
+        "zepa.enableDiagnostics": {
           "type": "boolean",
           "default": true,
-          "description": "Run `zap check --json` and show diagnostics for the active workspace."
+          "description": "Run `zepa check --json` and show diagnostics for the active workspace."
         },
-        "zap.diagnosticDelay": {
+        "zepa.diagnosticDelay": {
           "type": "number",
           "default": 350,
           "minimum": 100,
           "maximum": 3000,
-          "description": "Delay in milliseconds before checking a changed Zap file."
+          "description": "Delay in milliseconds before checking a changed Zepa file."
         },
-        "zap.runInTerminal": {
+        "zepa.runInTerminal": {
           "type": "boolean",
           "default": true,
-          "description": "Run Zap files in the integrated terminal instead of an output channel."
+          "description": "Run Zepa files in the integrated terminal instead of an output channel."
         }
       }
     }

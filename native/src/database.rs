@@ -11,8 +11,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::ast::{parse_program, Expr, Literal, Stmt};
 use crate::{read_limited_text, Value};
 
-const DEFAULT_DATABASE_URL: &str = "data/zap.sqlite3";
-const MIGRATION_TABLE: &str = "__zap_migrations";
+const DEFAULT_DATABASE_URL: &str = "data/zepa.sqlite3";
+const MIGRATION_TABLE: &str = "__zepa_migrations";
+const LEGACY_MIGRATION_TABLE: &str = "__zap_migrations";
 const MAX_MIGRATIONS: usize = 1024;
 const MAX_OPERATIONS_PER_MIGRATION: usize = 256;
 const MAX_IDENTIFIER_BYTES: usize = 64;
@@ -118,23 +119,23 @@ fn parse_database_fields(manifest: &str) -> Result<Option<DatabaseConfig>, Strin
             continue;
         }
         let Some((key, raw_value)) = line.split_once('=') else {
-            return Err(format!("zap.toml: invalid database entry `{line}`"));
+            return Err(format!("zepa.toml: invalid database entry `{line}`"));
         };
         let key = key.trim();
         if !matches!(key, "driver" | "url") {
-            return Err(format!("zap.toml: unknown Database field `{key}`"));
+            return Err(format!("zepa.toml: unknown Database field `{key}`"));
         }
         if fields
             .insert(
                 key.to_string(),
                 parse_quoted_value(
                     raw_value.trim(),
-                    &format!("zap.toml: Database field `{key}`"),
+                    &format!("zepa.toml: Database field `{key}`"),
                 )?,
             )
             .is_some()
         {
-            return Err(format!("zap.toml: duplicate Database field `{key}`"));
+            return Err(format!("zepa.toml: duplicate Database field `{key}`"));
         }
     }
     if !saw_database {
@@ -142,18 +143,18 @@ fn parse_database_fields(manifest: &str) -> Result<Option<DatabaseConfig>, Strin
     }
     let driver = fields
         .remove("driver")
-        .ok_or("zap.toml: Database field `driver` is required".to_string())?;
+        .ok_or("zepa.toml: Database field `driver` is required".to_string())?;
     let url = fields
         .remove("url")
-        .ok_or("zap.toml: Database field `url` is required".to_string())?;
+        .ok_or("zepa.toml: Database field `url` is required".to_string())?;
     if driver != "sqlite" {
         return Err(format!(
-            "zap.toml: unsupported database driver `{driver}`; only `sqlite` is implemented"
+            "zepa.toml: unsupported database driver `{driver}`; only `sqlite` is implemented"
         ));
     }
     if url != ":memory:" {
         let path = url.strip_prefix("sqlite://").unwrap_or(&url);
-        safe_relative_path(path, "zap.toml: Database url")?;
+        safe_relative_path(path, "zepa.toml: Database url")?;
     }
     Ok(Some(DatabaseConfig { driver, url }))
 }
@@ -164,7 +165,7 @@ pub(crate) fn validate_database_manifest(manifest: &str) -> Result<(), String> {
 }
 
 pub(crate) fn database_config(dir: &Path) -> Result<DatabaseConfig, String> {
-    let manifest = read_limited_text(&dir.join("zap.toml"), "manifest read")?;
+    let manifest = read_limited_text(&dir.join("zepa.toml"), "manifest read")?;
     Ok(
         parse_database_fields(&manifest)?.unwrap_or_else(|| DatabaseConfig {
             driver: "sqlite".into(),
@@ -177,7 +178,7 @@ fn resolved_database_url(
     dir: &Path,
     config: &DatabaseConfig,
 ) -> Result<(String, Option<PathBuf>), String> {
-    let from_environment = env::var("ZAP_DATABASE_URL").ok();
+    let from_environment = crate::env_compat::env_var("ZEPA_DATABASE_URL").ok();
     let raw = from_environment
         .as_deref()
         .unwrap_or(config.url.as_str())
@@ -194,7 +195,7 @@ fn resolved_database_url(
     let path_text = raw.strip_prefix("sqlite://").unwrap_or(raw);
     let path = PathBuf::from(path_text);
     if from_environment.is_none() {
-        safe_relative_path(path_text, "zap.toml: Database url")?;
+        safe_relative_path(path_text, "zepa.toml: Database url")?;
     }
     if path_text.is_empty()
         || path
@@ -454,7 +455,7 @@ fn load_migration(path: &Path) -> Result<MigrationSpec, String> {
 }
 
 fn migration_directory(dir: &Path) -> Result<PathBuf, String> {
-    let manifest = read_limited_text(&dir.join("zap.toml"), "manifest read")?;
+    let manifest = read_limited_text(&dir.join("zepa.toml"), "manifest read")?;
     let mut in_web = false;
     let mut migrations = None;
     for raw_line in manifest.lines() {
@@ -470,13 +471,13 @@ fn migration_directory(dir: &Path) -> Result<PathBuf, String> {
             if key.trim() == "migrations" {
                 migrations = Some(parse_quoted_value(
                     value.trim(),
-                    "zap.toml: Web migrations",
+                    "zepa.toml: Web migrations",
                 )?);
             }
         }
     }
-    let value = migrations.ok_or("zap.toml: Web field `migrations` is required".to_string())?;
-    safe_relative_path(&value, "zap.toml: Web migrations")?;
+    let value = migrations.ok_or("zepa.toml: Web field `migrations` is required".to_string())?;
+    safe_relative_path(&value, "zepa.toml: Web migrations")?;
     Ok(dir.join(value))
 }
 
@@ -816,21 +817,29 @@ impl<'connection> SqliteTransaction<'connection> {
     }
 }
 
-fn read_applied(connection: &Connection) -> Result<BTreeMap<String, String>, String> {
+fn migration_table_exists(connection: &Connection, table: &str) -> Result<bool, String> {
     let exists: i64 = connection
         .query_row(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
-            params![MIGRATION_TABLE],
+            params![table],
             |row| row.get(0),
         )
         .map_err(|error| format!("SQLite migration ledger check failed: {error}"))?;
-    if exists == 0 {
+    Ok(exists != 0)
+}
+
+fn read_applied(connection: &Connection) -> Result<BTreeMap<String, String>, String> {
+    // Dual-read: databases created before the rename carry the legacy
+    // `__zap_migrations` ledger; apply_migrations renames it in place.
+    let table = if migration_table_exists(connection, MIGRATION_TABLE)? {
+        MIGRATION_TABLE
+    } else if migration_table_exists(connection, LEGACY_MIGRATION_TABLE)? {
+        LEGACY_MIGRATION_TABLE
+    } else {
         return Ok(BTreeMap::new());
-    }
+    };
     let mut statement = connection
-        .prepare(&format!(
-            "SELECT id, checksum FROM \"{MIGRATION_TABLE}\" ORDER BY id"
-        ))
+        .prepare(&format!("SELECT id, checksum FROM \"{table}\" ORDER BY id"))
         .map_err(|error| format!("SQLite migration ledger read failed: {error}"))?;
     let rows = statement
         .query_map([], |row| {
@@ -873,7 +882,7 @@ pub(crate) fn validate_project_database(dir: &Path) -> Result<String, String> {
         let _ = migration_sql(migration)?;
     }
     Ok(format!(
-        "valid Zap DB migration layout: SQLite adapter `{}`; {} migration file(s); {} pending plan step(s)",
+        "valid Zepa DB migration layout: SQLite adapter `{}`; {} migration file(s); {} pending plan step(s)",
         config.url,
         migrations.len(),
         pending.len()
@@ -910,6 +919,19 @@ pub(crate) fn database_plan(dir: &Path, read_only: bool) -> Result<DatabasePlan,
 pub(crate) fn apply_migrations(dir: &Path) -> Result<DatabasePlan, String> {
     let config = database_config(dir)?;
     let (mut connection, database_path) = open_connection(dir, &config, false)?;
+    if migration_table_exists(&connection, LEGACY_MIGRATION_TABLE)? {
+        if migration_table_exists(&connection, MIGRATION_TABLE)? {
+            return Err(
+                "both __zepa_migrations and legacy __zap_migrations ledgers exist; merge them manually before migrating"
+                    .into(),
+            );
+        }
+        connection
+            .execute_batch(&format!(
+                "ALTER TABLE \"{LEGACY_MIGRATION_TABLE}\" RENAME TO \"{MIGRATION_TABLE}\";"
+            ))
+            .map_err(|error| format!("SQLite legacy migration ledger rename failed: {error}"))?;
+    }
     connection
         .execute_batch(&format!(
             "CREATE TABLE IF NOT EXISTS \"{MIGRATION_TABLE}\" (id TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL, checksum TEXT NOT NULL);"
@@ -1021,7 +1043,7 @@ mod tests {
 
     fn write_project(files: &[(&str, &str)]) -> TempProject {
         let path = env::temp_dir().join(format!(
-            "zap-db-test-{}-{}",
+            "zepa-db-test-{}-{}",
             std::process::id(),
             TEST_COUNTER.fetch_add(1, Ordering::Relaxed)
         ));
@@ -1029,7 +1051,7 @@ mod tests {
         fs::create_dir_all(&path).expect("temporary project should be created");
         let directory = path;
         fs::write(
-            directory.join("zap.toml"),
+            directory.join("zepa.toml"),
             "[package]\nname = \"db-test\"\nversion = \"0.1.0\"\nmain = \"main.zp\"\n\n[web]\nroutes = \"routes.zp\"\nmodels = \"models\"\nmiddleware = \"middleware.zp\"\nmigrations = \"migrations\"\nadmin = \"admin.zp\"\nserver = \"server.zp\"\nserialization = \"json-by-default\"\n[database]\ndriver = \"sqlite\"\nurl = \"data/test.sqlite3\"\n",
         )
         .expect("manifest should be written");

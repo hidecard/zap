@@ -1,7 +1,7 @@
-# Zap-owned seed-frontend slice: expression tokenizer.
+# Zepa-owned seed-frontend slice: expression tokenizer.
 #
 # This module owns the first stage of the Python seed compiler's frontend
-# (`host/zap-bootstrap/compile.py` `_tokenize_expr`): Zap expression source
+# (`host/zepa-bootstrap/compile.py` `_tokenize_expr`): Zepa expression source
 # text -> token list. It is a corpus-limited candidate slice, not a
 # replacement for the Python seed compiler: the expression parser
 # (`_ExprParser`), the statement parser (`_parse_stmt` / `_parse_block`),
@@ -161,4 +161,4 @@ export fn seed_tokenize_expr(text):
     return tokens
 
 export fn seed_frontend_ownership():
-    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/seed_frontend.zp", "stage": "seed_expression_tokenizer", "status": "zap_owned"}], "owner": "zap", "reference_owner": "python_compile", "reference_source": "host/zap-bootstrap/compile.py", "schema_version": 1, "status": "zap_owned_seed_tokenizer_slice"}
+    return {"complete_language": false, "components": [{"owner": "zepa", "source": "bootstrap/b4/seed_frontend.zp", "stage": "seed_expression_tokenizer", "status": "zepa_owned"}], "owner": "zepa", "reference_owner": "python_compile", "reference_source": "host/zepa-bootstrap/compile.py", "schema_version": 1, "status": "zepa_owned_seed_tokenizer_slice"}

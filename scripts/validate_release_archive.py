@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate local documentation links in a standalone Zap release archive."""
+"""Validate local documentation links in a standalone Zepa release archive."""
 
 from __future__ import annotations
 

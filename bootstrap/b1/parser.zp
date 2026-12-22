@@ -1,4 +1,4 @@
-# B1 candidate parser written in Zap.
+# B1 candidate parser written in Zepa.
 
 # B1 parser implementation: the general entry owns token/indentation-driven
 
@@ -327,7 +327,7 @@ export fn parse_expression(raw, start_column):
 
     # The legacy string splitter cannot safely preserve nested grouped spans
     # when a grouped multiplication is followed by subtraction. Delegate that
-    # shape to the token-driven Zap parser instead of allowing a char_at panic.
+    # shape to the token-driven Zepa parser instead of allowing a char_at panic.
     if starts_with(value, "(") and contains(value, ") - "):
 
         let tokenized = from_json(lex(value, "<expression>"))
@@ -2384,7 +2384,7 @@ export fn indentation_stack_diagnostic(lines, source_name):
 
             if current % 4 != 0:
 
-                return {"code": "ZAP-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "invalid indentation at line " + str(cursor["index"] + 1), "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "invalid indentation at line " + str(cursor["index"] + 1), "severity": "error", "source_name": source_name}
 
             let top = stack[depth]
 
@@ -2392,7 +2392,7 @@ export fn indentation_stack_diagnostic(lines, source_name):
 
                 if current != top + 4:
 
-                    return {"code": "ZAP-SYNTAX-001", "column": none, "help": "indent one level at a time", "line": cursor["index"] + 1, "message": "unexpected indentation at line " + str(cursor["index"] + 1), "severity": "error", "source_name": source_name}
+                    return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "indent one level at a time", "line": cursor["index"] + 1, "message": "unexpected indentation at line " + str(cursor["index"] + 1), "severity": "error", "source_name": source_name}
 
                 stack = indentation_stack_push(stack, current)
 
@@ -2404,7 +2404,7 @@ export fn indentation_stack_diagnostic(lines, source_name):
 
                 if found == none:
 
-                    return {"code": "ZAP-SYNTAX-001", "column": none, "help": "dedent to an existing block level", "line": cursor["index"] + 1, "message": "inconsistent dedent at line " + str(cursor["index"] + 1), "severity": "error", "source_name": source_name}
+                    return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "dedent to an existing block level", "line": cursor["index"] + 1, "message": "inconsistent dedent at line " + str(cursor["index"] + 1), "severity": "error", "source_name": source_name}
 
                 depth = found
 
@@ -3137,13 +3137,13 @@ export fn missing_block_diagnostic(lines, source_name):
 
             if index + 1 >= len(lines):
 
-                return {"code": "ZAP-SYNTAX-001", "column": none, "help": "add an indented block", "line": index + 1, "message": "block requires an indented body at line " + str(index + 1), "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "add an indented block", "line": index + 1, "message": "block requires an indented body at line " + str(index + 1), "severity": "error", "source_name": source_name}
 
             let next_line = lines[index + 1]
 
             if trim(next_line) == "" or indentation_width(next_line) <= current_indent:
 
-                return {"code": "ZAP-SYNTAX-001", "column": none, "help": "add an indented block", "line": index + 1, "message": "block requires an indented body at line " + str(index + 1), "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "add an indented block", "line": index + 1, "message": "block requires an indented body at line " + str(index + 1), "severity": "error", "source_name": source_name}
 
         cursor = line_cursor_advance(cursor)
 
@@ -3181,7 +3181,7 @@ export fn indentation_diagnostic(source, source_name):
 
             if indentation > 0 and indentation % 4 != 0:
 
-                return {"code": "ZAP-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "invalid indentation at line " + str(index + 1), "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "invalid indentation at line " + str(index + 1), "severity": "error", "source_name": source_name}
 
         index = index + 1
 
@@ -3325,7 +3325,7 @@ export fn while_else_diagnostic(source, source_name):
         let trimmed = trim(line)
         if starts_with(trimmed, "while ") or starts_with(trimmed, "while\t"):
             if contains(source, "\nelse:"):
-                return {"code": "ZAP-SYNTAX-001", "column": none, "help": "while loops do not support an else clause in this syntax", "line": none, "message": "unsupported 'while ... else' syntax", "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "while loops do not support an else clause in this syntax", "line": none, "message": "unsupported 'while ... else' syntax", "severity": "error", "source_name": source_name}
 
     return none
 
@@ -3361,7 +3361,7 @@ export fn delimiter_diagnostics(tokens, source_name):
 
                     let message = "expected expression, got RBracket at " + str(line) + ":" + str(column)
 
-                    return {"code": "ZAP-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": line, "message": message, "severity": "error", "source_name": source_name}
+                    return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": line, "message": message, "severity": "error", "source_name": source_name}
 
                 bracket_depth = bracket_depth - 1
 
@@ -3379,7 +3379,7 @@ export fn delimiter_diagnostics(tokens, source_name):
 
                             let span_value = token["span"]
 
-                            return {"code": "ZAP-SYNTAX-001", "column": span_value["column"], "help": "check the surrounding syntax and delimiters", "line": span_value["line"], "message": "unexpected closing brace", "severity": "error", "source_name": source_name}
+                            return {"code": "ZEPA-SYNTAX-001", "column": span_value["column"], "help": "check the surrounding syntax and delimiters", "line": span_value["line"], "message": "unexpected closing brace", "severity": "error", "source_name": source_name}
 
                         brace_depth = brace_depth - 1
 
@@ -3397,17 +3397,17 @@ export fn delimiter_diagnostics(tokens, source_name):
 
                                     let span_value = token["span"]
 
-                                    return {"code": "ZAP-SYNTAX-001", "column": span_value["column"], "help": "check the surrounding syntax and delimiters", "line": span_value["line"], "message": "unexpected closing parenthesis", "severity": "error", "source_name": source_name}
+                                    return {"code": "ZEPA-SYNTAX-001", "column": span_value["column"], "help": "check the surrounding syntax and delimiters", "line": span_value["line"], "message": "unexpected closing parenthesis", "severity": "error", "source_name": source_name}
 
                                 paren_depth = paren_depth - 1
 
     if bracket_depth > 0:
 
-        return {"code": "ZAP-SYNTAX-001", "column": 6, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "expected ']' at 1:6", "severity": "error", "source_name": source_name}
+        return {"code": "ZEPA-SYNTAX-001", "column": 6, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "expected ']' at 1:6", "severity": "error", "source_name": source_name}
 
     if paren_depth > 0:
 
-        return {"code": "ZAP-SYNTAX-001", "column": 4, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "unexpected token after expression at 1:4", "severity": "error", "source_name": source_name}
+        return {"code": "ZEPA-SYNTAX-001", "column": 4, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "unexpected token after expression at 1:4", "severity": "error", "source_name": source_name}
 
     return none
 
@@ -3617,13 +3617,13 @@ export fn legacy_parse_result(source, source_name):
 
     let parsed = from_json(parse_general(source, source_name))
 
-    if parsed["kind"] != "zap.ast":
+    if parsed["kind"] != "zepa.ast":
 
         return json(parsed)
 
     let lines = split(trim(source), "\n")
 
-    return json({"ast": {"statements": legacy_statements(parsed["ast"]["statements"], 0, [], lines)}, "kind": "zap.ast", "schema_version": 1, "source_name": source_name})
+    return json({"ast": {"statements": legacy_statements(parsed["ast"]["statements"], 0, [], lines)}, "kind": "zepa.ast", "schema_version": 1, "source_name": source_name})
 
 
 
@@ -3633,7 +3633,7 @@ export fn parse_or_diagnostics(source, tokens, source_name):
 
     if delimiter != none:
 
-        return json({"diagnostics": [delimiter], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [delimiter], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let indentation = indentation_diagnostic(source, source_name)
 
@@ -3641,27 +3641,27 @@ export fn parse_or_diagnostics(source, tokens, source_name):
 
     if missing_block != none:
 
-        return json({"diagnostics": [missing_block], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [missing_block], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     if indentation != none:
 
-        return json({"diagnostics": [indentation], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [indentation], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let token_indent = token_indentation_diagnostic(tokens, source_name)
 
     if token_indent != none:
 
-        return json({"diagnostics": [token_indent], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [token_indent], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     if token_has_numeric_dot_sequence(tokens):
 
-        return json({"diagnostics": [{"code": "ZAP-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "expected member name after '.', got Number(14)", "severity": "error", "source_name": source_name}], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [{"code": "ZEPA-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "expected member name after '.', got Number(14)", "severity": "error", "source_name": source_name}], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     if starts_with(trim(source), "let "):
 
         if not token_has_kind_at(tokens, 0, "equal"):
 
-            return json({"diagnostics": [{"code": "ZAP-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "declaration expects '='", "severity": "error", "source_name": source_name}], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+            return json({"diagnostics": [{"code": "ZEPA-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "declaration expects '='", "severity": "error", "source_name": source_name}], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     return legacy_parse_result(source, source_name)
 
@@ -3876,7 +3876,7 @@ export fn generic_header_diagnostic_at(lines, index, source_name):
 
     if generic_text == "":
 
-        return {"code": "ZAP-SYNTAX-001", "column": 1, "help": "Review the surrounding Zap syntax.", "kind": "SyntaxError", "line": index + 1, "message": "generic type-parameter list cannot be empty", "notes": [], "severity": "error", "source_name": source_name}
+        return {"code": "ZEPA-SYNTAX-001", "column": 1, "help": "Review the surrounding Zepa syntax.", "kind": "SyntaxError", "line": index + 1, "message": "generic type-parameter list cannot be empty", "notes": [], "severity": "error", "source_name": source_name}
 
     let seen = []
 
@@ -3889,7 +3889,7 @@ export fn generic_header_diagnostic_at(lines, index, source_name):
         if contains(candidate, ":"):
             let bound_parts = split(candidate, ":")
             if len(bound_parts) != 2:
-                return {"code": "ZAP-SYNTAX-001", "column": 1, "help": "Review the surrounding Zap syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic bound '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": 1, "help": "Review the surrounding Zepa syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic bound '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
             parameter_name = trim(bound_parts[0])
             bound = trim(bound_parts[1])
         else:
@@ -3899,15 +3899,15 @@ export fn generic_header_diagnostic_at(lines, index, source_name):
                     parameter_name = trim(parts[0])
                     bound = trim(parts[1])
                 else:
-                    return {"code": "ZAP-SYNTAX-001", "column": 1, "help": "Review the surrounding Zap syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic type parameter '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
+                    return {"code": "ZEPA-SYNTAX-001", "column": 1, "help": "Review the surrounding Zepa syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic type parameter '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
         if bound != "" and not generic_bound_valid(bound, parameter_name):
-            return {"code": "ZAP-SYNTAX-001", "column": 1, "help": "Review the surrounding Zap syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic bound '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
+            return {"code": "ZEPA-SYNTAX-001", "column": 1, "help": "Review the surrounding Zepa syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic bound '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
         if generic_header_seen(seen, parameter_name):
-            return {"code": "ZAP-SYNTAX-001", "column": 1, "help": "Review the surrounding syntax.", "kind": "SyntaxError", "line": index + 1, "message": "duplicate generic type parameter: " + parameter_name, "notes": [], "severity": "error", "source_name": source_name}
+            return {"code": "ZEPA-SYNTAX-001", "column": 1, "help": "Review the surrounding syntax.", "kind": "SyntaxError", "line": index + 1, "message": "duplicate generic type parameter: " + parameter_name, "notes": [], "severity": "error", "source_name": source_name}
 
         if parameter_name != "T" and parameter_name != "U" and parameter_name != "K" and parameter_name != "V":
 
-            return {"code": "ZAP-SYNTAX-001", "column": 1, "help": "Review the surrounding syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic type parameter '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
+            return {"code": "ZEPA-SYNTAX-001", "column": 1, "help": "Review the surrounding syntax.", "kind": "SyntaxError", "line": index + 1, "message": "invalid generic type parameter '" + candidate + "'", "notes": [], "severity": "error", "source_name": source_name}
 
         seen = append(seen, parameter_name)
 
@@ -3949,7 +3949,7 @@ export fn parse_general(source, source_name):
 
     let lexed = from_json(lex(parser_source, source_name))
 
-    if lexed["kind"] == "zap.diagnostics":
+    if lexed["kind"] == "zepa.diagnostics":
 
         return json(lexed)
 
@@ -3957,7 +3957,7 @@ export fn parse_general(source, source_name):
 
     if delimiter != none:
 
-        return json({"diagnostics": [delimiter], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [delimiter], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let lines = split(parser_source, "\n")
 
@@ -3965,31 +3965,31 @@ export fn parse_general(source, source_name):
 
     if generic_diagnostic != none:
 
-        return json({"diagnostics": [generic_diagnostic], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [generic_diagnostic], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let indentation = indentation_stack_diagnostic(lines, source_name)
 
     if indentation != none:
 
-        return json({"diagnostics": [indentation], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [indentation], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let missing_block = missing_block_diagnostic(lines, source_name)
 
     if missing_block != none:
 
-        return json({"diagnostics": [missing_block], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [missing_block], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let token_indent = token_indentation_diagnostic(lexed["tokens"], source_name)
 
     if token_indent != none:
 
-        return json({"diagnostics": [token_indent], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [token_indent], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let missing_assignment = missing_assignment_diagnostic(parser_source, lexed["tokens"], source_name)
 
     if missing_assignment != none:
 
-        return json({"diagnostics": [missing_assignment], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [missing_assignment], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     # The source-line parser is the canonical block assembler. Token metadata
 
@@ -3999,7 +3999,7 @@ export fn parse_general(source, source_name):
 
     let statements = parse_general_program(lines)
 
-    return json({"ast": {"statements": statements}, "kind": "zap.ast", "schema_version": 1, "source_name": source_name})
+    return json({"ast": {"statements": statements}, "kind": "zepa.ast", "schema_version": 1, "source_name": source_name})
 
 
 
@@ -4315,11 +4315,11 @@ export fn parse_token_expression(tokens):
 
     if len(tokens) == 0:
 
-        return json({"diagnostics": [{"code": "ZAP-SYNTAX-001", "column": 1, "help": "add an expression", "line": 1, "message": "expected expression", "severity": "error"}], "kind": "zap.diagnostics", "schema_version": 1})
+        return json({"diagnostics": [{"code": "ZEPA-SYNTAX-001", "column": 1, "help": "add an expression", "line": 1, "message": "expected expression", "severity": "error"}], "kind": "zepa.diagnostics", "schema_version": 1})
 
     let result = token_expression(tokens, 0, 0)
 
-    return json({"ast": {"expression": result["node"]}, "kind": "zap.ast.expression", "schema_version": 1, "consumed": result["next"]})
+    return json({"ast": {"expression": result["node"]}, "kind": "zepa.ast.expression", "schema_version": 1, "consumed": result["next"]})
 
 
 
@@ -4329,7 +4329,7 @@ export fn parse_general_with_tokens(source, tokens, source_name):
 
     if delimiter != none:
 
-        return json({"diagnostics": [delimiter], "kind": "zap.diagnostics", "schema_version": 1, "source_name": source_name})
+        return json({"diagnostics": [delimiter], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     return parse_general(source, source_name)
 
@@ -4491,7 +4491,7 @@ export fn invalid_member_diagnostic(tokens, source_name):
 
                     next_kind = tokens[index + 1]["kind"]
 
-                return {"code": "ZAP-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "expected member name after '.', got " + next_kind, "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "expected member name after '.', got " + next_kind, "severity": "error", "source_name": source_name}
 
         index = index + 1
 
@@ -4523,7 +4523,7 @@ export fn missing_assignment_diagnostic(source, tokens, source_name):
 
             if not has_equal:
 
-                return {"code": "ZAP-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "declaration expects '='", "severity": "error", "source_name": source_name}
+                return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "declaration expects '='", "severity": "error", "source_name": source_name}
 
             let last_index = len(line_tokens) - 1
 
@@ -4537,6 +4537,6 @@ export fn missing_assignment_diagnostic(source, tokens, source_name):
 
                 if line_tokens[last_index]["kind"] == "equal":
 
-                    return {"code": "ZAP-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "declaration expects an expression after '='", "severity": "error", "source_name": source_name}
+                    return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "check the surrounding syntax and delimiters", "line": none, "message": "declaration expects an expression after '='", "severity": "error", "source_name": source_name}
 
     return none

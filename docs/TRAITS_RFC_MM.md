@@ -1,23 +1,23 @@
 **လက်ရှိ release line:** v2.11.19
-# Zap Traits နှင့် Composition RFC
+# Zepa Traits နှင့် Composition RFC
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
 **RFC အခြေအနေ:** T1 contract freeze ပြီးစီးထားသော bounded language contract ဖြစ်သည်။ T2 canonical parser/AST၊ T3 checker registry၊ T4 bounded typed-IR obligations/generic bounds၊ T5 bounded lowerer/VM dispatch နှင့် T6 package metadata/LSP catalog implementation များ ရှိပြီး production release enablement ကို သီးခြား gate အဖြစ် ဆက်လက်ထားသည်။
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 **ဆုံးဖြတ်မည့် version:** Post-v2.11 additive feature proposal အဖြစ်သာ review လုပ်မည်။ Release-supported feature ဟု မကြေညာမီ parser၊ checker၊ typed-IR၊ lowerer၊ runtime၊ diagnostics၊ tooling နှင့် compatibility gates အားလုံး pass ရမည်။
 **ဖတ်ရှုသင့်သူများ:** Language designer၊ runtime maintainer၊ package author နှင့် အနာဂတ် compatibility change reviewer များ။
-**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZAP_MM.md) · [Syntax guide](SYNTAX_GUIDE.md) · [Language specification](LANGUAGE_SPEC_MM.md) · [Package guide](PACKAGE.md) · [English RFC](TRAITS_RFC_EN.md)
+**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZEPA_MM.md) · [Syntax guide](SYNTAX_GUIDE.md) · [Language specification](LANGUAGE_SPEC_MM.md) · [Package guide](PACKAGE.md) · [English RFC](TRAITS_RFC_EN.md)
 
 ## အနှစ်ချုပ်
 
-ဤ RFC သည် Zap တွင် reusable behavior များကို composition-first ပုံစံဖြင့် ဒီဇိုင်းဆွဲရန် အဆိုပြုချက်ဖြစ်သည်။ အဆိုပြုချက်သည် named behavioral contract များနှင့် explicit composition ကို ထည့်သွင်းစဉ်းစားသော်လည်း v2.4.0 တွင် လက်ရှိ single-inheritance model ကို မဖယ်ရှားပါ။ Implementation မစမီ conceptual model၊ surface syntax၊ method lookup၊ visibility၊ diagnostic၊ migration rule၊ dispatch choice၊ rejected alternative နှင့် compatibility boundary များကို သတ်မှတ်ထားရန် ရည်ရွယ်သည်။
+ဤ RFC သည် Zepa တွင် reusable behavior များကို composition-first ပုံစံဖြင့် ဒီဇိုင်းဆွဲရန် အဆိုပြုချက်ဖြစ်သည်။ အဆိုပြုချက်သည် named behavioral contract များနှင့် explicit composition ကို ထည့်သွင်းစဉ်းစားသော်လည်း v2.4.0 တွင် လက်ရှိ single-inheritance model ကို မဖယ်ရှားပါ။ Implementation မစမီ conceptual model၊ surface syntax၊ method lookup၊ visibility၊ diagnostic၊ migration rule၊ dispatch choice၊ rejected alternative နှင့် compatibility boundary များကို သတ်မှတ်ထားရန် ရည်ရွယ်သည်။
 
 > **T1–T6 ဆုံးဖြတ်ချက်:** `extends` ကို nominal class inheritance အဖြစ် ဆက်လက်ထားရှိမည်။ `trait`၊ `interface`၊ `with`၊ `implements` နှင့် bounded `use Trait.method as name` တို့၏ contract ကို freeze လုပ်ထားပြီး canonical parser/AST၊ static registry၊ typed-IR nodes၊ canonical lowerer/VM dispatch၊ package metadata နှင့် LSP catalog အထိ implementation ရှိသည်။ Full production evaluator/runtime contract မဖွင့်သေးပါ။
 
 ## ၁။ ပြဿနာသတ်မှတ်ချက်
 
-Zap တွင် လက်ရှိ `extends` ဖြင့် class၊ method နှင့် single inheritance ကို support လုပ်ထားသည်။ ထို model သည် အမျိုးအစားတူ object များအတွက် သင့်တော်သော်လည်း behavior reuse ကို nominal parent တစ်ခုတည်းနှင့် ချိတ်ဆက်ထားသည်။ သီးခြား domain နှစ်ခုမှ capability များကို class တစ်ခုက လိုအပ်သောအခါ method များကို ထပ်ရေးခြင်း၊ မသင့်လျော်သော parent hierarchy တည်ဆောက်ခြင်း သို့မဟုတ် method contract တွင် မပါဝင်သည့် helper function များကို အသုံးပြုခြင်းတို့ ဖြစ်တတ်သည်။ ထိုရွေးချယ်မှုများကြောင့် diagnostic၊ package evolution နှင့် method ownership များ မရှင်းလင်းနိုင်ပါ။
+Zepa တွင် လက်ရှိ `extends` ဖြင့် class၊ method နှင့် single inheritance ကို support လုပ်ထားသည်။ ထို model သည် အမျိုးအစားတူ object များအတွက် သင့်တော်သော်လည်း behavior reuse ကို nominal parent တစ်ခုတည်းနှင့် ချိတ်ဆက်ထားသည်။ သီးခြား domain နှစ်ခုမှ capability များကို class တစ်ခုက လိုအပ်သောအခါ method များကို ထပ်ရေးခြင်း၊ မသင့်လျော်သော parent hierarchy တည်ဆောက်ခြင်း သို့မဟုတ် method contract တွင် မပါဝင်သည့် helper function များကို အသုံးပြုခြင်းတို့ ဖြစ်တတ်သည်။ ထိုရွေးချယ်မှုများကြောင့် diagnostic၊ package evolution နှင့် method ownership များ မရှင်းလင်းနိုင်ပါ။
 
 ဤအဆိုပြုချက်သည် composition ကို သီးခြား design problem အဖြစ် ဖြေရှင်းသည်။ လက်ရှိ runtime တွင် traits၊ interfaces၊ conflict resolution သို့မဟုတ် multiple inheritance ရှိပြီးသားဟု မဆိုလိုပါ။ လက်ရှိ specification သည် class နှင့် runtime ownership boundary ကို သတ်မှတ်ထားပြီး ဤ RFC သည် အနာဂတ် design record သာဖြစ်သည် [1] [2]။
 
@@ -36,11 +36,11 @@ Zap တွင် လက်ရှိ `extends` ဖြင့် class၊ method �
 
 ## ၃။ လက်ရှိ baseline
 
-လက်ရှိ Zap baseline တွင် class declaration၊ method၊ constructor နှင့် `extends` ဖြင့် single inheritance ပါဝင်သည်။ လက်ရှိ specification သည် syntax နှင့် runtime semantics ကို ပိုင်ဆိုင်ပြီး structured diagnostic တွင် severity၊ stable code၊ message နှင့် ရနိုင်သည့် source location များ ပါရမည် [1]။ လက်ရှိ release line သည် v2.4.0 ဖြစ်ပြီး semantics change တစ်ခုအတွက် specification update၊ bilingual documentation၊ conformance fixture၊ changelog entry နှင့် explicit version decision လိုအပ်သည် [1]။
+လက်ရှိ Zepa baseline တွင် class declaration၊ method၊ constructor နှင့် `extends` ဖြင့် single inheritance ပါဝင်သည်။ လက်ရှိ specification သည် syntax နှင့် runtime semantics ကို ပိုင်ဆိုင်ပြီး structured diagnostic တွင် severity၊ stable code၊ message နှင့် ရနိုင်သည့် source location များ ပါရမည် [1]။ လက်ရှိ release line သည် v2.4.0 ဖြစ်ပြီး semantics change တစ်ခုအတွက် specification update၊ bilingual documentation၊ conformance fixture၊ changelog entry နှင့် explicit version decision လိုအပ်သည် [1]။
 
 ထို့ကြောင့် T1–T3 milestone သည် canonical parser/AST နှင့် checker contract ကိုသာ တိုးချဲ့ပြီး B4 line compiler၊ VM runtime dispatch နှင့် release feature flag ကို မပြောင်းလဲပါ။
 
-```zap
+```zepa
 class Animal:
     fn speak(self):
         return "sound"
@@ -90,7 +90,7 @@ Composition နှင့် inheritance သည် ပြဿနာမတူသေ
 
 ### ၆.၁ Provided method ပါသော trait
 
-```zap
+```zepa
 trait Printable:
     fn format(self) -> text:
         return "<value>"
@@ -104,7 +104,7 @@ Class implementation သည် provided trait method ထက် precedence မြ
 
 ### ၆.၂ Required method ပါသော interface
 
-```zap
+```zepa
 interface Identifiable:
     fn id(self) -> text
 
@@ -117,7 +117,7 @@ Interface သည် contract ကို ကြေညာပြီး implementatio
 
 ### ၆.၃ Explicit conflict selection
 
-```zap
+```zepa
 trait JsonView:
     fn render(self) -> text:
         return json(self.data)
@@ -147,7 +147,7 @@ Explicit class method သည် provided trait method ထက် အမြဲအ�
 
 ### ၇.၁ Lookup ဥပမာ
 
-```zap
+```zepa
 trait Printable:
     fn format(self):
         return "trait"
@@ -183,12 +183,12 @@ Diagnostic များသည် နောက်ဆက်တွဲအရာမ�
 
 | အခြေအနေ | အဆိုပြု code | Diagnostic ထဲ လိုအပ်သည့်အကြောင်းအရာ |
 |---|---|---|
-| Required method မရှိခြင်း | `ZAP-TRAIT-001` | Composing class၊ required method၊ declaring trait/interface၊ source span နှင့် implementation signature အကြံပြုချက် |
-| Provided method conflict | `ZAP-TRAIT-002` | Class၊ method၊ provider name/span အားလုံးနှင့် explicit-selection အကြံပြုချက် |
-| Trait/interface target မမှန်ခြင်း | `ZAP-TRAIT-003` | Target name၊ မျှော်မှန်းထားသော contract kind၊ source span နှင့် ရရှိနိုင်သော declaration များ |
-| Private member access | `ZAP-TRAIT-004` | Member၊ declaring unit၊ caller context နှင့် visibility ရှင်းလင်းချက် |
-| Explicit selection မမှန်ခြင်း | `ZAP-TRAIT-005` | Selected unit/method၊ composition declaration နှင့် valid candidate များ |
-| Feature version မထောက်ပံ့ခြင်း | `ZAP-TRAIT-006` | Syntax၊ current version၊ approved ဖြစ်ပါက first supported version နှင့် migration hint |
+| Required method မရှိခြင်း | `ZEPA-TRAIT-001` | Composing class၊ required method၊ declaring trait/interface၊ source span နှင့် implementation signature အကြံပြုချက် |
+| Provided method conflict | `ZEPA-TRAIT-002` | Class၊ method၊ provider name/span အားလုံးနှင့် explicit-selection အကြံပြုချက် |
+| Trait/interface target မမှန်ခြင်း | `ZEPA-TRAIT-003` | Target name၊ မျှော်မှန်းထားသော contract kind၊ source span နှင့် ရရှိနိုင်သော declaration များ |
+| Private member access | `ZEPA-TRAIT-004` | Member၊ declaring unit၊ caller context နှင့် visibility ရှင်းလင်းချက် |
+| Explicit selection မမှန်ခြင်း | `ZEPA-TRAIT-005` | Selected unit/method၊ composition declaration နှင့် valid candidate များ |
+| Feature version မထောက်ပံ့ခြင်း | `ZEPA-TRAIT-006` | Syntax၊ current version၊ approved ဖြစ်ပါက first supported version နှင့် migration hint |
 
 CLI check၊ runtime boundary နှင့် LSP consumer များတွင် diagnostic ကို တစ်ပြေးညီ ထုတ်ရမည်။ Code တစ်ခုချင်းစီအတွက် English/Burmese documentation နှင့် durable conformance fixture ရှိပြီးမှသာ feature enable လုပ်ရမည်။
 
@@ -207,7 +207,7 @@ Migration သည် opt-in ဖြစ်ပြီး structure မကောင်
 
 မပြောင်းမီ —
 
-```zap
+```zepa
 class PrintableReport extends Report:
     fn format(self):
         return json(self.data)
@@ -215,7 +215,7 @@ class PrintableReport extends Report:
 
 Feature ကို approve လုပ်ပြီးနောက် —
 
-```zap
+```zepa
 trait JsonPrintable:
     fn format(self):
         return json(self.data)
@@ -234,7 +234,7 @@ v2.2.0 တွင် ဤ migration သည် source-compatible မဟုတ်ပ
 |---|---|---|
 | Statically checked interface-typed parameter | Static conformance check ပြီးနောက် direct selected method | Missing/conflict diagnostic ကို စောစီးစွာ ရပြီး hot path ကို ခန့်မှန်းလွယ်စေသည် |
 | Concrete class method call | လက်ရှိ class/parent lookup | လက်ရှိ behavior နှင့် compatibility ကို ထိန်းသည် |
-| `any` ဖြင့် annotate လုပ်ထားသော value သို့မဟုတ် dynamically loaded value | Conformance table မှ dynamic dispatch | Zap ၏ dynamic boundary ကို ထိန်းပြီး statically သိရှိထားသည်ဟု မဟန်ဆောင်ပါ |
+| `any` ဖြင့် annotate လုပ်ထားသော value သို့မဟုတ် dynamically loaded value | Conformance table မှ dynamic dispatch | Zepa ၏ dynamic boundary ကို ထိန်းပြီး statically သိရှိထားသည်ဟု မဟန်ဆောင်ပါ |
 | LSP completion/hover | Canonical catalog/AST မှ contract metadata | Editor behavior သည် parser-owned နှင့် deterministic ဖြစ်ရမည် |
 
 ဤနေရာတွင် static dispatch ဆိုသည်မှာ whole-program compilation ကတိမဟုတ်ဘဲ contract validation ကို ဆိုလိုသည်။ Dynamic dispatch သည် လက်ရှိ runtime boundary တွင် stable `NameError`၊ `TypeError` သို့မဟုတ် trait-specific diagnostic များကို ထိန်းရမည်။ v2.2.0 တွင် type-system phase အသစ်ထည့်ရန် မလိုအပ်ပါ။
@@ -290,7 +290,7 @@ Project policy အရ ပယ်ချသည်။ Conformance၊ specification o
 | Syntax | Proposed form တစ်ခုချင်းစီအတွက် parser accept/reject fixture |
 | Lookup | Class၊ parent၊ single-provider၊ conflict နှင့် explicit-selection test များ |
 | Visibility | Public/private နှင့် external-access fixture များ |
-| Diagnostics | Stable `ZAP-TRAIT-*` code၊ JSON field နှင့် CLI/LSP parity test များ |
+| Diagnostics | Stable `ZEPA-TRAIT-*` code၊ JSON field နှင့် CLI/LSP parity test များ |
 | Migration | Before/after example နှင့် compatibility/deprecation note များ |
 | Dispatch | Static/dynamic boundary test နှင့် documented limitation များ |
 | Packages | Manifest နှင့် registry consumer အတွက် trait/interface metadata rule များ |
@@ -308,8 +308,8 @@ Project policy အရ ပယ်ချသည်။ Conformance၊ specification o
 
 ## References
 
-[1]: LANGUAGE_SPEC_MM.md — Zap canonical language specification နှင့် ownership boundary များ။
-[2]: MEMORY_MODEL_MM.md — Zap ownership နှင့် single-threaded object-field boundary များ။
-[3]: STDLIB_POLICY_MM.md — Zap public API stability နှင့် release policy။
+[1]: LANGUAGE_SPEC_MM.md — Zepa canonical language specification နှင့် ownership boundary များ။
+[2]: MEMORY_MODEL_MM.md — Zepa ownership နှင့် single-threaded object-field boundary များ။
+[3]: STDLIB_POLICY_MM.md — Zepa public API stability နှင့် release policy။
 [4]: COMPATIBILITY_CHANGE_TEMPLATE_MM.md — လိုအပ်သော compatibility/deprecation change record။
 [5]: SPEC_OWNERSHIP_MM.md — Rule-to-section-to-fixture ownership contract။

@@ -1,22 +1,22 @@
 [Unit]
-Description=Apply Zap Web database migrations
+Description=Apply Zepa Web database migrations
 Wants=network-online.target
 After=network-online.target
 Before=zap-web.service
-ConditionPathExists=/srv/zap/app/zap.toml
+ConditionPathExists=/srv/zepa/app/zepa.toml
 
 [Service]
 Type=oneshot
-User=zap
-Group=zap
-WorkingDirectory=/srv/zap/app
-EnvironmentFile=-/etc/zap/zap-web.env
-RuntimeDirectory=zap
+User=zepa
+Group=zepa
+WorkingDirectory=/srv/zepa/app
+EnvironmentFile=-/etc/zepa/zepa-web.env
+RuntimeDirectory=zepa
 RuntimeDirectoryMode=0750
-ExecStartPre=/usr/local/bin/zap build --locked /srv/zap/app
-ExecStartPre=/usr/local/bin/zap db check /srv/zap/app
-ExecStart=/usr/bin/flock -n /run/zap/zap-web-migrate.lock /usr/local/bin/zap db migrate /srv/zap/app
-ExecStartPost=/usr/local/bin/zap db migrate --check /srv/zap/app
+ExecStartPre=/usr/local/bin/zepa build --locked /srv/zepa/app
+ExecStartPre=/usr/local/bin/zepa db check /srv/zepa/app
+ExecStart=/usr/bin/flock -n /run/zepa/zepa-web-migrate.lock /usr/local/bin/zepa db migrate /srv/zepa/app
+ExecStartPost=/usr/local/bin/zepa db migrate --check /srv/zepa/app
 TimeoutStartSec=120s
 NoNewPrivileges=yes
 PrivateTmp=yes
@@ -26,7 +26,7 @@ ProtectHome=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-ReadWritePaths=/srv/zap/app/data /run/zap
+ReadWritePaths=/srv/zepa/app/data /run/zepa
 RestrictAddressFamilies=AF_UNIX
 UMask=0077
 

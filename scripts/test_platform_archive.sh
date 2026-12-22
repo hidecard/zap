@@ -10,7 +10,7 @@ fail() {
   exit 1
 }
 
-PYTHON="${ZAP_PYTHON:-}"
+PYTHON="${ZEPA_PYTHON:-${ZAP_PYTHON:-}}"
 if [[ -z "$PYTHON" ]]; then
   if command -v python3 >/dev/null 2>&1; then
     PYTHON=python3
@@ -34,12 +34,12 @@ printf 'nested\n' > "$SOURCE/nested/value.txt"
 cmp "$ARCHIVE_ONE" "$ARCHIVE_TWO" || fail 'repeated archive bytes differ'
 
 tar -tzf "$ARCHIVE_ONE" > "$WORK_DIR/listing"
-expected_listing=$'zap/\nzap/nested/\nzap/crlf.txt\nzap/nested/value.txt'
+expected_listing=$'zepa/\nzepa/nested/\nzepa/crlf.txt\nzepa/nested/value.txt'
 printf '%s\n' "$expected_listing" | cmp - "$WORK_DIR/listing" || {
   cat "$WORK_DIR/listing" >&2
   fail 'archive member order or names differ'
 }
-tar -xOf "$ARCHIVE_ONE" zap/crlf.txt | cmp - "$SOURCE/crlf.txt" || fail 'archive changed newline payload bytes'
+tar -xOf "$ARCHIVE_ONE" zepa/crlf.txt | cmp - "$SOURCE/crlf.txt" || fail 'archive changed newline payload bytes'
 
 printf 'platform archive regression passed: members=%s sha256=' "$(wc -l < "$WORK_DIR/listing" | tr -d ' ')"
 if command -v sha256sum >/dev/null 2>&1; then

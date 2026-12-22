@@ -1,9 +1,9 @@
-# Zap-owned seed-frontend slice 3: statement parsing + lowering.
+# Zepa-owned seed-frontend slice 3: statement parsing + lowering.
 #
 # This module owns the third stage of the Python seed compiler's frontend
-# (`host/zap-bootstrap/compile.py`): line-based statement parsing
+# (`host/zepa-bootstrap/compile.py`): line-based statement parsing
 # (`_split_lines` / `_parse_block` / `_parse_stmt`) and lowering to bytecode
-# (`_compile_expr` / `_lower` / `compile_program`). It consumes Zap source
+# (`_compile_expr` / `_lower` / `compile_program`). It consumes Zepa source
 # text and returns exactly the instruction list `compile_program` returns:
 # a list of {"op": ..., ...} maps with absolute jump targets, ending in
 # {"op": "halt"}. Every instruction it emits uses an opcode from the
@@ -25,12 +25,12 @@
 # - `base[index] = expr` (set_index) -> load + index + expr + list_set + pop
 # - expression lowering (`_compile_expr`): literals, variables, calls,
 #   binops (including the and/or short-circuit expansion with a
-#   __zap_short_<base> temporary), lists, maps, map/list builtins, len,
+#   __zepa_short_<base> temporary), lists, maps, map/list builtins, len,
 #   index expressions, not, unary +/-.
 #
 # Slice 4 (fixtures only -- no new code was needed): the paths above
 # already implement `or` short-circuiting (jump_if_true, const true),
-# nested and/or (nested __zap_short_<base> temporaries, the right
+# nested and/or (nested __zepa_short_<base> temporaries, the right
 # operand compiled at base + len(left_copy) + 2), map literals
 # (make_map / map_set_pair), map_get / map_set / keys / has_key,
 # chained and expression indexes (list_get), set_index with an
@@ -49,7 +49,7 @@
 # Slice 5 (BOM stripping is new code; the rest is fixtures only):
 # the reference's _strip_bom (compile_program strips one leading
 # U+FEFF before splitting lines) is now seed_strip_bom, called by
-# seed_compile_program. The Zap lexer has no \u escape (an unknown
+# seed_compile_program. The Zepa lexer has no \u escape (an unknown
 # escape pushes the letter literally), so the BOM is written as a raw
 # U+FEFF character in the source and in the gate fixtures; char_at /
 # substring / len are Unicode-scalar based in the native runtime, so
@@ -72,7 +72,7 @@
 # returns in both arms of an if/else inside a function, a short-circuit
 # let inside an if body, and `for` over a short-circuit iterable (the
 # iterable is compiled at base, then the usual for-head stores, so
-# `for v in xs or ys:` pins temp __zap_short_0 in the head and the
+# `for v in xs or ys:` pins temp __zepa_short_0 in the head and the
 # body base shifts with the iterable length). The gate pins all of
 # these; see scripts/bootstrap/verify_b4_seed_lowering_structure.sh
 # (93 fixtures).
@@ -80,7 +80,7 @@
 # Slice 7 (fixtures only -- no new code was needed): the slice-3 paths
 # already implement a `for` over a short-circuit iterable inside a
 # function body (the fn body lowers at base fdef_index + 1, so the
-# for-head temp is __zap_short_1), a short-circuit `while` condition
+# for-head temp is __zepa_short_1), a short-circuit `while` condition
 # with a `for` body, nested `for` loops (including a 3-level nest and
 # an inner `for` over an or-iterable), and `let`/`say` with and/or
 # inside 3-level nested blocks. The gate pins all of these; see
@@ -1679,7 +1679,7 @@
 #   compiles its index at base + 1 and its value at base + 2 (not
 #   base + length), and `map_get` / `map_set` / `append` / `has_key` /
 #   `contains` compile their later arguments at base + 1 / base + 2.
-#   These bases only matter for the __zap_short_<base> temporary names
+#   These bases only matter for the __zepa_short_<base> temporary names
 #   inside nested and/or expressions, and the fixtures pin them.
 # - The reference's {"kind": "index"} branch self-recurses (it compiles
 #   the node as its own base, which raises RecursionError in Python) and
@@ -1724,7 +1724,7 @@
 #   Lowering: `x.y` -> field_load, `x.y.z` -> field_load_path,
 #   `<expr>.y` -> compile expr + field_load_value; `x.m(args)` ->
 #   compile args + method_call; `<expr>.m(args)` compiles the
-#   receiver into a __zap_recv_<base> temporary first (the VM has
+#   receiver into a __zepa_recv_<base> temporary first (the VM has
 #   no method_call_value), then args + method_call on the temp.
 #   Statement `x.y = v` -> compile v + field_store, `x.y.z = v` ->
 #   compile v + field_store_path. Only identifier-rooted paths are
@@ -1856,7 +1856,7 @@
 #   function body (the Rust closure form; no lambda-expression
 #   syntax exists in the local reference) lowers inline to
 #   function_def {binding: name, captures, end, entry,
-#   name: name + "__zap_closure_" + base, params} + body +
+#   name: name + "__zepa_closure_" + base, params} + body +
 #   return_none: the VM captures the named locals at the
 #   definition point, stores the closure value under the
 #   binding, and jumps past the body; a call through any
@@ -1876,7 +1876,7 @@
 #   nested bodies so transitive captures work. Call names are
 #   deliberately not captured: a plain fn resolves by name in
 #   both the VM and the C backend, while capturing it would
-#   make the C backend zap_load a name that is not a local;
+#   make the C backend zepa_load a name that is not a local;
 #   calling an outer closure variable from a nested fn is
 #   therefore unsupported (pass it as a parameter instead).
 #   Capture is a snapshot at the definition point, where the
@@ -2321,7 +2321,7 @@ export fn seed_compile_expr(node, base):
         return call_instrs
     if kind == "binop":
         if node["op"] == "and" or node["op"] == "or":
-            let temp_name = "__zap_short_" + str(base)
+            let temp_name = "__zepa_short_" + str(base)
             let left_part = seed_compile_expr(node["left"], base)
             let left_copy = seed_lowering_concat(left_part, [{"name": temp_name, "op": "store"}, {"name": temp_name, "op": "load"}])
             let jump_op = "jump_if_false"
@@ -2426,7 +2426,7 @@ export fn seed_compile_expr(node, base):
                 method_instrs = seed_lowering_concat(method_instrs, seed_compile_expr(method_arg, base + len(method_instrs)))
             method_instrs = append(method_instrs, {"argc": len(node["args"]), "method": node["name"], "op": "method_call", "receiver": node["object"]["name"]})
             return method_instrs
-        let recv_name = "__zap_recv_" + str(base)
+        let recv_name = "__zepa_recv_" + str(base)
         let recv_instrs = seed_compile_expr(node["object"], base)
         recv_instrs = append(recv_instrs, {"name": recv_name, "op": "store"})
         for recv_arg in node["args"]:
@@ -2479,7 +2479,7 @@ export fn seed_lower_stmt_ctx(stmt, base, ctx):
     if kind == "function":
         let closure_body = seed_lower_stmts_ctx(stmt["body"], base + 1, 0 - 1)
         closure_body = append(closure_body, {"op": "return_none"})
-        let closure_def = {"binding": stmt["name"], "captures": seed_lowering_closure_captures(stmt), "end": base + 1 + len(closure_body), "entry": base + 1, "name": stmt["name"] + "__zap_closure_" + str(base), "op": "function_def", "params": stmt["params"]}
+        let closure_def = {"binding": stmt["name"], "captures": seed_lowering_closure_captures(stmt), "end": base + 1 + len(closure_body), "entry": base + 1, "name": stmt["name"] + "__zepa_closure_" + str(base), "op": "function_def", "params": stmt["params"]}
         return seed_lowering_concat([closure_def], closure_body)
     if kind == "set_index":
         let set_index_instrs = [{"name": stmt["name"], "op": "load"}]
@@ -2850,4 +2850,4 @@ export fn seed_compile_program(source):
     return program
 
 export fn seed_lowering_ownership():
-    return {"complete_language": false, "components": [{"owner": "zap", "source": "bootstrap/b4/seed_lowering.zp", "stage": "seed_statement_parser_and_lowering", "status": "zap_owned"}], "owner": "zap", "reference_owner": "python_compile", "reference_source": "host/zap-bootstrap/compile.py", "schema_version": 1, "status": "zap_owned_seed_lowering_slice"}
+    return {"complete_language": false, "components": [{"owner": "zepa", "source": "bootstrap/b4/seed_lowering.zp", "stage": "seed_statement_parser_and_lowering", "status": "zepa_owned"}], "owner": "zepa", "reference_owner": "python_compile", "reference_source": "host/zepa-bootstrap/compile.py", "schema_version": 1, "status": "zepa_owned_seed_lowering_slice"}

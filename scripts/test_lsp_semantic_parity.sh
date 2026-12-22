@@ -10,4 +10,4 @@ if [[ -f "$HOME/.cargo/env" ]]; then
 fi
 
 scripts/validate_vscode_assets.py
-cargo test --manifest-path native/Cargo.toml --bin zap lsp --all-features -- --nocapture
+cargo test --manifest-path native/Cargo.toml --bin zepa lsp --all-features -- --nocapture

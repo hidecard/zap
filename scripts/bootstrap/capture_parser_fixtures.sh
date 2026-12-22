@@ -6,7 +6,7 @@
 # (`.tokens.json`, `.ast.json`, `.diagnostics.json`, `.typed-ir.json`).
 # It must be run on a host where the Rust reference is buildable — either with
 # `cargo` and a populated `~/.rustup/toolchains` directory, or with a prebuilt
-# `native/target/release/zap` binary.
+# `native/target/release/zepa` binary.
 #
 # Invocation:
 #   bash scripts/bootstrap/capture_parser_fixtures.sh [--check] [--family=...]
@@ -29,7 +29,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PARSER_DIR="${ROOT_DIR}/bootstrap/fixtures/parser"
 LEXER_DIR="${ROOT_DIR}/bootstrap/fixtures/lexer"
 MANIFEST_PATH="${ROOT_DIR}/native/Cargo.toml"
-BINARY_PATH="${ROOT_DIR}/target/release/zap"
+BINARY_PATH="${ROOT_DIR}/target/release/zepa"
 
 mode="check"
 family="all"

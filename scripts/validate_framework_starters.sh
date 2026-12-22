@@ -5,7 +5,7 @@ ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT_DIR"
 
 VERSION=${EXPECTED_VERSION:-$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)"[[:space:]]*$/\1/p' native/Cargo.toml | head -n 1)}
-REPORT=${ZAP_FRAMEWORK_REPORT:-$ROOT_DIR/target/framework-starters.tsv}
+REPORT=${ZEPA_FRAMEWORK_REPORT:-${ZAP_FRAMEWORK_REPORT:-$ROOT_DIR/target/framework-starters.tsv}}
 READY_PATH="/ready"
 mkdir -p "$(dirname "$REPORT")"
 : > "$REPORT"
@@ -31,8 +31,8 @@ require_text() {
 starters=(web mobile ai iot)
 for name in "${starters[@]}"; do
   dir="frameworks/$name"
-  manifest="$dir/zap.toml"
-  lockfile="$dir/zap.lock"
+  manifest="$dir/zepa.toml"
+  lockfile="$dir/zepa.lock"
   source="$dir/main.zp"
 
   require_file "$manifest"
@@ -40,7 +40,7 @@ for name in "${starters[@]}"; do
   require_file "$source"
 
   if [[ -f "$manifest" ]]; then
-    if grep -Eq '^name[[:space:]]*=[[:space:]]*"zap-framework-[a-z-]+-contract"' "$manifest"; then
+    if grep -Eq '^name[[:space:]]*=[[:space:]]*"zepa-framework-[a-z-]+-contract"' "$manifest"; then
       record PASS "manifest-contract-name:$manifest"
     else
       record FAIL "manifest-contract-name:$manifest"
@@ -67,7 +67,7 @@ for name in "${starters[@]}"; do
     fi
   fi
 
-  if [[ -f "$lockfile" ]] && grep -Fq 'lockfile_version = 1' "$lockfile" && grep -Fq "name = \"zap-framework-" "$lockfile"; then
+  if [[ -f "$lockfile" ]] && grep -Fq 'lockfile_version = 1' "$lockfile" && grep -Fq "name = \"zepa-framework-" "$lockfile"; then
     record PASS "canonical-lockfile:$lockfile"
   else
     record FAIL "canonical-lockfile:$lockfile"
@@ -77,7 +77,7 @@ for name in "${starters[@]}"; do
     if grep -Eq '^(use (web|mobile|ai|iot)|app\.|device\.|assistant[[:space:]]*=)' "$source"; then
       record FAIL "unsupported-placeholder-syntax:$source"
     else
-      record PASS "current-zap-syntax:$source"
+      record PASS "current-zepa-syntax:$source"
     fi
     if grep -Fq 'contract' "$source"; then
       record PASS "contract-marker:$source"
@@ -106,12 +106,12 @@ require_file docs/FRAMEWORK_EN.md
 require_file docs/FRAMEWORK_MM.md
 require_file docs/WEB_FRAMEWORK_EN.md
 require_file docs/WEB_FRAMEWORK_MM.md
-require_file docs/ZAP_HOST_EN.md
-require_file docs/ZAP_HOST_MM.md
-require_file docs/ZAP_HOST_QUICKSTART_EN.md
-require_file docs/ZAP_HOST_QUICKSTART_MM.md
-require_file docs/ZAP_WEB_NATIVE_EN.md
-require_file docs/ZAP_WEB_NATIVE_MM.md
+require_file docs/ZEPA_HOST_EN.md
+require_file docs/ZEPA_HOST_MM.md
+require_file docs/ZEPA_HOST_QUICKSTART_EN.md
+require_file docs/ZEPA_HOST_QUICKSTART_MM.md
+require_file docs/ZEPA_WEB_NATIVE_EN.md
+require_file docs/ZEPA_WEB_NATIVE_MM.md
 require_file docs/FRONTEND_INTEGRATION_EN.md
 require_file docs/FRONTEND_INTEGRATION_MM.md
 require_text docs/FRAMEWORK_EN.md "Framework Foundation v0.1"
@@ -136,52 +136,52 @@ require_text docs/FRONTEND_INTEGRATION_EN.md "React, Vue, and Svelte"
 require_text docs/FRONTEND_INTEGRATION_MM.md "React, Vue နှင့် Svelte"
 require_text docs/WEB_FRAMEWORK_EN.md "rate_limit_contract.zp"
 require_text docs/WEB_FRAMEWORK_MM.md "rate_limit_contract.zp"
-require_text docs/ZAP_HOST_EN.md "host/zap-host"
-require_text docs/ZAP_HOST_MM.md "host/zap-host"
-require_text docs/ZAP_HOST_EN.md "/ready"
-require_text docs/ZAP_HOST_MM.md "/ready"
-require_text docs/ZAP_HOST_EN.md "ZAP_HOST_SHUTDOWN_TIMEOUT_MS"
-require_text docs/ZAP_HOST_MM.md "ZAP_HOST_SHUTDOWN_TIMEOUT_MS"
-require_text docs/ZAP_HOST_QUICKSTART_EN.md "cargo run"
-require_text docs/ZAP_HOST_QUICKSTART_MM.md "cargo run"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap new"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap new"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap web check"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap web check"
-require_text docs/WEB_FRAMEWORK_EN.md "zap web routes"
-require_text docs/WEB_FRAMEWORK_MM.md "zap web routes"
-require_text docs/WEB_FRAMEWORK_EN.md "zap explain route"
-require_text docs/WEB_FRAMEWORK_MM.md "zap explain route"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap explain route"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap explain route"
+require_text docs/ZEPA_HOST_EN.md "host/zepa-host"
+require_text docs/ZEPA_HOST_MM.md "host/zepa-host"
+require_text docs/ZEPA_HOST_EN.md "/ready"
+require_text docs/ZEPA_HOST_MM.md "/ready"
+require_text docs/ZEPA_HOST_EN.md "ZEPA_HOST_SHUTDOWN_TIMEOUT_MS"
+require_text docs/ZEPA_HOST_MM.md "ZEPA_HOST_SHUTDOWN_TIMEOUT_MS"
+require_text docs/ZEPA_HOST_QUICKSTART_EN.md "cargo run"
+require_text docs/ZEPA_HOST_QUICKSTART_MM.md "cargo run"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa new"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa new"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa web check"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa web check"
+require_text docs/WEB_FRAMEWORK_EN.md "zepa web routes"
+require_text docs/WEB_FRAMEWORK_MM.md "zepa web routes"
+require_text docs/WEB_FRAMEWORK_EN.md "zepa explain route"
+require_text docs/WEB_FRAMEWORK_MM.md "zepa explain route"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa explain route"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa explain route"
 require_text docs/WEB_FRAMEWORK_EN.md "web_validate_request"
 require_text docs/WEB_FRAMEWORK_MM.md "web_validate_request"
-require_text docs/ZAP_WEB_NATIVE_EN.md "web_validate_request"
-require_text docs/ZAP_WEB_NATIVE_MM.md "web_validate_request"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap db check"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap db check"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap db plan"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap db plan"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap db inspect"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap db inspect"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap db migrate"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap db migrate"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap db migrate --check"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap db migrate --check"
-require_text docs/ZAP_WEB_NATIVE_EN.md "zap dev"
-require_text docs/ZAP_WEB_NATIVE_MM.md "zap dev"
-require_text docs/ZAP_WEB_NATIVE_EN.md "ZAP_WEB_PORT"
-require_text docs/ZAP_WEB_NATIVE_MM.md "ZAP_WEB_PORT"
-require_text docs/ZAP_HOST_QUICKSTART_EN.md "$READY_PATH"
-require_text docs/ZAP_HOST_QUICKSTART_MM.md "$READY_PATH"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "web_validate_request"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "web_validate_request"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa db check"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa db check"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa db plan"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa db plan"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa db inspect"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa db inspect"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa db migrate"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa db migrate"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa db migrate --check"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa db migrate --check"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "zepa dev"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "zepa dev"
+require_text docs/ZEPA_WEB_NATIVE_EN.md "ZEPA_WEB_PORT"
+require_text docs/ZEPA_WEB_NATIVE_MM.md "ZEPA_WEB_PORT"
+require_text docs/ZEPA_HOST_QUICKSTART_EN.md "$READY_PATH"
+require_text docs/ZEPA_HOST_QUICKSTART_MM.md "$READY_PATH"
 require_text docs/DOCUMENTATION_NAVIGATION_EN.md "FRAMEWORK_EN.md"
 require_text docs/DOCUMENTATION_NAVIGATION_MM.md "FRAMEWORK_MM.md"
 require_text docs/DOCUMENTATION_NAVIGATION_EN.md "WEB_FRAMEWORK_EN.md"
 require_text docs/DOCUMENTATION_NAVIGATION_MM.md "WEB_FRAMEWORK_MM.md"
-require_text docs/DOCUMENTATION_NAVIGATION_EN.md "ZAP_HOST_EN.md"
-require_text docs/DOCUMENTATION_NAVIGATION_MM.md "ZAP_HOST_MM.md"
-require_text docs/DOCUMENTATION_NAVIGATION_EN.md "ZAP_WEB_NATIVE_EN.md"
-require_text docs/DOCUMENTATION_NAVIGATION_MM.md "ZAP_WEB_NATIVE_MM.md"
+require_text docs/DOCUMENTATION_NAVIGATION_EN.md "ZEPA_HOST_EN.md"
+require_text docs/DOCUMENTATION_NAVIGATION_MM.md "ZEPA_HOST_MM.md"
+require_text docs/DOCUMENTATION_NAVIGATION_EN.md "ZEPA_WEB_NATIVE_EN.md"
+require_text docs/DOCUMENTATION_NAVIGATION_MM.md "ZEPA_WEB_NATIVE_MM.md"
 require_text docs/DOCUMENTATION_NAVIGATION_EN.md "FRONTEND_INTEGRATION_EN.md"
 require_text docs/DOCUMENTATION_NAVIGATION_MM.md "FRONTEND_INTEGRATION_MM.md"
 require_text docs/DOCUMENTATION_NAVIGATION_EN.md "PRODUCTION_DEPLOYMENT_EN.md"
@@ -200,35 +200,35 @@ require_file docs/AUTH_OAUTH2_JWT_EN.md
 require_file docs/AUTH_OAUTH2_JWT_MM.md
 require_file docs/LOAD_CHAOS_TESTING_EN.md
 require_file docs/LOAD_CHAOS_TESTING_MM.md
-require_text docs/AUTH_OAUTH2_JWT_EN.md "ZAP_AUTH_MODE=jwt"
-require_text docs/AUTH_OAUTH2_JWT_MM.md "ZAP_AUTH_MODE=jwt"
+require_text docs/AUTH_OAUTH2_JWT_EN.md "ZEPA_AUTH_MODE=jwt"
+require_text docs/AUTH_OAUTH2_JWT_MM.md "ZEPA_AUTH_MODE=jwt"
 require_text docs/LOAD_CHAOS_TESTING_EN.md "load_zap_host.py"
 require_text docs/LOAD_CHAOS_TESTING_MM.md "load_zap_host.py"
 require_text docs/PRODUCTION_DEPLOYMENT_EN.md "zap-web-migrate.service"
 require_text docs/PRODUCTION_DEPLOYMENT_MM.md "zap-web-migrate.service"
-require_text docs/DATABASE_PRODUCTION_EN.md "ZAP_DB_MAX_CONNECTIONS"
-require_text docs/DATABASE_PRODUCTION_MM.md "ZAP_DB_MAX_CONNECTIONS"
-require_text host/zap-host/.env.example "ZAP_DB_MAX_CONNECTIONS=16"
-require_text host/zap-host/.env.example "ZAP_DB_ACQUIRE_TIMEOUT_MS=1000"
-require_text host/zap-host/.env.example "ZAP_DB_QUERY_TIMEOUT_MS=5000"
-require_text host/zap-host/.env.example "ZAP_AUTH_MODE=jwt"
-require_text host/zap-host/.env.example "ZAP_AUTH_ALLOWED_ALGORITHMS=RS256"
+require_text docs/DATABASE_PRODUCTION_EN.md "ZEPA_DB_MAX_CONNECTIONS"
+require_text docs/DATABASE_PRODUCTION_MM.md "ZEPA_DB_MAX_CONNECTIONS"
+require_text host/zepa-host/.env.example "ZEPA_DB_MAX_CONNECTIONS=16"
+require_text host/zepa-host/.env.example "ZEPA_DB_ACQUIRE_TIMEOUT_MS=1000"
+require_text host/zepa-host/.env.example "ZEPA_DB_QUERY_TIMEOUT_MS=5000"
+require_text host/zepa-host/.env.example "ZEPA_AUTH_MODE=jwt"
+require_text host/zepa-host/.env.example "ZEPA_AUTH_ALLOWED_ALGORITHMS=RS256"
 for native_web_file in \
-  docs/ZAP_WEB_NATIVE_EN.md \
-  docs/ZAP_WEB_NATIVE_MM.md \
+  docs/ZEPA_WEB_NATIVE_EN.md \
+  docs/ZEPA_WEB_NATIVE_MM.md \
   native/src/cli.rs \
   native/src/database.rs \
   native/src/project.rs; do
   require_file "$native_web_file"
 done
 for host_file in \
-  host/zap-host/.env.example \
-  host/zap-host/Cargo.toml \
-  host/zap-host/Cargo.lock \
-  host/zap-host/README.md \
-  host/zap-host/src/lib.rs \
-  host/zap-host/src/main.rs \
-  host/zap-host/tests/http_contract.rs; do
+  host/zepa-host/.env.example \
+  host/zepa-host/Cargo.toml \
+  host/zepa-host/Cargo.lock \
+  host/zepa-host/README.md \
+  host/zepa-host/src/lib.rs \
+  host/zepa-host/src/main.rs \
+  host/zepa-host/tests/http_contract.rs; do
   require_file "$host_file"
 done
 for deployment_file in \
@@ -248,48 +248,48 @@ for deployment_file in \
   require_file "$deployment_file"
 done
 if [[ -x scripts/validate_zap_host_deployment.sh ]] && scripts/validate_zap_host_deployment.sh >/dev/null 2>&1; then
-  record PASS "host-deployment-policy:zap-host"
+  record PASS "host-deployment-policy:zepa-host"
 else
-  record FAIL "host-deployment-policy:zap-host"
+  record FAIL "host-deployment-policy:zepa-host"
 fi
 if [[ -x scripts/validate_zap_web_deployment.sh ]] && scripts/validate_zap_web_deployment.sh >/dev/null 2>&1; then
-  record PASS "web-deployment-policy:zap-web"
+  record PASS "web-deployment-policy:zepa-web"
 else
-  record FAIL "web-deployment-policy:zap-web"
+  record FAIL "web-deployment-policy:zepa-web"
 fi
 
 if command -v cargo >/dev/null 2>&1; then
-  if cargo fmt --manifest-path host/zap-host/Cargo.toml -- --check >/dev/null 2>&1; then
-    record PASS "host-format:host/zap-host"
+  if cargo fmt --manifest-path host/zepa-host/Cargo.toml -- --check >/dev/null 2>&1; then
+    record PASS "host-format:host/zepa-host"
   else
-    record FAIL "host-format:host/zap-host"
+    record FAIL "host-format:host/zepa-host"
   fi
-  if cargo clippy --manifest-path host/zap-host/Cargo.toml --all-targets --all-features -- -D warnings >/dev/null 2>&1; then
-    record PASS "host-clippy:host/zap-host"
+  if cargo clippy --manifest-path host/zepa-host/Cargo.toml --all-targets --all-features -- -D warnings >/dev/null 2>&1; then
+    record PASS "host-clippy:host/zepa-host"
   else
-    record FAIL "host-clippy:host/zap-host"
+    record FAIL "host-clippy:host/zepa-host"
   fi
-  if cargo test --manifest-path host/zap-host/Cargo.toml --all-targets >/dev/null 2>&1; then
-    record PASS "host-test:host/zap-host"
+  if cargo test --manifest-path host/zepa-host/Cargo.toml --all-targets >/dev/null 2>&1; then
+    record PASS "host-test:host/zepa-host"
   else
-    record FAIL "host-test:host/zap-host"
+    record FAIL "host-test:host/zepa-host"
   fi
 else
   record PASS "host-quality:skipped-no-cargo"
 fi
 
-ZAP_BIN=${ZAP_BIN:-}
-if [[ -z "$ZAP_BIN" && -x "$ROOT_DIR/target/release/zap" ]]; then
-  ZAP_BIN="$ROOT_DIR/target/release/zap"
+ZEPA_BIN=${ZEPA_BIN:-${ZAP_BIN:-}}
+if [[ -z "$ZEPA_BIN" && -x "$ROOT_DIR/target/release/zepa" ]]; then
+  ZEPA_BIN="$ROOT_DIR/target/release/zepa"
 fi
-if [[ -z "$ZAP_BIN" ]]; then
-  ZAP_BIN=$(command -v zap || true)
+if [[ -z "$ZEPA_BIN" ]]; then
+  ZEPA_BIN=$(command -v zepa || true)
 fi
 
-if [[ -n "$ZAP_BIN" && -x "$ZAP_BIN" ]]; then
-  record PASS "runtime-binary:$ZAP_BIN"
-  run_zap() {
-    MSYS_NO_PATHCONV=1 "$ZAP_BIN" "$@"
+if [[ -n "$ZEPA_BIN" && -x "$ZEPA_BIN" ]]; then
+  record PASS "runtime-binary:$ZEPA_BIN"
+  run_zepa() {
+    MSYS_NO_PATHCONV=1 "$ZEPA_BIN" "$@"
   }
     for name in "${starters[@]}"; do
     dir="frameworks/$name"
@@ -297,7 +297,7 @@ if [[ -n "$ZAP_BIN" && -x "$ZAP_BIN" ]]; then
 
     cleanup() { rm -f "$output" "$scaffold_dir"; }
     trap cleanup RETURN
-    if run_zap check "$dir" >>"$output" 2>&1 && run_zap build "$dir" >>"$output" 2>&1 && run_zap run "$dir/main.zp" >>"$output" 2>&1; then
+    if run_zepa check "$dir" >>"$output" 2>&1 && run_zepa build "$dir" >>"$output" 2>&1 && run_zepa run "$dir/main.zp" >>"$output" 2>&1; then
       if grep -Fq '"contract"' "$output"; then
         record PASS "runtime-smoke:$dir"
       else
@@ -307,7 +307,7 @@ if [[ -n "$ZAP_BIN" && -x "$ZAP_BIN" ]]; then
       record FAIL "runtime-smoke:$dir"
     fi
     if [[ "$name" == "web" ]]; then
-      if run_zap test "$dir" >>"$output" 2>&1; then
+      if run_zepa test "$dir" >>"$output" 2>&1; then
         record PASS "runtime-test:$dir"
       else
         record FAIL "runtime-test:$dir"
@@ -315,8 +315,8 @@ if [[ -n "$ZAP_BIN" && -x "$ZAP_BIN" ]]; then
       scaffold_dir="target/tmp_scaffold_$$"
       mkdir -p "$scaffold_dir"
       scaffold_output=$(mktemp)
-      if run_zap new "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && [[ -f "$scaffold_dir/project/zap.lock" ]] \
+      if run_zepa new "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && [[ -f "$scaffold_dir/project/zepa.lock" ]] \
         && [[ -d "$scaffold_dir/project/models" ]] \
         && [[ -d "$scaffold_dir/project/functions" ]] \
         && [[ -d "$scaffold_dir/project/ui" ]] \
@@ -336,9 +336,9 @@ if [[ -n "$ZAP_BIN" && -x "$ZAP_BIN" ]]; then
         && [[ -f "$scaffold_dir/project/public/index.html" ]] \
         && [[ -f "$scaffold_dir/project/public/assets/app.css" ]] \
         && [[ -f "$scaffold_dir/project/public/assets/app.js" ]] \
-        && grep -Fq 'assets = "public"' "$scaffold_dir/project/zap.toml" \
-        && grep -Fq '[frontend]' "$scaffold_dir/project/zap.toml" \
-        && grep -Fq 'spa_fallback = "index.html"' "$scaffold_dir/project/zap.toml" \
+        && grep -Fq 'assets = "public"' "$scaffold_dir/project/zepa.toml" \
+        && grep -Fq '[frontend]' "$scaffold_dir/project/zepa.toml" \
+        && grep -Fq 'spa_fallback = "index.html"' "$scaffold_dir/project/zepa.toml" \
         && grep -Fq '/assets/*path' "$scaffold_dir/project/routes/routes.zp" \
         && grep -Fq '/*path' "$scaffold_dir/project/routes/routes.zp" \
         && grep -Fq 'web_static_spa' "$scaffold_dir/project/functions/user_functions.zp" \
@@ -347,26 +347,26 @@ if [[ -n "$ZAP_BIN" && -x "$ZAP_BIN" ]]; then
         && grep -Fq 'is_ok(valid_create)' "$scaffold_dir/project/tests/web_test.zp" \
         && grep -Fq 'is_err(invalid_create)' "$scaffold_dir/project/tests/web_test.zp" \
         && grep -Fq '/api/tasks' "$scaffold_dir/project/routes/routes.zp" \
-        && run_zap check "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap web check "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap web routes "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa check "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa web check "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa web routes "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
         && grep -Fq 'routes: 7' "$scaffold_output" \
-        && run_zap explain route /users/42 "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa explain route /users/42 "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
         && grep -Fq 'path matches: 2' "$scaffold_output" \
-        && run_zap explain route /assets/chunks/app.js "$scaffold_dir/project" --json >>"$scaffold_output" 2>&1 \
+        && run_zepa explain route /assets/chunks/app.js "$scaffold_dir/project" --json >>"$scaffold_output" 2>&1 \
         && grep -Fq '"matches"' "$scaffold_output" \
-        && run_zap db check "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap db inspect --json "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap db plan "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap db migrate --dry-run "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap db migrate "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap db migrate --check --json "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-        && run_zap db plan --json "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
-         && run_zap test "$scaffold_dir/project/tests" >>"$scaffold_output" 2>&1 \
-         && run_zap run "$scaffold_dir/project/main.zp" >>"$scaffold_output" 2>&1; then
-         record PASS "runtime-smoke:zap-new-web"
+        && run_zepa db check "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa db inspect --json "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa db plan "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa db migrate --dry-run "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa db migrate "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa db migrate --check --json "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+        && run_zepa db plan --json "$scaffold_dir/project" >>"$scaffold_output" 2>&1 \
+         && run_zepa test "$scaffold_dir/project/tests" >>"$scaffold_output" 2>&1 \
+         && run_zepa run "$scaffold_dir/project/main.zp" >>"$scaffold_output" 2>&1; then
+         record PASS "runtime-smoke:zepa-new-web"
         else
-          record FAIL "runtime-smoke:zap-new-web"
+          record FAIL "runtime-smoke:zepa-new-web"
           cat "$scaffold_output" >&2 || true
         fi
        rm -rf "$scaffold_dir" "$scaffold_output"
@@ -374,10 +374,10 @@ if [[ -n "$ZAP_BIN" && -x "$ZAP_BIN" ]]; then
     trap - RETURN
     cleanup
   done
-elif [[ "${ZAP_FRAMEWORK_DOCS_ONLY:-0}" == "1" ]]; then
+elif [[ "${ZEPA_FRAMEWORK_DOCS_ONLY:-${ZAP_FRAMEWORK_DOCS_ONLY:-0}}" == "1" ]]; then
   record PASS "runtime-smoke:skipped-docs-only"
 else
-  record FAIL "runtime-binary:missing; set ZAP_BIN or build target/release/zap"
+  record FAIL "runtime-binary:missing; set ZEPA_BIN or build target/release/zepa"
 fi
 
 if (( failures > 0 )); then

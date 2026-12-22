@@ -21,7 +21,7 @@ fn summary(tasks):
     return {"total": len(tasks), "done": done, "remaining": len(tasks) - done}
 
 let tasks = []
-tasks = add_task(tasks, "learn zap")
+tasks = add_task(tasks, "learn zepa")
 tasks = add_task(tasks, "build a sample")
 tasks = complete_task(tasks, 1)
 write_text("todos.json", json(tasks))

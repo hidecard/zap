@@ -1,7 +1,7 @@
 use std::fmt;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum ZapError {
+pub(crate) enum ZepaError {
     Syntax {
         message: String,
         file: String,
@@ -89,7 +89,7 @@ pub(crate) enum ZapError {
 }
 
 #[allow(dead_code)]
-impl ZapError {
+impl ZepaError {
     pub(crate) fn from_string(message: String) -> Self {
         Self::Runtime {
             message,
@@ -399,25 +399,25 @@ impl ZapError {
             Self::Syntax { message, .. }
                 if message.contains("function signature requires parentheses") =>
             {
-                "ZAP-SYNTAX-002"
+                "ZEPA-SYNTAX-002"
             }
             Self::Syntax { message, .. } if message.contains("missing closing delimiter") => {
-                "ZAP-SYNTAX-003"
+                "ZEPA-SYNTAX-003"
             }
-            Self::Syntax { .. } => "ZAP-SYNTAX-001",
-            Self::Name { .. } => "ZAP-NAME-001",
-            Self::Type { .. } => "ZAP-TYPE-001",
-            Self::Json { .. } => "ZAP-JSON-001",
-            Self::Value { .. } => "ZAP-VALUE-001",
-            Self::Io { .. } => "ZAP-IO-001",
-            Self::FileNotFound { .. } => "ZAP-FILE-001",
-            Self::Key { .. } => "ZAP-KEY-001",
-            Self::Permission { .. } => "ZAP-PERM-001",
-            Self::Overflow { .. } => "ZAP-OVERFLOW-001",
-            Self::Runtime { .. } => "ZAP-RUNTIME-001",
-            Self::Borrow { .. } => "ZAP-BORROW-001",
-            Self::Memory { .. } => "ZAP-MEMORY-001",
-            Self::Project { .. } => "ZAP-PROJECT-001",
+            Self::Syntax { .. } => "ZEPA-SYNTAX-001",
+            Self::Name { .. } => "ZEPA-NAME-001",
+            Self::Type { .. } => "ZEPA-TYPE-001",
+            Self::Json { .. } => "ZEPA-JSON-001",
+            Self::Value { .. } => "ZEPA-VALUE-001",
+            Self::Io { .. } => "ZEPA-IO-001",
+            Self::FileNotFound { .. } => "ZEPA-FILE-001",
+            Self::Key { .. } => "ZEPA-KEY-001",
+            Self::Permission { .. } => "ZEPA-PERM-001",
+            Self::Overflow { .. } => "ZEPA-OVERFLOW-001",
+            Self::Runtime { .. } => "ZEPA-RUNTIME-001",
+            Self::Borrow { .. } => "ZEPA-BORROW-001",
+            Self::Memory { .. } => "ZEPA-MEMORY-001",
+            Self::Project { .. } => "ZEPA-PROJECT-001",
         }
     }
 
@@ -485,7 +485,7 @@ impl ZapError {
             Self::Json { .. } => {
                 Some("Remove cyclic references or reduce the value graph before JSON encoding.")
             }
-            Self::Syntax { .. } => Some("Review the Zap syntax guide for the expected form."),
+            Self::Syntax { .. } => Some("Review the Zepa syntax guide for the expected form."),
             Self::Name { .. } => Some("Declare the name before using it, or correct its spelling."),
             Self::Borrow { .. } => {
                 Some("Finish the active object-field access before mutating the object.")
@@ -618,7 +618,7 @@ impl ZapError {
     }
 }
 
-impl fmt::Display for ZapError {
+impl fmt::Display for ZepaError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (_, file, line, column) = self.parts();
         let message = self.message();
@@ -730,11 +730,11 @@ fn diagnostic_location(error: &str) -> (String, usize, usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::{json_escape, redact_sensitive, ZapError};
+    use super::{json_escape, redact_sensitive, ZepaError};
 
     #[test]
     fn classifies_runtime_error_messages_stably() {
-        let error = ZapError::from_message("uncaught error: Err(invalid input)");
+        let error = ZepaError::from_message("uncaught error: Err(invalid input)");
         assert_eq!(error.kind(), "Error");
         assert_eq!(error.message(), "uncaught error: Err(invalid input)");
         assert_eq!(
@@ -745,9 +745,9 @@ mod tests {
 
     #[test]
     fn structured_metadata_is_stable_for_type_errors() {
-        let error = ZapError::from_message("TypeError at main.zp:4:12: expected number, got text");
+        let error = ZepaError::from_message("TypeError at main.zp:4:12: expected number, got text");
         assert_eq!(error.severity(), "error");
-        assert_eq!(error.code(), "ZAP-TYPE-001");
+        assert_eq!(error.code(), "ZEPA-TYPE-001");
         assert_eq!(error.kind(), "TypeError");
         assert_eq!(
             error.notes(),
@@ -761,10 +761,10 @@ mod tests {
 
     #[test]
     fn structured_json_snapshot_is_stable_for_type_errors() {
-        let error = ZapError::from_message("TypeError at main.zp:4:12: expected number, got text");
+        let error = ZepaError::from_message("TypeError at main.zp:4:12: expected number, got text");
         assert_eq!(
             error.json_fields(),
-            "\"code\":\"ZAP-TYPE-001\",\"kind\":\"TypeError\",\"severity\":\"error\",\"file\":\"main.zp\",\"line\":4,\"column\":12,\"message\":\"expected number, got text\",\"notes\":[\"Check the expression type and the expected annotation.\"],\"help\":\"Use a compatible value or update the type annotation.\",\"error\":\"TypeError at main.zp:4:12: expected number, got text\""
+            "\"code\":\"ZEPA-TYPE-001\",\"kind\":\"TypeError\",\"severity\":\"error\",\"file\":\"main.zp\",\"line\":4,\"column\":12,\"message\":\"expected number, got text\",\"notes\":[\"Check the expression type and the expected annotation.\"],\"help\":\"Use a compatible value or update the type annotation.\",\"error\":\"TypeError at main.zp:4:12: expected number, got text\""
         );
     }
 

@@ -1,6 +1,6 @@
-# B1 canonical lexer written in Zap.
+# B1 canonical lexer written in Zepa.
 #
-# This lexer is the authoritative tokenizer for the Zap language.
+# This lexer is the authoritative tokenizer for the Zepa language.
 # It produces stable source spans and deterministic diagnostics
 # that match the Rust reference implementation.
 
@@ -31,7 +31,7 @@ export fn append_token(tokens, first, value):
     return {"tokens": tokens + "," + value, "first": false}
 
 export fn lexer_error(source_name, code, message, line, column):
-    return "{\"diagnostics\":[{\"code\":" + quoted(code) + ",\"column\":" + str(column) + ",\"help\":\"check the source token and its spelling\",\"line\":" + str(line) + ",\"message\":" + quoted(message) + ",\"severity\":\"error\",\"source_name\":" + quoted(source_name) + "}],\"kind\":\"zap.diagnostics\",\"schema_version\":1,\"source_name\":" + quoted(source_name) + "}"
+    return "{\"diagnostics\":[{\"code\":" + quoted(code) + ",\"column\":" + str(column) + ",\"help\":\"check the source token and its spelling\",\"line\":" + str(line) + ",\"message\":" + quoted(message) + ",\"severity\":\"error\",\"source_name\":" + quoted(source_name) + "}],\"kind\":\"zepa.diagnostics\",\"schema_version\":1,\"source_name\":" + quoted(source_name) + "}"
 
 export fn is_empty(value):
     return len(value) == 0
@@ -89,7 +89,7 @@ export fn lex(source, source_name):
                         column = column + 1
                     let raw = substring(source, start, i)
                     if len(raw) > 19:
-                        return lexer_error(source_name, "ZAP-LEX-INT-001", "invalid integer literal at " + str(start_line) + ":" + str(start_column) + ": " + raw, start_line, start_column)
+                        return lexer_error(source_name, "ZEPA-LEX-INT-001", "invalid integer literal at " + str(start_line) + ":" + str(start_column) + ": " + raw, start_line, start_column)
                     let emitted = append_token(tokens, first, token("number", raw, start_line, start_column, i - start))
                     tokens = emitted["tokens"]
                     first = emitted["first"]
@@ -136,7 +136,7 @@ export fn lex(source, source_name):
                                 else:
                                     if current == "\\":
                                         if i + 1 >= source_length:
-                                            return lexer_error(source_name, "ZAP-LEX-STR-001", "unterminated string at " + str(start_line) + ":" + str(start_column), start_line, start_column)
+                                            return lexer_error(source_name, "ZEPA-LEX-STR-001", "unterminated string at " + str(start_line) + ":" + str(start_column), start_line, start_column)
                                         i = i + 1
                                         column = column + 1
                                         let escaped = char_at(source, i)
@@ -167,7 +167,7 @@ export fn lex(source, source_name):
                                             column = column + 1
                                         i = i + 1
                             if not closed:
-                                return lexer_error(source_name, "ZAP-LEX-STR-001", "unterminated string at " + str(start_line) + ":" + str(start_column), start_line, start_column)
+                                return lexer_error(source_name, "ZEPA-LEX-STR-001", "unterminated string at " + str(start_line) + ":" + str(start_column), start_line, start_column)
                             let emitted = append_token(tokens, first, token("text", quoted(value), start_line, start_column, i - start))
                             tokens = emitted["tokens"]
                             first = emitted["first"]
@@ -247,7 +247,7 @@ export fn lex(source, source_name):
                                                                                                                 if ch == ">":
                                                                                                                     kind = "greater"
                                                                                                                 else:
-                                                                                                                    return lexer_error(source_name, "ZAP-LEX-CHAR-001", "unexpected character at " + str(line) + ":" + str(column) + ": " + ch, line, column)
+                                                                                                                    return lexer_error(source_name, "ZEPA-LEX-CHAR-001", "unexpected character at " + str(line) + ":" + str(column) + ": " + ch, line, column)
                             let emitted = append_token(tokens, first, token(kind, "null", start_line, start_column, width))
                             tokens = emitted["tokens"]
                             first = emitted["first"]
@@ -260,4 +260,4 @@ export fn lex(source, source_name):
         tokens = end_token
     else:
         tokens = tokens + "," + end_token
-    return "{\"kind\":\"zap.token_stream\",\"schema_version\":1,\"source_name\":" + quoted(source_name) + ",\"tokens\":[" + tokens + "]}"
+    return "{\"kind\":\"zepa.token_stream\",\"schema_version\":1,\"source_name\":" + quoted(source_name) + ",\"tokens\":[" + tokens + "]}"

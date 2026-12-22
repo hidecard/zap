@@ -1,10 +1,10 @@
-# Production OAuth2/OIDC and JWT Authentication in Zap
+# Production OAuth2/OIDC and JWT Authentication in Zepa
 
-Zap's production host adapter should act as an **OAuth2 resource server**. The identity provider performs the browser login and OAuth2 authorization-code flow; Zap receives an access token and validates it before the request reaches the gateway or repository. Do not use an ID token as an API access token. For browser clients, use Authorization Code with PKCE and exact redirect URI registration in the identity provider, following the current OAuth 2.0 security best practice [1].
+Zepa's production host adapter should act as an **OAuth2 resource server**. The identity provider performs the browser login and OAuth2 authorization-code flow; Zepa receives an access token and validates it before the request reaches the gateway or repository. Do not use an ID token as an API access token. For browser clients, use Authorization Code with PKCE and exact redirect URI registration in the identity provider, following the current OAuth 2.0 security best practice [1].
 
 ## What the Framework branch implements
 
-`host/zap-host/src/auth.rs` provides `JwtAuthenticator` and a bounded OIDC/JWT configuration contract. `AppState::from_env` selects it when `ZAP_AUTH_MODE=jwt`; local default mode remains the demo authenticator so the starter can run without an identity provider. Production deployment templates set JWT mode and reject the demo policy.
+`host/zepa-host/src/auth.rs` provides `JwtAuthenticator` and a bounded OIDC/JWT configuration contract. `AppState::from_env` selects it when `ZEPA_AUTH_MODE=jwt`; local default mode remains the demo authenticator so the starter can run without an identity provider. Production deployment templates set JWT mode and reject the demo policy.
 
 The authenticator performs the following checks before inserting `Identity` into the request extensions:
 
@@ -26,21 +26,21 @@ The algorithm, issuer, audience, JWKS URL, clock skew, cache TTL, and token-size
 Copy `deploy/zap-web.env.example` through a secret/configuration management process. Replace placeholders; do not commit them.
 
 ```dotenv
-ZAP_AUTH_MODE=jwt
-ZAP_AUTH_ISSUER=https://login.example.com/
-ZAP_AUTH_AUDIENCE=https://api.example.com
-ZAP_AUTH_JWKS_URL=https://login.example.com/.well-known/jwks.json
-ZAP_AUTH_ALLOWED_ALGORITHMS=RS256
-ZAP_AUTH_CLOCK_SKEW_SECONDS=30
-ZAP_AUTH_JWKS_CACHE_SECONDS=300
-ZAP_AUTH_MAX_TOKEN_BYTES=16384
+ZEPA_AUTH_MODE=jwt
+ZEPA_AUTH_ISSUER=https://login.example.com/
+ZEPA_AUTH_AUDIENCE=https://api.example.com
+ZEPA_AUTH_JWKS_URL=https://login.example.com/.well-known/jwks.json
+ZEPA_AUTH_ALLOWED_ALGORITHMS=RS256
+ZEPA_AUTH_CLOCK_SKEW_SECONDS=30
+ZEPA_AUTH_JWKS_CACHE_SECONDS=300
+ZEPA_AUTH_MAX_TOKEN_BYTES=16384
 ```
 
 The issuer and audience values must exactly match the access-token contract issued by the selected provider. The API should receive access tokens whose `aud` is the API, not a frontend client identifier. Keep the JWKS endpoint stable and publish the provider's new signing key before issuing tokens with its new `kid`.
 
 ## Authorization flow boundary
 
-A browser or mobile client should use the provider's Authorization Code + PKCE flow. The client exchanges the code at the provider, obtains an access token for the Zap API, and sends it in the HTTPS `Authorization: Bearer` header. Zap validates the access token but does not implement a login page, password grant, token endpoint, refresh-token store, or browser session cookie.
+A browser or mobile client should use the provider's Authorization Code + PKCE flow. The client exchanges the code at the provider, obtains an access token for the Zepa API, and sends it in the HTTPS `Authorization: Bearer` header. Zepa validates the access token but does not implement a login page, password grant, token endpoint, refresh-token store, or browser session cookie.
 
 After authentication, authorization remains a separate decision. Handlers should require scopes such as `users:read` or `users:write`, and repositories must enforce subject/tenant ownership in their queries. A valid signature alone does not grant access to every resource.
 
@@ -57,13 +57,13 @@ Do not return provider-specific parsing details to clients. Do not log the raw `
 
 ## Key rotation runbook
 
-Publish the new public JWK with a new `kid` while retaining the previous public JWK. Start issuing new tokens with the new key only after the JWKS endpoint is serving both keys. Keep both keys available for at least the maximum access-token lifetime plus the configured cache TTL and clock skew. Remove the old key only after old tokens can no longer be valid. If an unknown `kid` appears, Zap performs one bounded refresh; repeated refresh attempts are throttled and do not accept stale keys after the cache expires.
+Publish the new public JWK with a new `kid` while retaining the previous public JWK. Start issuing new tokens with the new key only after the JWKS endpoint is serving both keys. Keep both keys available for at least the maximum access-token lifetime plus the configured cache TTL and clock skew. Remove the old key only after old tokens can no longer be valid. If an unknown `kid` appears, Zepa performs one bounded refresh; repeated refresh attempts are throttled and do not accept stale keys after the cache expires.
 
 Test rotation in staging by issuing an old-key token, adding the new JWK, issuing a new-key token, verifying both during overlap, then removing the old key after expiry. The test must also verify that an algorithm-confusion token, a token signed by the wrong issuer, and an ID token sent to the API are rejected.
 
 ## Deployment checklist
 
-Run `scripts/validate_zap_host_deployment.sh` and `scripts/validate_zap_web_deployment.sh`. Confirm that `ZAP_AUTH_MODE=jwt` is present in the managed environment, the JWKS URL is HTTPS, the deployment policy allows only the reviewed algorithm list, and demo authentication is disabled. Verify `/health` independently from `/ready`; readiness should include the real repository and identity-provider dependency policy without making liveness dependent on a transient JWKS request.
+Run `scripts/validate_zap_host_deployment.sh` and `scripts/validate_zap_web_deployment.sh`. Confirm that `ZEPA_AUTH_MODE=jwt` is present in the managed environment, the JWKS URL is HTTPS, the deployment policy allows only the reviewed algorithm list, and demo authentication is disabled. Verify `/health` independently from `/ready`; readiness should include the real repository and identity-provider dependency policy without making liveness dependent on a transient JWKS request.
 
 ## References
 

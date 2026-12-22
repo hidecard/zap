@@ -3,7 +3,7 @@
 #
 # This gate verifies contract integrity and prevents false B4 claims. It does
 # not certify the full language until every acceptance row is executable through
-# a complete Zap-owned source-to-VM and self-rebuild pipeline.
+# a complete Zepa-owned source-to-VM and self-rebuild pipeline.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -34,9 +34,9 @@ contract_status=$(grep -m1 '^status = ' "$CONTRACT" | cut -d'"' -f2)
 for required in \
   'full_language_surface = true' \
   'rust_or_cargo_in_compiler_path = false' \
-  'user_facing_cli_owned_by_zap = true' \
-  'build_path_owned_by_zap = true' \
-  'test_path_owned_by_zap = true'; do
+  'user_facing_cli_owned_by_zepa = true' \
+  'build_path_owned_by_zepa = true' \
+  'test_path_owned_by_zepa = true'; do
   grep -q "^${required}$" "$CONTRACT" || fail "missing contract requirement: $required"
 done
 
@@ -44,7 +44,7 @@ done
 if [[ "$schema_version" == "2" ]]; then
   grep -q '^\[acceptable_seed_provenance\]' "$CONTRACT" || fail "schema v2 contract missing acceptable_seed_provenance section"
   # Check that the C backend is listed as acceptable provenance
-  grep -q 'seed_provenance = "host/zap-bootstrap/c_backend.py"' "$CONTRACT" || fail "schema v2 contract missing seed_provenance field"
+  grep -q 'seed_provenance = "host/zepa-bootstrap/c_backend.py"' "$CONTRACT" || fail "schema v2 contract missing seed_provenance field"
 fi
 
 [[ "$(awk -F '\t' 'NR == 1 { print $1 }' "$ACCEPTANCE")" == "schema_version" ]] || fail "acceptance manifest missing schema row"
@@ -79,13 +79,13 @@ else
 fi
 
 # These paths are allowed to exist as reference or development artifacts, but
-# they must not be named by the Zap-owned compiler source as a fallback.
-if grep -R -n -E '\b(cargo|rustc|rustup)\b' bootstrap/b1 bootstrap/b2 bootstrap/b3 bootstrap/b4 >/tmp/zap-b4-forbidden-fallbacks 2>/dev/null; then
-  cat /tmp/zap-b4-forbidden-fallbacks >&2
-  rm -f /tmp/zap-b4-forbidden-fallbacks
-  fail "Zap-owned compiler source mentions a Rust/Cargo fallback"
+# they must not be named by the Zepa-owned compiler source as a fallback.
+if grep -R -n -E '\b(cargo|rustc|rustup)\b' bootstrap/b1 bootstrap/b2 bootstrap/b3 bootstrap/b4 >/tmp/zepa-b4-forbidden-fallbacks 2>/dev/null; then
+  cat /tmp/zepa-b4-forbidden-fallbacks >&2
+  rm -f /tmp/zepa-b4-forbidden-fallbacks
+  fail "Zepa-owned compiler source mentions a Rust/Cargo fallback"
 fi
-rm -f /tmp/zap-b4-forbidden-fallbacks
+rm -f /tmp/zepa-b4-forbidden-fallbacks
 
 if [[ "${B4_RUST_FREE_CERTIFIED:-0}" == 1 ]]; then
   fail "B4 certification must be recorded in the contract file, not via environment override"
@@ -102,8 +102,8 @@ done
 
 # Schema v2: validate C backend exists as acceptable provenance
 if [[ "$schema_version" == "2" ]]; then
-  [[ -f "host/zap-bootstrap/c_backend.py" ]] || fail "schema v2 requires C backend for seed provenance"
-  [[ -f "host/zap-bootstrap/verify_c_backend.py" ]] || fail "schema v2 requires C backend verification script"
+  [[ -f "host/zepa-bootstrap/c_backend.py" ]] || fail "schema v2 requires C backend for seed provenance"
+  [[ -f "host/zepa-bootstrap/verify_c_backend.py" ]] || fail "schema v2 requires C backend verification script"
 fi
 
 if [[ "$contract_status" == "certified" ]]; then

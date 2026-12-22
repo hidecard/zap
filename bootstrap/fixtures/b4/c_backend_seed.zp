@@ -1,6 +1,6 @@
 # B4-FULL-014..017 seed fixture: collections, maps, control flow and functions.
 #
-# This is the Zap source used as the self-rebuild subject for the Rust-free C
+# This is the Zepa source used as the self-rebuild subject for the Rust-free C
 # backend. The same source is compiled twice, the two emitted C translation
 # units are compared byte-for-byte, and the two native executables must produce
 # identical output. The fixture intentionally mixes every data structure the

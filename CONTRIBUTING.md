@@ -1,15 +1,15 @@
-# Contributing to Zap
+# Contributing to Zepa
 
-Thank you for your interest in Zap — a simple, AI-native programming
+Thank you for your interest in Zepa — a simple, AI-native programming
 language for writing, checking, and safely running AI-agent and backend
 applications, built and deployed as native binaries.
 
 ## Current status (read this first)
 
 - Latest release: **v2.11.19 — B4 acceptance contract certified**.
-  Genuine Zap-produced-seed evidence passes on Linux, Windows, macOS.
+  Genuine Zepa-produced-seed evidence passes on Linux, Windows, macOS.
 - Honesty boundary: the **shipped CLI is still the Rust reference**
-  (`self_hosted=false`). B4 certification is not a claim that Zap
+  (`self_hosted=false`). B4 certification is not a claim that Zepa
   already builds itself entirely; that is the next stage.
 - Current phase: **compiler maturity** — parser arbitrary-program
   completeness, type inference, typed IR generalization, diagnostics
@@ -21,8 +21,8 @@ applications, built and deployed as native binaries.
 ## Quick start
 
 ```bash
-git clone https://github.com/hidecard/zap.git
-cd zap
+git clone https://github.com/hidecard/zepa.git
+cd zepa
 make doctor          # check your environment first
 cargo build --release --locked --manifest-path native/Cargo.toml
 ```
@@ -50,8 +50,8 @@ make test
 3. **Docs EN/MM parity.** User-facing docs exist in English and
    Myanmar with matching sections. Update both, or say clearly in the
    PR that the MM side is pending.
-4. **Diagnostics are an API.** Error codes (`ZAP-…`) and
-   `zap check --json` fields are stable within a schema version:
+4. **Diagnostics are an API.** Error codes (`ZEPA-…`) and
+   `zepa check --json` fields are stable within a schema version:
    additive changes only.
 5. **Small, scoped PRs.** One concern per PR, with the test evidence
    in the description (command + result, or CI link).
@@ -69,9 +69,9 @@ make test
 
 ## Reporting bugs
 
-Use the bug report template. Include: Zap version (`zap --version`),
+Use the bug report template. Include: Zepa version (`zepa --version`),
 platform/architecture, install method, a minimal `.zp` reproduction,
-expected vs actual behavior, and `zap check --json` output when the
+expected vs actual behavior, and `zepa check --json` output when the
 bug is a diagnostic.
 
 ## Proposing changes

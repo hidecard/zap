@@ -1,6 +1,6 @@
-# Zap သင်ယူရန် လမ်းကြောင်း သင်တန်းစာရင်း
+# Zepa သင်ယူရန် လမ်းကြောင်း သင်တန်းစာရင်း
 
-ဒီလမ်းညွှန်သည် beginner မှ advanced Zap programming အထိ structured learning path တစ်ခုကို ပေးထားသည်။ အဆင့်တစ်ခုစီသည် ယခင်အဆင့်ပေါ်တွင် တည်ဆောက်ထားပြီး practical exercises များ ပါဝင်သည်။
+ဒီလမ်းညွှန်သည် beginner မှ advanced Zepa programming အထိ structured learning path တစ်ခုကို ပေးထားသည်။ အဆင့်တစ်ခုစီသည် ယခင်အဆင့်ပေါ်တွင် တည်ဆောက်ထားပြီး practical exercises များ ပါဝင်သည်။
 
 ## အကြောင်းအရာများ မျက်နှာစာ
 
@@ -22,7 +22,7 @@
 ### ကိစ္စများ
 
 1. **စတင်သင်ယူခြင်း**
-   - Zap ကို install လုပ်ပါ
+   - Zepa ကို install လုပ်ပါ
    - Hello World program
    - Basic syntax structure
    - Running နှင့် debugging
@@ -54,7 +54,7 @@
 
 ### ကိုးကားချက်
 - [Language Specification](LANGUAGE_SPEC_MM.md) - Sections 1-5
-- [Learn Zap](LEARN_ZAP_MM.md) - Beginner tutorials
+- [Learn Zepa](LEARN_ZEPA_MM.md) - Beginner tutorials
 
 ---
 
@@ -184,7 +184,7 @@
 
 ### လေ့ကျင့်ခန်းများ
 
-1. Zap compiler တွင် contribute လုပ်ပါ
+1. Zepa compiler တွင် contribute လုပ်ပါ
 2. Custom LSP language server တစ်ခုတည်ဆောက်ပါ
 3. Production-ready web application တစ်ခုတည်ဆောက်ပါ
 4. Registry သို့ reusable package တစ်ခု publish လုပ်ပါ
@@ -237,7 +237,7 @@
 - [Release Notes](RELEASE_2.11.18_MM.md)
 
 ### Learning Materials
-- [Learn Zap](LEARN_ZAP_MM.md)
+- [Learn Zepa](LEARN_ZEPA_MM.md)
 - [Examples](../examples/)
 - [Syntax Guide](SYNTAX_GUIDE.md)
 - [Language Guide](LANGUAGE_GUIDE.md)
@@ -249,7 +249,7 @@
 - [Testing Example](../examples/testing.zp)
 
 ### Community
-- [GitHub Issues](https://github.com/hidecard/zap/issues)
+- [GitHub Issues](https://github.com/hidecard/zepa/issues)
 - [Contributing Guide](../CONTRIBUTING.md)
 - [RFC Template](../RFC_TEMPLATE.md)
 - [Security Policy](../SECURITY.md)
@@ -259,7 +259,7 @@
 ## Learning Checklist
 
 ### Level 1: Beginner
-- [ ] Zap install လုပ်ပြီး hello world run လုပ်ပါ
+- [ ] Zepa install လုပ်ပြီး hello world run လုပ်ပါ
 - [ ] Basic types နှင့် operations ကို နားလည်ပါ
 - [ ] If/else နှင့် loop programs ရေးပါ
 - [ ] Functions သတ်မှတ်ပြီး call လုပ်ပါ
@@ -292,7 +292,7 @@
 
 အဆင့်အားလုံး ပြီးမြောက်ပြီးနောက်:
 
-1. **Zap တွင် Contribute လုပ်ပါ** - Bug တစ်ခု fix လုပ်ပါသို့မဟုတ် feature တစ်ခု add လုပ်ပြီး pull request ဖွင့်ပါ
+1. **Zepa တွင် Contribute လုပ်ပါ** - Bug တစ်ခု fix လုပ်ပါသို့မဟုတ် feature တစ်ခု add လုပ်ပြီး pull request ဖွင့်ပါ
 2. **Real Project တစ်ခုတည်ဆောက်ပါ** - Production-ready application တစ်ခုဖန်တီးပါ
 3. **သင့်အသိကို မျှဝေပါ** - Tutorials ရေးပါသို့မဟုတ် အခြားသူများကို သင်ယူရာတွင် ကူညီပါ
 4. **Updated နေပါ** - [Roadmap](ROADMAP_MM.md) နှင့် changelog ကို လိုက်နာပါ
@@ -315,5 +315,5 @@ Stuck ဖြစ်ရင်:
 
 - [Language Specification](LANGUAGE_SPEC_MM.md) ကို စစ်ဆေးပါ
 - [Examples](../examples/) ကို စစ်ဆေးပါ
-- [GitHub Issues](https://github.com/hidecard/zap/issues) တွင် ရှာပါ
+- [GitHub Issues](https://github.com/hidecard/zepa/issues) တွင် ရှာပါ
 - သင့်မေးခွန်းဖြင့် အသစ် issue တစ်ခုဖွင့်ပါ

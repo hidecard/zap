@@ -1,13 +1,13 @@
 **လက်ရှိ release line:** v2.11.19
 # P0 AST Foundation အခြေအနေ
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
-**Zap v2.4.0 နှင့် စစ်ဆေးအတည်ပြုထားပါသည်။**
+**Zepa v2.4.0 နှင့် စစ်ဆေးအတည်ပြုထားပါသည်။**
 
 ## AST migration အခြေအနေ
 
-Zap တွင် source span ပါဝင်သော AST foundation ကို `native/src/ast.rs` တွင် ထည့်သွင်းထားပါသည်။ Parser သည် precedence၊ call၊ indexing၊ conditional expression နှင့် `await` ပါသော expression များအပြင် assignment၊ typed `let` declaration၊ `say`၊ import၊ return၊ `break`၊ `continue`၊ `if/else`၊ `while`၊ `for`၊ `try/catch`၊ `raise`၊ module၊ function၊ class နှင့် exported binding/function များကို လက်ခံပါသည်။
+Zepa တွင် source span ပါဝင်သော AST foundation ကို `native/src/ast.rs` တွင် ထည့်သွင်းထားပါသည်။ Parser သည် precedence၊ call၊ indexing၊ conditional expression နှင့် `await` ပါသော expression များအပြင် assignment၊ typed `let` declaration၊ `say`၊ import၊ return၊ `break`၊ `continue`၊ `if/else`၊ `while`၊ `for`၊ `try/catch`၊ `raise`၊ module၊ function၊ class နှင့် exported binding/function များကို လက်ခံပါသည်။
 
 | Declaration | Support ပြုထားသော AST shape | မှတ်ချက် |
 |---|---|---|
@@ -28,7 +28,7 @@ Line interpreter သည် `ast_body: Program` မပါဘဲ `body: Vec<String
 
 ## Runtime safety semantics
 
-Zap integer arithmetic သည် checked operation များကို အသုံးပြုပါသည်။ Addition၊ subtraction နှင့် multiplication တွင် signed integer range ကျော်လွန်ပါက `OverflowError` ပြန်ပေးပါသည်။ Division နှင့် modulo ကို zero ဖြင့်လုပ်ပါက panic မဖြစ်စေဘဲ runtime error ပြန်ပေးပါသည်။ `i64::MIN / -1` နှင့် `i64::MIN % -1` ကိုလည်း integer overflow အဖြစ် reject လုပ်ပါသည်။
+Zepa integer arithmetic သည် checked operation များကို အသုံးပြုပါသည်။ Addition၊ subtraction နှင့် multiplication တွင် signed integer range ကျော်လွန်ပါက `OverflowError` ပြန်ပေးပါသည်။ Division နှင့် modulo ကို zero ဖြင့်လုပ်ပါက panic မဖြစ်စေဘဲ runtime error ပြန်ပေးပါသည်။ `i64::MIN / -1` နှင့် `i64::MIN % -1` ကိုလည်း integer overflow အဖြစ် reject လုပ်ပါသည်။
 
 Sequence indexing သည် zero-based ဖြစ်ပါသည်။ Negative numeric index သည် invalid ဖြစ်ပြီး `index out of range` ပြန်ပေးပါသည်။ Sequence length ထက်ကြီး/တူသော index တွင်လည်း error တူညီပါသည်။ Map indexing သည် text key ကို အသုံးပြုပြီး key မရှိလျှင် `key not found` ပြန်ပေးပါသည်။
 

@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 RUNNER="$ROOT_DIR/scripts/benchmark_native.sh"
-WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zap-benchmark-provenance.XXXXXX")
+WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zepa-benchmark-provenance.XXXXXX")
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 fail() {
@@ -14,10 +14,10 @@ fail() {
 RAW="$WORK_DIR/raw.csv"
 PROVENANCE="$WORK_DIR/provenance.tsv"
 SUMMARY="$WORK_DIR/summary.csv"
-ZAP_BENCH_REPEATS=1 \
-  ZAP_BENCH_WARMUPS=0 \
-  ZAP_BENCH_OUTPUT="$RAW" \
-  ZAP_BENCH_PROVENANCE="$PROVENANCE" \
+ZEPA_BENCH_REPEATS=1 \
+  ZEPA_BENCH_WARMUPS=0 \
+  ZEPA_BENCH_OUTPUT="$RAW" \
+  ZEPA_BENCH_PROVENANCE="$PROVENANCE" \
   "$RUNNER" >/dev/null
 
 test -s "$RAW" || fail 'raw observation file is empty'
@@ -43,13 +43,13 @@ CSV
 scripts/aggregate_benchmark.sh "$WORK_DIR/math.csv" "$WORK_DIR/math-summary.csv" >/dev/null
 test "$(tail -n 1 "$WORK_DIR/math-summary.csv")" = 'alpha,2,1.000000,2.000000,3.000000,3.000000,1.000000,1.000000,50.000' || fail 'variance math summary is incorrect'
 
-for variable in ZAP_BENCH_REPEATS ZAP_BENCH_WARMUPS; do
+for variable in ZEPA_BENCH_REPEATS ZEPA_BENCH_WARMUPS; do
   value=65
   expected='must not exceed'
-  if [[ "$variable" == ZAP_BENCH_WARMUPS ]]; then
+  if [[ "$variable" == ZEPA_BENCH_WARMUPS ]]; then
     value=17
   fi
-  if env "$variable=$value" ZAP_BENCH_OUTPUT="$WORK_DIR/invalid.csv" "$RUNNER" >/dev/null 2>"$WORK_DIR/invalid.err"; then
+  if env "$variable=$value" ZEPA_BENCH_OUTPUT="$WORK_DIR/invalid.csv" "$RUNNER" >/dev/null 2>"$WORK_DIR/invalid.err"; then
     fail "$variable=$value was accepted"
   fi
   grep -q "$expected" "$WORK_DIR/invalid.err" || fail "$variable=$value did not fail at its cap"

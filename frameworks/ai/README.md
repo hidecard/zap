@@ -1,14 +1,14 @@
 # Framework AI Starter
 
-ဤ project သည် current Zap v2.2.6 ဖြင့် run လို့ရသော **provider request/response contract** ဖြစ်သည်။ External model provider ကို မခေါ်ပါ၊ API key မဖတ်ပါ၊ network request မလုပ်ပါ။
+ဤ project သည် current Zepa v2.2.6 ဖြင့် run လို့ရသော **provider request/response contract** ဖြစ်သည်။ External model provider ကို မခေါ်ပါ၊ API key မဖတ်ပါ၊ network request မလုပ်ပါ။
 
 ## Run
 
 ```bash
-zap lock
-zap check
-zap build
-zap run main.zp
+zepa lock
+zepa check
+zepa build
+zepa run main.zp
 ```
 
 `main.zp` သည် model name၊ prompt၊ maximum output limit၊ response text နှင့် prompt usage record ကို deterministic JSON အဖြစ် model လုပ်သည်။

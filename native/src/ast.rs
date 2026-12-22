@@ -596,7 +596,7 @@ fn is_index_assignment_target(expression: &Spanned<Expr>) -> bool {
 fn validate_binding_name(name: &str) -> Result<(), String> {
     // Reserved statement keywords only. `class` is contextual: it starts a
     // declaration only as a `class Name:` header (parse_class_header), and
-    // existing Zap programs bind it as a variable/parameter name
+    // existing Zepa programs bind it as a variable/parameter name
     // (bootstrap/b3/vm.zp `let class = vm_find_class(...)`), so it must
     // stay a valid binding name.
     const KEYWORDS: &[&str] = &[

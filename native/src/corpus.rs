@@ -1,4 +1,4 @@
-use std::{env, fs, path::PathBuf};
+use std::{fs, path::PathBuf};
 
 pub(crate) const DEFAULT_SEED: u64 = 20_260_821;
 pub(crate) const DEFAULT_ROUNDS: usize = 1;
@@ -7,7 +7,7 @@ pub(crate) const CATEGORIES: [&str; 6] =
     ["parser", "json", "lockfile", "registry", "memory", "async"];
 
 pub(crate) fn seed() -> u64 {
-    env::var("ZAP_CORPUS_SEED")
+    crate::env_compat::env_var("ZEPA_CORPUS_SEED")
         .ok()
         .and_then(|value| value.parse::<u64>().ok())
         .unwrap_or(DEFAULT_SEED)
@@ -23,9 +23,10 @@ pub(crate) fn validate_rounds(rounds: usize) -> Result<usize, String> {
 }
 
 pub(crate) fn rounds() -> Result<usize, String> {
-    let value = env::var("ZAP_CORPUS_ROUNDS").unwrap_or_else(|_| DEFAULT_ROUNDS.to_string());
+    let value = crate::env_compat::env_var("ZEPA_CORPUS_ROUNDS")
+        .unwrap_or_else(|_| DEFAULT_ROUNDS.to_string());
     let rounds = value.parse::<usize>().map_err(|error| {
-        format!("ZAP_CORPUS_ROUNDS must be a positive decimal integer: {error}")
+        format!("ZEPA_CORPUS_ROUNDS must be a positive decimal integer: {error}")
     })?;
     validate_rounds(rounds)
 }
@@ -522,7 +523,7 @@ say result.stdout
         use std::fs;
 
         // Test that we can handle read-only files gracefully
-        let temp_dir = std::env::temp_dir().join("zap_permission_test");
+        let temp_dir = std::env::temp_dir().join("zepa_permission_test");
         let _ = fs::remove_dir_all(&temp_dir);
         fs::create_dir_all(&temp_dir).unwrap();
 

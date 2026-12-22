@@ -907,7 +907,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zap-native"
+name = "zepa-native"
 version = "2.11.19"
 dependencies = [
  "base64",

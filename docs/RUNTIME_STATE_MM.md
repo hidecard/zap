@@ -1,12 +1,12 @@
 **လက်ရှိ release line:** v2.11.19
 # Runtime State နှင့် Execution Context
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
-**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZAP_MM.md) · [Language specification](LANGUAGE_SPEC_MM.md) · [Memory model](MEMORY_MODEL_MM.md) · [Memory budget/ObjectStore](MEMORY_BUDGET_OBJECT_STORE_MM.md) · [Async/LSP guide](ASYNC_LSP_MM.md) · [Deployment boundaries](DEPLOYMENT_MM.md)
+**လမ်းညွှန်:** [Documentation hub](DOCUMENTATION_NAVIGATION_MM.md) · [လေ့လာရေး guide](LEARN_ZEPA_MM.md) · [Language specification](LANGUAGE_SPEC_MM.md) · [Memory model](MEMORY_MODEL_MM.md) · [Memory budget/ObjectStore](MEMORY_BUDGET_OBJECT_STORE_MM.md) · [Async/LSP guide](ASYNC_LSP_MM.md) · [Deployment boundaries](DEPLOYMENT_MM.md)
 
-**Verified baseline:** Zap v2.4.0
-**အခြေအနေ:** Zap v2.4.0 အတွက် migration foundation ကို အကောင်အထည်ဖော်ပြီး
+**Verified baseline:** Zepa v2.4.0
+**အခြေအနေ:** Zepa v2.4.0 အတွက် migration foundation ကို အကောင်အထည်ဖော်ပြီး
 
 ဤစာတမ်းသည် explicit runtime-state boundary ၏ ပထမဆုံးအပိုင်းကို သတ်မှတ်ပါသည်။ Evaluator ဆိုင်ရာ state အားလုံးကို object တစ်ခုတည်းသို့ ရွှေ့ပြီးပြီဟု မဆိုလိုဘဲ လက်ရှိရွှေ့ပြီးသော state နှင့် နောက်ပိုင်းလုပ်ရမည့် boundary များကို မှတ်တမ်းတင်ထားပါသည်။
 
@@ -50,6 +50,6 @@ Runtime-state module တွင် workspace၊ budget၊ object-store isolation�
 
 ## References
 
-[1]: DOCUMENTATION_NAVIGATION_MM.md "Zap Burmese documentation navigation"
-[2]: NEXT_TODO_PLAN_MM.md "Zap Burmese next-step plan"
-[3]: LANGUAGE_SPEC_MM.md "Zap Burmese language specification"
+[1]: DOCUMENTATION_NAVIGATION_MM.md "Zepa Burmese documentation navigation"
+[2]: NEXT_TODO_PLAN_MM.md "Zepa Burmese next-step plan"
+[3]: LANGUAGE_SPEC_MM.md "Zepa Burmese language specification"

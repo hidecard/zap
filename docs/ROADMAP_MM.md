@@ -1,4 +1,4 @@
-# Zap Roadmap (လမ်းကြောင်း)
+# Zepa Roadmap (လမ်းကြောင်း)
 
 > **ညွှန်ကြားချက်:** လုပ်ပြီးမှု ၁၅ ဆင့်، မီလိုန် ၇ ခုနဲ့ contributor tracker တို ထပ်မံဖတ်ရှုလိုပါက [TODO.md](../TODO.md) ကို ကြည့်ပါ။ ဤဖိုင်သည် အချိန်ကြာချက်အဖြစ် သုံးပါသည်။
 
@@ -20,9 +20,9 @@
 | Milestone | Target | Status |
 |---|---|---|
 | **M1** — Stable Language | Parser, type checker, IR, diagnostics, tests stable | ✅ |
-| **M2** — Native Compiler | Zap → Native production quality | ✅ |
-| **M3** — Self-hosted Zap | Zap → Zap compiler → Zap | 🔄 B4 candidate |
-| **M4** — Package Ecosystem | `zap install` working | ✅ |
+| **M2** — Native Compiler | Zepa → Native production quality | ✅ |
+| **M3** — Self-hosted Zepa | Zepa → Zepa compiler → Zepa | 🔄 B4 candidate |
+| **M4** — Package Ecosystem | `zepa install` working | ✅ |
 | **M5** — Full-stack Web | Web + DB + API + Auth | ✅ |
 | **M6** — Developer Experience | VS Code, LSP, Debugger, Formatter, Linter | ✅ |
 | **M7** — Real-world Adoption | 100+ projects, 1000+ packages | 📊 Tracking |

@@ -3,32 +3,32 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 fail() { echo "B4 full acceptance matrix failed: $*" >&2; exit 1; }
-SEED="${ZAP_BOOTSTRAP_BIN:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/bin/zap}}"
-[[ -x "$SEED" ]] || fail "prebuilt Zap seed required"
+SEED="${ZEPA_BOOTSTRAP_BIN:-${ZAP_BOOTSTRAP_BIN:-${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-$ROOT_DIR/bin/zepa}}}}"
+[[ -x "$SEED" ]] || fail "prebuilt Zepa seed required"
 REPORT="${B4_FULL_ACCEPTANCE_REPORT:-target/b4-full-acceptance-matrix.tsv}"
 mkdir -p "$(dirname "$REPORT")"
 ACCEPTANCE="bootstrap/contracts/B4_ACCEPTANCE.tsv"
 [[ -f "$ACCEPTANCE" ]] || fail "missing acceptance manifest: $ACCEPTANCE"
 bash scripts/bootstrap/verify_b4_c_backend_acceptance.sh >/dev/null || fail "C backend acceptance gate failed"
-run_zap() {
-  if [[ -x "$ROOT_DIR/bin/zap.exe" ]]; then
-    "$ROOT_DIR/bin/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/release/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap.exe" ]]; then
-    "$ROOT_DIR/native/target/debug/zap.exe" "$@"
-  elif [[ -x "$ROOT_DIR/bin/zap" ]]; then
-    "$ROOT_DIR/bin/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/release/zap" ]]; then
-    "$ROOT_DIR/native/target/release/zap" "$@"
-  elif [[ -x "$ROOT_DIR/native/target/debug/zap" ]]; then
-    "$ROOT_DIR/native/target/debug/zap" "$@"
+run_zepa() {
+  if [[ -x "$ROOT_DIR/bin/zepa.exe" ]]; then
+    "$ROOT_DIR/bin/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/release/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa.exe" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa.exe" "$@"
+  elif [[ -x "$ROOT_DIR/bin/zepa" ]]; then
+    "$ROOT_DIR/bin/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
+    "$ROOT_DIR/native/target/release/zepa" "$@"
+  elif [[ -x "$ROOT_DIR/native/target/debug/zepa" ]]; then
+    "$ROOT_DIR/native/target/debug/zepa" "$@"
   else
     cargo run --quiet --release --locked --manifest-path native/Cargo.toml -- "$@"
   fi
 }
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env" || true
-runner=$(mktemp "$ROOT_DIR/.zap-b4-acceptance-matrix.XXXXXX.zp")
+runner=$(mktemp "$ROOT_DIR/.zepa-b4-acceptance-matrix.XXXXXX.zp")
 runner_rel=$(basename "$runner")
 out=$(mktemp)
 trap 'rm -f "$runner" "$out"' EXIT
@@ -52,14 +52,14 @@ else:
     say "B4-FULL-001\tfail"
     failed = failed + 1
 
-if typed_ir["status"] == "zap_owned_backend_candidate_surface":
+if typed_ir["status"] == "zepa_owned_backend_candidate_surface":
     say "B4-FULL-002\tpass"
     verified = verified + 1
 else:
     say "B4-FULL-002\tfail"
     failed = failed + 1
 
-if typed_ir["status"] == "zap_owned_backend_candidate_surface":
+if typed_ir["status"] == "zepa_owned_backend_candidate_surface":
     say "B4-FULL-003\tpass"
     verified = verified + 1
 else:
@@ -80,7 +80,7 @@ else:
     say "B4-FULL-005\tfail"
     failed = failed + 1
 
-if typed_ir["status"] == "zap_owned_backend_candidate_surface":
+if typed_ir["status"] == "zepa_owned_backend_candidate_surface":
     say "B4-FULL-006\tpass"
     verified = verified + 1
 else:
@@ -176,11 +176,11 @@ say "PASS\t" + str(verified)
 say "PROVISIONAL\t" + str(provisional)
 say "FAIL\t" + str(failed)
 EOF
-ZAP_BIN="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-$SEED}}"
-if [ -x "$ZAP_BIN" ]; then
-  "$ZAP_BIN" "$runner_rel" > "$out"
+ZEPA_BIN="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-$SEED}}}}"
+if [ -x "$ZEPA_BIN" ]; then
+  "$ZEPA_BIN" "$runner_rel" > "$out"
 else
-  run_zap "$runner_rel" > "$out"
+  run_zepa "$runner_rel" > "$out"
 fi
 # Bash 3.2 (the system Bash on macOS runners) does not provide mapfile.
 lines=()

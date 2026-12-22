@@ -1,23 +1,23 @@
 **Current release line:** v2.11.19
-# Zap Traits and Composition RFC
+# Zepa Traits and Composition RFC
 
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 
 **RFC status:** T1 contract-frozen bounded language contract. T2 canonical parser/AST, T3 checker registry, T4 bounded typed-IR obligations/generic bounds, T5 bounded lowerer/VM dispatch, and T6 package metadata/LSP catalog integrations are present; production release enablement remains separately gated.
-**Verified baseline:** Zap v2.11.18
+**Verified baseline:** Zepa v2.11.18
 **Decision target:** Treat this as a post-v2.11 additive feature proposal. It is not release-supported until parser, checker, typed-IR, lowerer, runtime, diagnostics, tooling, and compatibility gates pass.
 **Audience:** Language designers, runtime maintainers, package authors, and reviewers of future compatibility changes.
-**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZAP_EN.md) · [Syntax reference](SYNTAX_GUIDE_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Package guide](PACKAGE_EN.md) · [Burmese RFC](TRAITS_RFC_MM.md)
+**Navigation:** [Documentation hub](DOCUMENTATION_NAVIGATION_EN.md) · [Learning guide](LEARN_ZEPA_EN.md) · [Syntax reference](SYNTAX_GUIDE_EN.md) · [Language specification](LANGUAGE_SPEC_EN.md) · [Package guide](PACKAGE_EN.md) · [Burmese RFC](TRAITS_RFC_MM.md)
 
 ## Abstract
 
-This RFC proposes a composition-first design for reusable behavior in Zap. The proposal adds named behavioral contracts and explicit composition without replacing the current single-inheritance model in v2.2.0. It defines the conceptual model, surface syntax, method lookup, visibility, diagnostics, migration rules, dispatch choices, rejected alternatives, and compatibility boundaries required before implementation begins.
+This RFC proposes a composition-first design for reusable behavior in Zepa. The proposal adds named behavioral contracts and explicit composition without replacing the current single-inheritance model in v2.2.0. It defines the conceptual model, surface syntax, method lookup, visibility, diagnostics, migration rules, dispatch choices, rejected alternatives, and compatibility boundaries required before implementation begins.
 
 > **T1–T6 decision:** Keep `extends` as nominal class inheritance. Freeze the contract for `trait`, `interface`, `with`, `implements`, and bounded `use Trait.method as name`. The implementation now covers canonical parser/AST, static registry, typed-IR nodes, canonical lowerer/VM dispatch, package metadata, and the LSP catalog. The full production evaluator/runtime contract is not enabled.
 
 ## 1. Problem statement
 
-Zap currently supports classes, methods, and single inheritance through `extends`. That model is useful for substitutable families of objects, but it couples behavior reuse to one nominal parent. A class that needs capabilities from two independent domains must either duplicate methods, create an artificial parent hierarchy, or depend on helper functions that do not participate in method contracts. Those choices make diagnostics, package evolution, and method ownership less explicit.
+Zepa currently supports classes, methods, and single inheritance through `extends`. That model is useful for substitutable families of objects, but it couples behavior reuse to one nominal parent. A class that needs capabilities from two independent domains must either duplicate methods, create an artificial parent hierarchy, or depend on helper functions that do not participate in method contracts. Those choices make diagnostics, package evolution, and method ownership less explicit.
 
 The proposal addresses composition as a separate design problem. It does not claim that the current runtime already supports traits, interfaces, conflict resolution, or multiple inheritance. The canonical specification currently describes classes and the existing runtime ownership boundary; this RFC is a forward-looking design record, not an implementation contract [1] [2].
 
@@ -36,11 +36,11 @@ The proposal addresses composition as a separate design problem. It does not cla
 
 ## 3. Current baseline
 
-The current Zap baseline uses class declarations, methods, constructors, and single inheritance with `extends`. The current specification owns syntax and runtime semantics, and structured diagnostics must retain severity, stable code, message, and source location where available [1]. The current release line is v2.4.0, and a semantics change requires specification updates, bilingual documentation, conformance fixtures, a changelog entry, and an explicit version decision [1].
+The current Zepa baseline uses class declarations, methods, constructors, and single inheritance with `extends`. The current specification owns syntax and runtime semantics, and structured diagnostics must retain severity, stable code, message, and source location where available [1]. The current release line is v2.4.0, and a semantics change requires specification updates, bilingual documentation, conformance fixtures, a changelog entry, and an explicit version decision [1].
 
 The T2–T6 milestone extends the canonical parser/AST, checker/typed-IR, bounded canonical lowerer/VM path, package metadata, and LSP catalog, but does not change the B4 `native_independent:false` boundary or release feature flag:
 
-```zap
+```zepa
 class Animal:
     fn speak(self):
         return "sound"
@@ -90,7 +90,7 @@ The following syntax is illustrative and is not accepted by the v2.2.0 parser.
 
 ### 6.1 Trait with a provided method
 
-```zap
+```zepa
 trait Printable:
     fn format(self) -> text:
         return "<value>"
@@ -104,7 +104,7 @@ A class implementation takes precedence over a provided trait method. The class 
 
 ### 6.2 Interface with a required method
 
-```zap
+```zepa
 interface Identifiable:
     fn id(self) -> text
 
@@ -117,7 +117,7 @@ An interface declares a contract but does not provide an implementation. A class
 
 ### 6.3 Explicit conflict selection
 
-```zap
+```zepa
 trait JsonView:
     fn render(self) -> text:
         return json(self.data)
@@ -147,7 +147,7 @@ An explicit class method always wins over a provided trait method. An explicit s
 
 ### 7.1 Lookup example
 
-```zap
+```zepa
 trait Printable:
     fn format(self):
         return "trait"
@@ -183,12 +183,12 @@ Diagnostics are part of the language contract, not an afterthought. The implemen
 
 | Condition | Proposed code | Required diagnostic content |
 |---|---|---|
-| Missing required method | `ZAP-TRAIT-001` | Composing class, required method, declaring trait/interface, source span, and suggested implementation signature |
-| Conflicting provided methods | `ZAP-TRAIT-002` | Class, method, all provider names/spans, and explicit-selection hint |
-| Invalid trait/interface target | `ZAP-TRAIT-003` | Target name, expected contract kind, source span, and available declarations |
-| Private member access | `ZAP-TRAIT-004` | Member, declaring unit, caller context, and visibility explanation |
-| Invalid explicit selection | `ZAP-TRAIT-005` | Selected unit/method, composition declaration, and valid candidates |
-| Unsupported feature version | `ZAP-TRAIT-006` | Syntax, current version, first supported version if approved, and migration hint |
+| Missing required method | `ZEPA-TRAIT-001` | Composing class, required method, declaring trait/interface, source span, and suggested implementation signature |
+| Conflicting provided methods | `ZEPA-TRAIT-002` | Class, method, all provider names/spans, and explicit-selection hint |
+| Invalid trait/interface target | `ZEPA-TRAIT-003` | Target name, expected contract kind, source span, and available declarations |
+| Private member access | `ZEPA-TRAIT-004` | Member, declaring unit, caller context, and visibility explanation |
+| Invalid explicit selection | `ZEPA-TRAIT-005` | Selected unit/method, composition declaration, and valid candidates |
+| Unsupported feature version | `ZEPA-TRAIT-006` | Syntax, current version, first supported version if approved, and migration hint |
 
 Diagnostics must be emitted consistently by CLI checks, runtime boundaries, and LSP consumers. Each code requires English/Burmese documentation and a durable conformance fixture before the feature is enabled.
 
@@ -207,7 +207,7 @@ Migration must be opt-in and preserve behavior before it improves structure. The
 
 Before:
 
-```zap
+```zepa
 class PrintableReport extends Report:
     fn format(self):
         return json(self.data)
@@ -215,7 +215,7 @@ class PrintableReport extends Report:
 
 After the feature is approved:
 
-```zap
+```zepa
 trait JsonPrintable:
     fn format(self):
         return json(self.data)
@@ -234,7 +234,7 @@ This RFC recommends a **hybrid boundary**:
 |---|---|---|
 | Statically checked interface-typed parameter | Static conformance check, then direct selected method | Early missing/conflict diagnostics and predictable hot path |
 | Concrete class method call | Existing class/parent lookup | Preserves current behavior and compatibility |
-| Value annotated `any` or dynamically loaded | Dynamic dispatch through a conformance table | Retains Zap's dynamic boundary without pretending it is statically known |
+| Value annotated `any` or dynamically loaded | Dynamic dispatch through a conformance table | Retains Zepa's dynamic boundary without pretending it is statically known |
 | LSP completion/hover | Contract metadata from the canonical catalog/AST | Editor behavior must remain parser-owned and deterministic |
 
 Static dispatch here means contract validation, not a promise of whole-program compilation. Dynamic dispatch must preserve stable `NameError`, `TypeError`, or trait-specific diagnostics at the current runtime boundary. The proposal does not require v2.2.0 to add a new type-system phase.
@@ -290,7 +290,7 @@ This RFC remains the implementation contract source of truth. T2–T6 work may l
 | Syntax | Parser acceptance/rejection fixtures for every proposed form |
 | Lookup | Class, parent, single-provider, conflict, and explicit-selection tests |
 | Visibility | Public/private and external-access fixtures |
-| Diagnostics | Stable `ZAP-TRAIT-*` codes, JSON fields, CLI/LSP parity tests |
+| Diagnostics | Stable `ZEPA-TRAIT-*` codes, JSON fields, CLI/LSP parity tests |
 | Migration | Before/after examples and compatibility/deprecation notes |
 | Dispatch | Static/dynamic boundary tests and documented limitations |
 | Packages | Trait/interface metadata rules for manifest and registry consumers |
@@ -308,8 +308,8 @@ The T2–T6 parser, checker, typed-IR, canonical VM, package metadata, and LSP c
 
 ## References
 
-[1]: LANGUAGE_SPEC_EN.md — Zap canonical language specification and ownership boundaries.
-[2]: MEMORY_MODEL_EN.md — Zap ownership and single-threaded object-field boundaries.
-[3]: STDLIB_POLICY_EN.md — Zap public API stability and release policy.
+[1]: LANGUAGE_SPEC_EN.md — Zepa canonical language specification and ownership boundaries.
+[2]: MEMORY_MODEL_EN.md — Zepa ownership and single-threaded object-field boundaries.
+[3]: STDLIB_POLICY_EN.md — Zepa public API stability and release policy.
 [4]: COMPATIBILITY_CHANGE_TEMPLATE_EN.md — Required compatibility/deprecation change record.
 [5]: SPEC_OWNERSHIP_EN.md — Rule-to-section-to-fixture ownership contract.

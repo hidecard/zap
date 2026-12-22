@@ -1,15 +1,15 @@
 **လက်ရှိ release line:** v2.11.19
 # MemoryBudget နှင့် ObjectStore Contract
 
-**စစ်ဆေးထားသော baseline:** Zap v2.11.18
+**စစ်ဆေးထားသော baseline:** Zepa v2.11.18
 
 **Design status:** M2-MEM-02 logical accounting နှင့် rollback slice
 
-**စစ်ဆေးထားသော baseline:** Zap v2.4.0။
+**စစ်ဆေးထားသော baseline:** Zepa v2.4.0။
 
 ## ရည်ရွယ်ချက်
 
-Zap သည် လက်ရှိ `Rc<RefCell>` runtime သည် tracing garbage collector မဟုတ်ကြောင်း မဖုံးကွယ်ဘဲ memory behavior ကို bounded နှင့် observable ဖြစ်စေရန် လိုအပ်ပါသည်။ ဤ contract သည် run-owned accounting boundary ပထမအဆင့်ကို သတ်မှတ်ပါသည်။ Logical budget admission ကို Rust allocator measurement နှင့် ခွဲခြားပြီး object identity၊ raw address နှင့် process-global counter များကို public result ထဲသို့ မထည့်ပါ။
+Zepa သည် လက်ရှိ `Rc<RefCell>` runtime သည် tracing garbage collector မဟုတ်ကြောင်း မဖုံးကွယ်ဘဲ memory behavior ကို bounded နှင့် observable ဖြစ်စေရန် လိုအပ်ပါသည်။ ဤ contract သည် run-owned accounting boundary ပထမအဆင့်ကို သတ်မှတ်ပါသည်။ Logical budget admission ကို Rust allocator measurement နှင့် ခွဲခြားပြီး object identity၊ raw address နှင့် process-global counter များကို public result ထဲသို့ မထည့်ပါ။
 
 ## Ownership
 
@@ -46,7 +46,7 @@ Object counter များသည် diagnostic evidence သာဖြစ်ပ�
 
 ## Errors နှင့် determinism
 
-Budget failure များသည် stable operation-specific text ကို အသုံးပြုပြီး structured diagnostic boundary အတွင်း `ZAP-MEMORY-001` သို့ map လုပ်ရမည်။ Admission sequence တူညီပါက repeated run များတွင် counter နှင့် failure point တူညီရမည်။ Failed reservation သည် fail ဖြစ်သည့် resource ကို မစားသုံးရပါ။ Release သည် underflow မဖြစ်ရပါ။ Reset သည် active counter နှင့် usage အားလုံးကို initial state သို့ ပြန်ထားပြီး old object store ကို detach လုပ်ရမည်။
+Budget failure များသည် stable operation-specific text ကို အသုံးပြုပြီး structured diagnostic boundary အတွင်း `ZEPA-MEMORY-001` သို့ map လုပ်ရမည်။ Admission sequence တူညီပါက repeated run များတွင် counter နှင့် failure point တူညီရမည်။ Failed reservation သည် fail ဖြစ်သည့် resource ကို မစားသုံးရပါ။ Release သည် underflow မဖြစ်ရပါ။ Reset သည် active counter နှင့် usage အားလုံးကို initial state သို့ ပြန်ထားပြီး old object store ကို detach လုပ်ရမည်။
 
 ## Compatibility boundary
 

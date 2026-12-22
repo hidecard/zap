@@ -3,13 +3,13 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="$ROOT_DIR/conformance/p0-01/matrix.tsv"
-REPORT="${ZAP_PARITY_REPORT:-$ROOT_DIR/target/p001-parity-report.tsv}"
-LEGACY_PYTHON="${ZAP_LEGACY_PYTHON:-python3}"
+REPORT="${ZEPA_PARITY_REPORT:-${ZAP_PARITY_REPORT:-$ROOT_DIR/target/p001-parity-report.tsv}}"
+LEGACY_PYTHON="${ZEPA_LEGACY_PYTHON:-${ZAP_LEGACY_PYTHON:-python3}}"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 resolve_native() {
-  local override="${ZAP_BIN_OVERRIDE:-${ZAP_BIN:-}}"
+  local override="${ZEPA_BIN_OVERRIDE:-${ZAP_BIN_OVERRIDE:-${ZEPA_BIN:-${ZAP_BIN:-}}}}"
   local candidate
 
   if [[ -n "$override" ]]; then
@@ -26,12 +26,12 @@ resolve_native() {
   fi
 
   for candidate in \
-    "$ROOT_DIR/native/target/release/zap" \
-    "$ROOT_DIR/native/target/release/zap.exe" \
-    "$ROOT_DIR/native/target/debug/zap" \
-    "$ROOT_DIR/native/target/debug/zap.exe" \
-    "$ROOT_DIR/bin/zap" \
-    "$ROOT_DIR/bin/zap.exe"
+    "$ROOT_DIR/native/target/release/zepa" \
+    "$ROOT_DIR/native/target/release/zepa.exe" \
+    "$ROOT_DIR/native/target/debug/zepa" \
+    "$ROOT_DIR/native/target/debug/zepa.exe" \
+    "$ROOT_DIR/bin/zepa" \
+    "$ROOT_DIR/bin/zepa.exe"
   do
     if [[ -x "$candidate" ]]; then
       printf '%s\n' "$candidate"
@@ -40,12 +40,12 @@ resolve_native() {
   done
 
   if command -v cargo >/dev/null 2>&1; then
-    cargo build --locked --manifest-path "$ROOT_DIR/native/Cargo.toml" --bin zap
+    cargo build --locked --manifest-path "$ROOT_DIR/native/Cargo.toml" --bin zepa
     for candidate in \
-      "$ROOT_DIR/native/target/debug/zap" \
-      "$ROOT_DIR/native/target/debug/zap.exe" \
-      "$ROOT_DIR/native/target/release/zap" \
-      "$ROOT_DIR/native/target/release/zap.exe"
+      "$ROOT_DIR/native/target/debug/zepa" \
+      "$ROOT_DIR/native/target/debug/zepa.exe" \
+      "$ROOT_DIR/native/target/release/zepa" \
+      "$ROOT_DIR/native/target/release/zepa.exe"
     do
       if [[ -x "$candidate" ]]; then
         printf '%s\n' "$candidate"
@@ -54,7 +54,7 @@ resolve_native() {
     done
   fi
 
-  printf 'parity: native binary missing; set ZAP_BIN or build native/Cargo.toml\n' >&2
+  printf 'parity: native binary missing; set ZEPA_BIN or build native/Cargo.toml\n' >&2
   return 1
 }
 
@@ -67,7 +67,7 @@ sha256_file() {
 }
 
 normalize_output() {
-  sed -e 's/\r$//' -e '/^[[:space:]]*$/d' -e 's#Zap [0-9][^ ]* (native)#Zap <version> (native)#g'
+  sed -e 's/\r$//' -e '/^[[:space:]]*$/d' -e 's#Zepa [0-9][^ ]* (native)#Zepa <version> (native)#g'
 }
 
 run_engine() {

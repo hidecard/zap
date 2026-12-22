@@ -2,7 +2,7 @@ const cp = require('child_process');
 const path = require('path');
 const vscode = require('vscode');
 
-class ZapLspClient {
+class ZepaLspClient {
   constructor(command, cwd, onDiagnostics, onExit) {
     this.command = command;
     this.cwd = cwd;
@@ -17,7 +17,7 @@ class ZapLspClient {
     this.process.stderr.on('data', data => { this.lastStderr = `${this.lastStderr || ''}${data.toString()}`; });
     this.process.on('exit', code => {
       this.started = false;
-      for (const pending of this.pending.values()) pending.reject(new Error(`Zap LSP exited with code ${code}`));
+      for (const pending of this.pending.values()) pending.reject(new Error(`Zepa LSP exited with code ${code}`));
       this.pending.clear();
       if (this.onExit) this.onExit(code, this.lastStderr || '');
     });
@@ -67,7 +67,7 @@ class ZapLspClient {
     if (message.id !== undefined && this.pending.has(message.id)) {
       const pending = this.pending.get(message.id);
       this.pending.delete(message.id);
-      if (message.error) pending.reject(new Error(message.error.message || 'Zap LSP request failed'));
+      if (message.error) pending.reject(new Error(message.error.message || 'Zepa LSP request failed'));
       else pending.resolve(message.result);
       return;
     }
@@ -97,7 +97,7 @@ class ZapLspClient {
 
   open(document) {
     this.notify('textDocument/didOpen', {
-      textDocument: { uri: document.uri.toString(), languageId: 'zap', version: document.version, text: document.getText() }
+      textDocument: { uri: document.uri.toString(), languageId: 'zepa', version: document.version, text: document.getText() }
     });
   }
 
@@ -121,4 +121,4 @@ class ZapLspClient {
   }
 }
 
-module.exports = { ZapLspClient };
+module.exports = { ZepaLspClient };

@@ -1,6 +1,6 @@
-# Zap ဗားရှင်် ရွှေ့ပြောင်းရန် လမ်းညွှန်
+# Zepa ဗားရှင်် ရွှေ့ပြောင်းရန် လမ်းညွှန်
 
-ဒီလမ်းညွှန်က Zap ပရောဂျက်များကို မေဂျာ ဗားရှင်းများကြား ရွှေ့ပြောင်းရာတွင် ကူညီပေးပါသည်။ အပိုင်းတစ်ခုစီတွင် breaking changes၊ လက်ရှိ features နှင့် ရွှေ့ပြောင်းရန် အဆင့်များ ပါဝင်သည်။
+ဒီလမ်းညွှန်က Zepa ပရောဂျက်များကို မေဂျာ ဗားရှင်းများကြား ရွှေ့ပြောင်းရာတွင် ကူညီပေးပါသည်။ အပိုင်းတစ်ခုစီတွင် breaking changes၊ လက်ရှိ features နှင့် ရွှေ့ပြောင်းရန် အဆင့်များ ပါဝင်သည်။
 
 ## အကြောင်းအရာများ မျက်နှာစာ
 
@@ -19,7 +19,7 @@
 
 **မျှော်လင့်ထားသော ပြောင်းလဲမှုများ:**
 - B4 self-hosting certification အပ်ဒိတ်များ
-- နောက်ထပ် Zap-owned C backend migration slices များ
+- နောက်ထပ် Zepa-owned C backend migration slices များ
 - တိုးတက်သော type-checker generic support
 
 **ရွှေ့ပြောင်းရန် အဆင့်များ:**
@@ -39,7 +39,7 @@
 
 - B2 type checker: complete generic constraints, compound bounds, alias checking
 - B1 lexer/parser: expanded arbitrary block coverage
-- B3 package/build: Zap-side package resolver
+- B3 package/build: Zepa-side package resolver
 - B4 self-hosting: deterministic rebuild evidence
 
 ### ရွှေ့ပြောင်းရန် အဆင့်များ
@@ -48,7 +48,7 @@
 
 ```bash
 # v2.11.18 သို့ update လုပ်ပါ
-zap update
+zepa update
 ```
 
 ---
@@ -73,7 +73,7 @@ zap update
 
 ```bash
 # v2.3.0 သို့ update လုပ်ပါ
-zap update
+zepa update
 ```
 
 ---
@@ -108,7 +108,7 @@ zap update
 
 ```bash
 # VS Code extension ကို update လုပ်ပါ
-zap update editors/vscode
+zepa update editors/vscode
 
 # LSP synchronization changes ကို စစ်ဆေးပါ
 # - Full-text sync ကို ယခု လိုအပ်သည်
@@ -145,7 +145,7 @@ Detailed native-only fixture handling အတွက် [P0-01 Migration Guidance]
 
 ```bash
 # v2.1.0 သို့ update လုပ်ပါ
-zap update
+zepa update
 
 # Legacy-to-native migration ကို စစ်ဆေးပါ
 # - conformance/p0-01/matrix.tsv တွင် native-only fixtures ကို စစ်ဆေးပါ
@@ -160,13 +160,13 @@ scripts/test_p001_parity.sh
 
 ## v0.x မှ v2.0.x
 
-**ထုတ်ဝေမှု:** [v2.0.0](https://github.com/hidecard/zap/releases/tag/v2.0.0)
+**ထုတ်ဝေမှု:** [v2.0.0](https://github.com/hidecard/zepa/releases/tag/v2.0.0)
 
 ### Breaking Changes
 
 #### Complete Language Rewrite
 
-- **ပြောင်းလဲမှု:** v2.0 သည် Zap language ၏ complete rewrite ဖြစ်သည်
+- **ပြောင်းလဲမှု:** v2.0 သည် Zepa language ၏ complete rewrite ဖြစ်သည်
 - **သက်ရောက်မှု:** v0.x code သည် v2.0 နှင့် compatible မဖြစ်ပါ
 - **ရွှေ့ပြောင်းမှု:** Manual code rewrite လိုအပ်သည်
 
@@ -192,14 +192,14 @@ v0.x မှ v2.0 သည် major rewrite ဖြစ်သည်။ Automated migr
 
 # v2.0 syntax သုံးပြီး code ကို ပြန်ရေးပါ
 # - Syntax reference အတွက် LANGUAGE_SPEC_MM.md ကို ကြည့်ပါ
-# - Tutorial အတွက် LEARN_ZAP_MM.md ကို ကြည့်ပါ
+# - Tutorial အတွက် LEARN_ZEPA_MM.md ကို ကြည့်ပါ
 
 # Type annotations ထည့်ပါ
 # - ခင်းပြီး function သည် parameter နှင့် return types ရှိရမည်
 # - Type inference ကို ဖြစ်နိုင်သလောက် သုံးပါ
 
 # Native runtime ဖြင့် test လုပ်ပါ
-zap test
+zepa test
 ```
 
 ### ရွှေ့ပြောင်းမှု ဥပမာ
@@ -215,7 +215,7 @@ print(result)
 ```
 
 **v2.0 code:**
-```zap
+```zepa
 # v2.0 - static typing
 fn add(a: int, b: int) -> int {
     return a + b
@@ -233,7 +233,7 @@ print(result)
 
 1. **သင့် project ကို backup လုပ်ပါ**
    ```bash
-   git commit -m "Backup before Zap migration"
+   git commit -m "Backup before Zepa migration"
    ```
 
 2. **Release notes ကို ဖတ်ပါ**
@@ -243,7 +243,7 @@ print(result)
 
 3. **Dependencies ကို update လုပ်ပါ**
    ```bash
-   zap update
+   zepa update
    ```
 
 4. **သင့် code ကို update လုပ်ပါ**
@@ -253,22 +253,22 @@ print(result)
 
 5. **Tests ကို run လုပ်ပါ**
    ```bash
-   zap test
+   zepa test
    ```
 
 6. **Linting ကို စစ်ဆေးပါ**
    ```bash
-   zap check
+   zepa check
    ```
 
 7. **သင့် project ကို build လုပ်ပါ**
    ```bash
-   zap build
+   zepa build
    ```
 
 8. **Local တွင် test လုပ်ပါ**
    ```bash
-   zap run
+   zepa run
    ```
 
 ---
@@ -280,7 +280,7 @@ print(result)
 - [Language Specification](LANGUAGE_SPEC_MM.md) ကို စစ်ဆေးပါ
 - [Release Notes](RELEASE_2.11.18_MM.md) ကို စစ်ဆေးပါ
 - [Migration Guidance](P001_MIGRATION_GUIDANCE_MM.md) ကို တိုင်းပါ
-- [GitHub](https://github.com/hidecard/zap/issues) တွင် issue ဖွင့်ပါ
+- [GitHub](https://github.com/hidecard/zepa/issues) တွင် issue ဖွင့်ပါ
 
 ---
 
