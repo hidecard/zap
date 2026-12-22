@@ -26,7 +26,9 @@ pub(crate) const MAX_RUNTIME_TEXT_BYTES: usize = 8 * 1024 * 1024;
 /// Maximum number of entries in one runtime list or map value.
 pub(crate) const MAX_RUNTIME_COLLECTION_ITEMS: usize = 100_000;
 /// Maximum number of reachable runtime values visited during one boundary check.
-pub(crate) const MAX_RUNTIME_VALUE_NODES: usize = 100_000;
+/// One more than the collection cap so a maximum-size list or map of
+/// scalar values (container node + one node per entry) stays valid.
+pub(crate) const MAX_RUNTIME_VALUE_NODES: usize = MAX_RUNTIME_COLLECTION_ITEMS + 1;
 
 /// Collect runtime values without materializing more than the collection budget.
 pub(crate) fn collect_bounded_values(
@@ -1415,6 +1417,21 @@ mod tests {
             .validate_memory_limits()
             .expect_err("oversized lists must be rejected");
         assert!(error.contains("list contains more than"));
+                let max_list = Value::List(vec![Value::None; MAX_RUNTIME_COLLECTION_ITEMS]);
+                max_list
+                    .validate_memory_limits()
+                    .expect("a maximum-size list of scalars must validate");
+                max_list
+                    .logical_size()
+                    .expect("a maximum-size list of scalars must be chargeable");
+                let max_map = Value::Map(
+                    (0..MAX_RUNTIME_COLLECTION_ITEMS)
+                        .map(|index| (index.to_string(), Value::None))
+                        .collect(),
+                );
+                max_map
+                    .validate_memory_limits()
+                .expect("a maximum-size map of scalars must validate");
 
         let object = Value::object("Cycle");
         let Value::Object { fields, .. } = &object else {
