@@ -1,0 +1,11 @@
+[package]
+name = "zap-sample-sqlite-crud"
+version = "0.1.0"
+main = "main.zp"
+status = "sample-contract"
+
+[database]
+driver = "sqlite"
+url = "sqlite://app.db"
+
+[dependencies]
