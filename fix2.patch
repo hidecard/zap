@@ -1,0 +1,103 @@
+diff --git a/docs/RELEASE_0.6.0.md b/docs/RELEASE_0.6.0.md
+index aebc0c8..8be1fc8 100644
+--- a/docs/RELEASE_0.6.0.md
++++ b/docs/RELEASE_0.6.0.md
+@@ -79,7 +79,7 @@ v0.6.0 OOP regression tests တွင် class creation၊ constructor arguments
+ ## Documentation
+ 
+ - [`README.md`](../README.md) — Complete project documentation။
+-- [`LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md) — Burmese beginner lessons၊ OOP Lesson 15 နှင့် exercises။
++- [`LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md) — Burmese beginner lessons၊ OOP Lesson 15 နှင့် exercises။
+ - [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) — Full syntax reference နှင့် OOP syntax။
+ - [`LANGUAGE_GUIDE.md`](LANGUAGE_GUIDE.md) — Language workflow နှင့် practical examples။
+ - [`USAGE.md`](USAGE.md) — Installation နှင့် CLI usage။
+diff --git a/docs/RELEASE_0.7.0.md b/docs/RELEASE_0.7.0.md
+index 633ae27..1cfe392 100644
+--- a/docs/RELEASE_0.7.0.md
++++ b/docs/RELEASE_0.7.0.md
+@@ -68,7 +68,7 @@ GitHub Releases မှ သင့် platform နှင့်ကိုက်ည
+ 
+ - [`README.md`](../README.md) — Main complete guide
+ - [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) — Syntax reference
+-- [`LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md) — Burmese lesson-based course
++- [`LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md) — Burmese lesson-based course
+ - [`USAGE.md`](USAGE.md) — Installation and workflow
+ - [`DESIGN.md`](DESIGN.md) — Runtime design
+ - [`ROADMAP_0.7.0.md`](ROADMAP_0.7.0.md) — Next feature roadmap
+diff --git a/docs/RELEASE_0.7.1.md b/docs/RELEASE_0.7.1.md
+index e6900fe..6226f77 100644
+--- a/docs/RELEASE_0.7.1.md
++++ b/docs/RELEASE_0.7.1.md
+@@ -56,4 +56,4 @@ zap run main.zp
+ 
+ ဖြင့် အသုံးပြုနိုင်သည်။
+ 
+-အသေးစိတ် syntax အတွက် [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) နှင့် Burmese သင်ခန်းစာအတွက် [`LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md) ကို ဖတ်ရှုပါ။
++အသေးစိတ် syntax အတွက် [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) နှင့် Burmese သင်ခန်းစာအတွက် [`LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md) ကို ဖတ်ရှုပါ။
+diff --git a/docs/RELEASE_0.9.0.md b/docs/RELEASE_0.9.0.md
+index e53afe8..9f38171 100644
+--- a/docs/RELEASE_0.9.0.md
++++ b/docs/RELEASE_0.9.0.md
+@@ -59,4 +59,4 @@ Function call တစ်ခုချင်းစီ၏ argument count နှင
+ 
+ ## Release Boundary
+ 
+-ဤစာတမ်းကြောင့် version/tag ကို v0.9.0 သို့ မပြောင်းပါ။ v0.9.0 သည် feature-complete နှင့် cross-platform release artifact verification ပြီးမှသာ stable tag တင်မည်။ လက်ရှိ stable release notes ကို [`RELEASE_0.8.0.md`](RELEASE_0.8.0.md) တွင် ဖတ်ရှုနိုင်ပြီး လုပ်ဆောင်ရန်စာရင်းကို [`TODO_ZAP_MM.md`](TODO_ZAP_MM.md) တွင် ကြည့်နိုင်သည်။
++ဤစာတမ်းကြောင့် version/tag ကို v0.9.0 သို့ မပြောင်းပါ။ v0.9.0 သည် feature-complete နှင့် cross-platform release artifact verification ပြီးမှသာ stable tag တင်မည်။ လက်ရှိ stable release notes ကို [`RELEASE_0.8.0.md`](RELEASE_0.8.0.md) တွင် ဖတ်ရှုနိုင်ပြီး လုပ်ဆောင်ရန်စာရင်းကို [`TODO_ZEPA_MM.md`](TODO_ZEPA_MM.md) တွင် ကြည့်နိုင်သည်။
+diff --git a/docs/RELEASE_0.9.1.md b/docs/RELEASE_0.9.1.md
+index 9b6a24b..2865b54 100644
+--- a/docs/RELEASE_0.9.1.md
++++ b/docs/RELEASE_0.9.1.md
+@@ -33,8 +33,8 @@ Using `?` on a non-Result value is rejected. Success, error, and invalid-operand
+ 
+ The main README is now written in English and includes a language chooser. The repository provides English and Burmese beginner courses and syntax references:
+ 
+-- [`docs/LEARN_ZAP_EN.md`](LEARN_ZAP_EN.md)
+-- [`docs/LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md)
++- [`docs/LEARN_ZEPA_EN.md`](LEARN_ZEPA_EN.md)
++- [`docs/LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md)
+ - [`docs/SYNTAX_GUIDE_EN.md`](SYNTAX_GUIDE_EN.md)
+ - [`docs/SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md)
+ 
+diff --git a/docs/RELEASE_2.5.0_EN.md b/docs/RELEASE_2.5.0_EN.md
+index 8258bd2..ec97e67 100644
+--- a/docs/RELEASE_2.5.0_EN.md
++++ b/docs/RELEASE_2.5.0_EN.md
+@@ -39,4 +39,4 @@ zap test tests
+ zap dev
+ ```
+ 
+-For detailed learning, read the [English Language Guide](LEARN_ZAP_EN.md) or [Burmese Language Guide](LEARN_ZAP_MM.md). For release provenance, read the [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_EN.md).
++For detailed learning, read the [English Language Guide](LEARN_ZEPA_EN.md) or [Burmese Language Guide](LEARN_ZEPA_MM.md). For release provenance, read the [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_EN.md).
+diff --git a/docs/RELEASE_2.5.0_MM.md b/docs/RELEASE_2.5.0_MM.md
+index f51253d..4a6ead5 100644
+--- a/docs/RELEASE_2.5.0_MM.md
++++ b/docs/RELEASE_2.5.0_MM.md
+@@ -39,4 +39,4 @@ zap test tests
+ zap dev
+ ```
+ 
+-အသေးစိတ်လေ့လာရန် [မြန်မာ Language Guide](LEARN_ZAP_MM.md) သို့မဟုတ် [English Language Guide](LEARN_ZAP_EN.md) ကို ဖတ်ပါ။ Release provenance အတွက် [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_MM.md) ကို ဖတ်ပါ။
++အသေးစိတ်လေ့လာရန် [မြန်မာ Language Guide](LEARN_ZEPA_MM.md) သို့မဟုတ် [English Language Guide](LEARN_ZEPA_EN.md) ကို ဖတ်ပါ။ Release provenance အတွက် [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_MM.md) ကို ဖတ်ပါ။
+diff --git a/native/src/evaluator.rs b/native/src/evaluator.rs
+index 5968b38..b6216f3 100644
+--- a/native/src/evaluator.rs
++++ b/native/src/evaluator.rs
+@@ -6100,7 +6100,7 @@ mod tests {
+             "export let suffix = \"!\"\nexport fn greet(name):\n    return name + suffix\n",
+         )
+         .expect("module fixture should be written");
+-        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zap\")\n")
++        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zepa\")\n")
+             .expect("import program should parse through the AST");
+         let mut vars = HashMap::<String, Value>::new();
+         let mut funcs = HashMap::<String, Rc<Function>>::new();
+@@ -6130,7 +6130,7 @@ mod tests {
+         .expect("outer module fixture should be written");
+         fs::write(nested.join("helper.zp"), "export let suffix = \"!\"\n")
+             .expect("nested module fixture should be written");
+-        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zap\")\n")
++        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zepa\")\n")
+             .expect("nested module program should parse");
+         let mut vars = HashMap::<String, Value>::new();
+         let mut funcs = HashMap::<String, Rc<Function>>::new();
