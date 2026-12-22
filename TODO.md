@@ -551,7 +551,6 @@ The following acceptance rows have passed through the Rust-free C backend path, 
 - [Current status — Myanmar](docs/CURRENT_STATUS_MM.md)
 - [Next TODO plan — English](docs/NEXT_TODO_PLAN_EN.md)
 - [Next TODO plan — Myanmar](docs/NEXT_TODO_PLAN_MM.md)
-- [Section A checklist — Myanmar](SECTION_A_STATUS_CHECKLIST_MM.md)
 - [Package plan — English](docs/PACKAGE_EN.md)
 - [Registry auth — English](docs/REGISTRY_AUTH_EN.md)
 - [B3 milestone plan — Myanmar](docs/B3_MILESTONE_PLAN_MM.md)

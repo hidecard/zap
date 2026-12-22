@@ -141,7 +141,7 @@ The language includes text, numbers, booleans, lists, maps, objects, functions, 
 
 ## AI-Native Developer Documentation
 
-Zepa follows an AI-native development roadmap: first complete compiler correctness and B4 self-hosting, then strengthen language/runtime reliability, developer tooling, machine-readable project interfaces, permission-aware agent tools, real-world application workflows, provider-neutral AI contracts, and community adoption. The roadmap does not treat scaffolding as production readiness. See the [AI-native roadmap](docs/ROADMAP_EN.md), [remaining implementation plan](TODO_REMAINING_PLAN.md), and [current status](docs/CURRENT_STATUS_EN.md).
+Zepa follows an AI-native development roadmap: first complete compiler correctness and B4 self-hosting, then strengthen language/runtime reliability, developer tooling, machine-readable project interfaces, permission-aware agent tools, real-world application workflows, provider-neutral AI contracts, and community adoption. The roadmap does not treat scaffolding as production readiness. See the [AI-native roadmap](docs/ROADMAP_EN.md) and [current status](docs/CURRENT_STATUS_EN.md).
 
 | Need | Start here |
 |---|---|
