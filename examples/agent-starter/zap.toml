@@ -1,0 +1,12 @@
+[package]
+name = "zap-sample-agent-starter"
+version = "0.1.0"
+main = "main.zp"
+status = "sample"
+
+[permissions]
+filesystem = ["./data"]
+network = []
+process = false
+
+[dependencies]

@@ -1,0 +1,56 @@
+# Sample: agent starter — tool contract, permission, audit (reference impl).
+# Proven surface only: maps, lists, functions, starts_with, json, assert.
+# Deny-by-default: a tool runs only if a grant covers its permission+resource.
+
+fn grant_covers(grants, permission, resource):
+    for grant in grants:
+        if grant == permission + ":" + resource:
+            return true
+        if starts_with(permission + ":" + resource, grant + "/"):
+            return true
+    return false
+
+fn validate_input(tool, input):
+    for field in tool["input_fields"]:
+        let present = false
+        for key in keys(input):
+            if key == field:
+                present = true
+        if present == false:
+            return {"ok": false, "error": "schema_error", "missing": field}
+    return {"ok": true}
+
+fn run_tool(tools, grants, audit, name, input, resource):
+    let seq = len(audit) + 1
+    let tool = tools[name]
+    let check = validate_input(tool, input)
+    if check["ok"] == false:
+        return {"audit": audit + [{"seq": seq, "tool": name, "permission": "not_checked", "status": "schema_error", "error": check["missing"]}], "result": {"ok": false, "error": "schema_error"}}
+    if grant_covers(grants, tool["permission"], resource) == false:
+        return {"audit": audit + [{"seq": seq, "tool": name, "permission": "denied", "status": "permission_denied", "error": tool["permission"]}], "result": {"ok": false, "error": "permission_denied"}}
+    let output = {"tool": name, "echo": input}
+    return {"audit": audit + [{"seq": seq, "tool": name, "permission": "allowed", "status": "ok", "error": "none", "input_bytes": len(json(input)), "output_bytes": len(json(output))}], "result": {"ok": true, "output": output}}
+
+let tools = {
+    "read_note": {"description": "Read a note file", "input_fields": ["path"], "permission": "fs.read", "timeout_ms": 5000, "retry": 0},
+    "write_note": {"description": "Write a note file", "input_fields": ["path", "content"], "permission": "fs.write", "timeout_ms": 5000, "retry": 1},
+    "summarize": {"description": "Summarize text", "input_fields": ["text"], "permission": "pure", "timeout_ms": 1000, "retry": 0}
+}
+let grants = ["fs.read:./data", "pure:"]
+let audit = []
+
+let step1 = run_tool(tools, grants, audit, "read_note", {"path": "./data/note.txt"}, "./data/note.txt")
+audit = step1["audit"]
+let step2 = run_tool(tools, grants, audit, "write_note", {"path": "./data/note.txt", "content": "x"}, "./data/note.txt")
+audit = step2["audit"]
+let step3 = run_tool(tools, grants, audit, "summarize", {}, "")
+audit = step3["audit"]
+let step4 = run_tool(tools, grants, audit, "summarize", {"text": "hello zap"}, "")
+audit = step4["audit"]
+
+assert(step1["result"]["ok"] == true, "granted read must run")
+assert(step2["result"]["error"] == "permission_denied", "ungranted write must deny")
+assert(step3["result"]["error"] == "schema_error", "missing field must schema-error")
+assert(step4["result"]["ok"] == true, "pure tool must run")
+assert(len(audit) == 4, "every call must be audited")
+say json({"sample": "agent-starter", "audit": audit})
