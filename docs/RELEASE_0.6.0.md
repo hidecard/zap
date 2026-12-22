@@ -79,7 +79,7 @@ v0.6.0 OOP regression tests တွင် class creation၊ constructor arguments
 ## Documentation
 
 - [`README.md`](../README.md) — Complete project documentation။
-- [`LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md) — Burmese beginner lessons၊ OOP Lesson 15 နှင့် exercises။
+- [`LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md) — Burmese beginner lessons၊ OOP Lesson 15 နှင့် exercises။
 - [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) — Full syntax reference နှင့် OOP syntax။
 - [`LANGUAGE_GUIDE.md`](LANGUAGE_GUIDE.md) — Language workflow နှင့် practical examples။
 - [`USAGE.md`](USAGE.md) — Installation နှင့် CLI usage။

@@ -68,7 +68,7 @@ GitHub Releases မှ သင့် platform နှင့်ကိုက်ည�
 
 - [`README.md`](../README.md) — Main complete guide
 - [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) — Syntax reference
-- [`LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md) — Burmese lesson-based course
+- [`LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md) — Burmese lesson-based course
 - [`USAGE.md`](USAGE.md) — Installation and workflow
 - [`DESIGN.md`](DESIGN.md) — Runtime design
 - [`ROADMAP_0.7.0.md`](ROADMAP_0.7.0.md) — Next feature roadmap

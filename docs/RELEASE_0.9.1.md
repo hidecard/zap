@@ -33,8 +33,8 @@ Using `?` on a non-Result value is rejected. Success, error, and invalid-operand
 
 The main README is now written in English and includes a language chooser. The repository provides English and Burmese beginner courses and syntax references:
 
-- [`docs/LEARN_ZAP_EN.md`](LEARN_ZAP_EN.md)
-- [`docs/LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md)
+- [`docs/LEARN_ZEPA_EN.md`](LEARN_ZEPA_EN.md)
+- [`docs/LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md)
 - [`docs/SYNTAX_GUIDE_EN.md`](SYNTAX_GUIDE_EN.md)
 - [`docs/SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md)
 

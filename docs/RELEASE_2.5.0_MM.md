@@ -39,4 +39,4 @@ zap test tests
 zap dev
 ```
 
-အသေးစိတ်လေ့လာရန် [မြန်မာ Language Guide](LEARN_ZAP_MM.md) သို့မဟုတ် [English Language Guide](LEARN_ZAP_EN.md) ကို ဖတ်ပါ။ Release provenance အတွက် [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_MM.md) ကို ဖတ်ပါ။
+အသေးစိတ်လေ့လာရန် [မြန်မာ Language Guide](LEARN_ZEPA_MM.md) သို့မဟုတ် [English Language Guide](LEARN_ZEPA_EN.md) ကို ဖတ်ပါ။ Release provenance အတွက် [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_MM.md) ကို ဖတ်ပါ။

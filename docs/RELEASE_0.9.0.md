@@ -59,4 +59,4 @@ Function call တစ်ခုချင်းစီ၏ argument count နှင�
 
 ## Release Boundary
 
-ဤစာတမ်းကြောင့် version/tag ကို v0.9.0 သို့ မပြောင်းပါ။ v0.9.0 သည် feature-complete နှင့် cross-platform release artifact verification ပြီးမှသာ stable tag တင်မည်။ လက်ရှိ stable release notes ကို [`RELEASE_0.8.0.md`](RELEASE_0.8.0.md) တွင် ဖတ်ရှုနိုင်ပြီး လုပ်ဆောင်ရန်စာရင်းကို [`TODO_ZAP_MM.md`](TODO_ZAP_MM.md) တွင် ကြည့်နိုင်သည်။
+ဤစာတမ်းကြောင့် version/tag ကို v0.9.0 သို့ မပြောင်းပါ။ v0.9.0 သည် feature-complete နှင့် cross-platform release artifact verification ပြီးမှသာ stable tag တင်မည်။ လက်ရှိ stable release notes ကို [`RELEASE_0.8.0.md`](RELEASE_0.8.0.md) တွင် ဖတ်ရှုနိုင်ပြီး လုပ်ဆောင်ရန်စာရင်းကို [`TODO_ZEPA_MM.md`](TODO_ZEPA_MM.md) တွင် ကြည့်နိုင်သည်။

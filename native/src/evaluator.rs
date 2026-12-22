@@ -6100,7 +6100,7 @@ mod tests {
             "export let suffix = \"!\"\nexport fn greet(name):\n    return name + suffix\n",
         )
         .expect("module fixture should be written");
-        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zap\")\n")
+        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zepa\")\n")
             .expect("import program should parse through the AST");
         let mut vars = HashMap::<String, Value>::new();
         let mut funcs = HashMap::<String, Rc<Function>>::new();
@@ -6130,7 +6130,7 @@ mod tests {
         .expect("outer module fixture should be written");
         fs::write(nested.join("helper.zp"), "export let suffix = \"!\"\n")
             .expect("nested module fixture should be written");
-        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zap\")\n")
+        let program = parse_program("import \"library.zp\"\nlet result = greet(\"Zepa\")\n")
             .expect("nested module program should parse");
         let mut vars = HashMap::<String, Value>::new();
         let mut funcs = HashMap::<String, Rc<Function>>::new();

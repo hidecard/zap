@@ -39,4 +39,4 @@ zap test tests
 zap dev
 ```
 
-For detailed learning, read the [English Language Guide](LEARN_ZAP_EN.md) or [Burmese Language Guide](LEARN_ZAP_MM.md). For release provenance, read the [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_EN.md).
+For detailed learning, read the [English Language Guide](LEARN_ZEPA_EN.md) or [Burmese Language Guide](LEARN_ZEPA_MM.md). For release provenance, read the [post-v2.4.0 remediation record](POST_V2.4.0_REMEDIATION_EN.md).

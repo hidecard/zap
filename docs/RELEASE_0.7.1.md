@@ -56,4 +56,4 @@ zap run main.zp
 
 ဖြင့် အသုံးပြုနိုင်သည်။
 
-အသေးစိတ် syntax အတွက် [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) နှင့် Burmese သင်ခန်းစာအတွက် [`LEARN_ZAP_MM.md`](LEARN_ZAP_MM.md) ကို ဖတ်ရှုပါ။
+အသေးစိတ် syntax အတွက် [`SYNTAX_GUIDE.md`](SYNTAX_GUIDE.md) နှင့် Burmese သင်ခန်းစာအတွက် [`LEARN_ZEPA_MM.md`](LEARN_ZEPA_MM.md) ကို ဖတ်ရှုပါ။
