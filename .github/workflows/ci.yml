@@ -436,6 +436,45 @@ jobs:
           test -x "$ZAP_BIN"
           bash scripts/bootstrap/verify_ai_agent_tools.sh
 
+      - name: Verify sample projects (compiler maturity P3)
+        # todo-cli/json-api/sqlite-crud run x2 deterministic; FAIL without ZAP_BIN.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_sample_projects.sh
+
+      - name: Verify agent SDK starter (compiler maturity P2)
+        # Tool registry deny-by-default, audit log, deterministic replay x2.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_agent_sdk.sh
+
+      - name: Verify Python bridge example (compiler maturity P3)
+        # Interim file-JSON process bridge; python3 required (FAIL, never SKIP).
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_python_bridge.sh
+
+      - name: Verify security permissions (compiler maturity P1)
+        # ZAP_UNTRUSTED=1 deny fs/env/process/network; trusted runs same programs.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_security_permissions.sh
+
+      - name: Verify parser fuzz (compiler maturity P0)
+        # 176 check-only cases: accept/reject pins, seeded mutation, stress. Fix gaps, never weaken.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_parser_fuzz.sh
+
+      - name: Verify performance benchmarks (compiler maturity P1)
+        # 10 benches, checksum pinned, report-only timing (no baseline yet).
+        env:
+          ZAP_BENCH_RUNS: 1
+          ZAP_BENCH_OUT: target/zap-bench.json
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_performance_benchmarks.sh
+
       - name: Upload B4 full acceptance matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
