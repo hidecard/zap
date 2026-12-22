@@ -7199,7 +7199,7 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
             panic!("file_metadata must return a map");
         };
         assert_eq!(metadata.get("kind"), Some(&Value::Text("file".into())));
-        assert_eq!(metadata.get("size"), Some(&Value::Number(9)));
+        assert_eq!(metadata.get("size"), Some(&Value::Number(10)));
         assert_eq!(metadata.get("readonly"), Some(&Value::Bool(false)));
 
         super::atomic_write(&path, "updated").expect("atomic write should replace a file");
@@ -7759,7 +7759,7 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
             .expect("direct JSON built-ins should execute");
         assert_eq!(vars.get("encoded"), Some(&Value::Text("[1,2]".into())));
-        assert_eq!(vars.get("name"), Some(&Value::Text("Zap".into())));
+        assert_eq!(vars.get("name"), Some(&Value::Text("Zepa".into())));
 
         let invalid = parse_program("let value = from_json(\"{invalid}\")\n")
             .expect("invalid JSON remains syntactically valid Zepa");

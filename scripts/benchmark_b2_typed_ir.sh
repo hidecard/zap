@@ -87,6 +87,7 @@ measure_run() {
   # must be created in a directory the child can write to; mktemp on
   # /tmp with the default 0600 mode is too restrictive. Use the
   # benchmark-results directory which the script already ensures exists.
+  mkdir -p "$ROOT_DIR/benchmark-results"
   metrics_file="$ROOT_DIR/benchmark-results/.zepa-typed-ir-metrics.$$.$RANDOM.txt"
   : > "$metrics_file"
   chmod 0666 "$metrics_file" 2>/dev/null || true

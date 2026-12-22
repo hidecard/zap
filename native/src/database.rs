@@ -2,7 +2,6 @@ use rusqlite::{params, Connection, OpenFlags, Row};
 use serde_json::{json, Value as JsonValue};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::env;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -1021,6 +1020,7 @@ pub(crate) fn plan_to_text(plan: &DatabasePlan) -> String {
 mod tests {
     use super::*;
     use rusqlite::OptionalExtension;
+    use std::env;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static TEST_COUNTER: AtomicU64 = AtomicU64::new(1);

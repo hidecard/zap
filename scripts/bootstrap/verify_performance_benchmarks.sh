@@ -145,7 +145,7 @@ bench startup_hello "hello" <<'EOF'
 say "hello"
 EOF
 
-bench string_concat "3000" <<'EOF'
+bench string_concat "4000" <<'EOF'
 let s = ""
 for i in range(1000):
     s = s + "zepa"
