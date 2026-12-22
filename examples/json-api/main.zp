@@ -1,0 +1,33 @@
+# Sample: JSON API router contract. Deterministic, no socket (same boundary
+# as frameworks/web): a host adapter translates HTTP into route() calls.
+fn respond(status, body):
+    return {"status": status, "content_type": "application/json", "body": json(body)}
+
+fn route(method, path, body):
+    if path == "/health":
+        if method != "GET":
+            return respond(405, {"error": "method_not_allowed"})
+        return respond(200, {"status": "ok"})
+    if path == "/echo":
+        if method != "POST":
+            return respond(405, {"error": "method_not_allowed"})
+        return respond(200, {"echo": body})
+    if path == "/tasks":
+        if method == "GET":
+            return respond(200, {"tasks": [{"id": 1, "title": "learn zap", "done": true}]})
+        if method == "POST":
+            if type(body) != "map" or not contains(keys(body), "title"):
+                return respond(400, {"error": "title_required"})
+            return respond(201, {"id": 2, "title": body["title"], "done": false})
+        return respond(405, {"error": "method_not_allowed"})
+    return respond(404, {"error": "not_found"})
+
+let health = route("GET", "/health", "")
+let created = route("POST", "/tasks", {"title": "ship sample"})
+let invalid = route("POST", "/tasks", {"name": "x"})
+let missing = route("GET", "/nope", "")
+assert(health["status"] == 200, "health 200")
+assert(created["status"] == 201, "create 201")
+assert(invalid["status"] == 400, "invalid 400")
+assert(missing["status"] == 404, "missing 404")
+say json({"sample": "json-api", "health": health, "created": created, "invalid": invalid, "missing": missing})
