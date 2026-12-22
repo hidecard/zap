@@ -1,70 +1,91 @@
 # Contributing to Zap
 
-Thank you for your interest in contributing to Zap! This guide will help you get started.
+Thank you for your interest in Zap — a simple, AI-native programming
+language for writing, checking, and safely running AI-agent and backend
+applications, built and deployed as native binaries.
 
-## Quick Start
+## Current status (read this first)
 
-1. Fork and clone the repository
-2. Build the project: `cargo build --release --locked --manifest-path native/Cargo.toml`
-3. Run tests: `bash scripts/bootstrap/verify_b0_artifacts.sh --release`
-4. Make your changes
-5. Ensure CI passes: `git push origin <branch>`
-6. Open a pull request
+- Latest release: **v2.11.19 — B4 acceptance contract certified**.
+  Genuine Zap-produced-seed evidence passes on Linux, Windows, macOS.
+- Honesty boundary: the **shipped CLI is still the Rust reference**
+  (`self_hosted=false`). B4 certification is not a claim that Zap
+  already builds itself entirely; that is the next stage.
+- Current phase: **compiler maturity** — parser arbitrary-program
+  completeness, type inference, typed IR generalization, diagnostics
+  parity, VM semantic completeness, then package/build reproducibility
+  and machine-readable tooling. The web framework is deliberately aside
+  until the language/compiler is mature. Please align proposals with
+  this order; feature expansion ahead of correctness will be deferred.
 
-## Development Workflow
+## Quick start
 
-### Bootstrap Stage
-Zap is currently in bootstrap phase. The compiler is implemented in Rust and we are building toward self-hosting.
-
-- B0: Artifact contracts and metadata
-- B1: Lexer and parser ownership
-- B2: Type checker and flow analysis
-- B3: Canonical AST bridge and typed-IR producer
-- B4: Rust-free full-language contract
-
-### Running Verifiers
 ```bash
-# B0 artifacts
-bash scripts/bootstrap/verify_b0_artifacts.sh --release
-
-# B1 lexer
-bash scripts/bootstrap/verify_b1_lexer.sh
-
-# B1 parser
-bash scripts/bootstrap/verify_b1_parser.sh
-
-# B2 type checker
-bash scripts/bootstrap/verify_b2_typecheck.sh
-
-# All B4 gates
-bash scripts/bootstrap/verify_b4_evidence.sh --run-gates
+git clone https://github.com/hidecard/zap.git
+cd zap
+make doctor          # check your environment first
+cargo build --release --locked --manifest-path native/Cargo.toml
 ```
 
-### Code Style
-- Follow existing code conventions in the file you are editing
-- Run `cargo fmt -- --check` before committing
-- Ensure `cargo clippy` passes without warnings
+One quick check before opening a PR (fast subset):
 
-## Reporting Bugs
+```bash
+bash scripts/bootstrap/verify_b0_artifacts.sh --release
+```
 
-Please use the bug report issue template when reporting bugs. Include:
-- Zap version (run `zap --version`)
-- Platform (OS, architecture)
-- Minimal reproduction case
-- Expected vs actual behavior
+Full suite (long — CI runs this; run locally when you touch compiler,
+VM, bootstrap, or gates):
 
-## Suggesting Features
+```bash
+make test
+```
 
-For language changes, use the RFC process (see `RFC_TEMPLATE.md`).
-For standard library additions, open a feature request issue.
+## Ground rules
 
-## Security Issues
+1. **Never weaken a gate to make it pass.** If a conformance fixture
+   fails, that is a real gap: fix the implementation or report it.
+   A gate that SKIPs (e.g. missing binary) is not proof — say so.
+2. **Tests with every change.** New behavior needs a fixture/gate case;
+   bug fixes need a regression case that failed before the fix.
+3. **Docs EN/MM parity.** User-facing docs exist in English and
+   Myanmar with matching sections. Update both, or say clearly in the
+   PR that the MM side is pending.
+4. **Diagnostics are an API.** Error codes (`ZAP-…`) and
+   `zap check --json` fields are stable within a schema version:
+   additive changes only.
+5. **Small, scoped PRs.** One concern per PR, with the test evidence
+   in the description (command + result, or CI link).
 
-See `SECURITY.md` for how to report security vulnerabilities.
+## Where to help
 
-## Release Calendar
+- Starter tasks: see `docs/GOOD_FIRST_ISSUES_EN.md`
+  (Myanmar: `docs/GOOD_FIRST_ISSUES_MM.md`) and issues labelled
+  `good first issue`.
+- Compiler maturity work (parser / type inference / typed IR /
+  diagnostics / VM semantics) — coordinate in an issue first; these
+  areas have conformance gates that must stay green.
+- Docs and translation (EN/MM), examples, and error-message quality
+  are always welcome.
 
-Zap follows a monthly release calendar:
-- Feature freeze: 15th of each month
-- Release: last day of each month
-- Security patches: as needed
+## Reporting bugs
+
+Use the bug report template. Include: Zap version (`zap --version`),
+platform/architecture, install method, a minimal `.zp` reproduction,
+expected vs actual behavior, and `zap check --json` output when the
+bug is a diagnostic.
+
+## Proposing changes
+
+- **Language syntax/semantics, type system, runtime semantics:**
+  RFC process — see `docs/RFC_PROCESS_EN.md` and `RFC_TEMPLATE.md`.
+- **Standard library additions:** feature request issue with domain,
+  proposed API signature, error behavior, and use case.
+- **Everything else:** feature request issue.
+
+## Security
+
+See `SECURITY.md`. Do not open public issues for vulnerabilities.
+
+## Code of conduct
+
+See `CODE_OF_CONDUCT.md`.
