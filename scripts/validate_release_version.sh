@@ -124,7 +124,8 @@ if [[ -n "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" ]]; then
   if [[ -f "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" && -x "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" ]]; then
     record 'zepa binary path' 'executable file' "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}" PASS
     file_description="$(file -b "${ZEPA_CLI_BINARY:-${ZAP_CLI_BINARY:-}}")"
-    if [[ -n "${ZEPA_EXPECTED_ARCH:-${ZAP_EXPECTED_ARCH:-}}" ]]; then
+    ZEPA_EXPECTED_ARCH="${ZEPA_EXPECTED_ARCH:-${ZAP_EXPECTED_ARCH:-}}"
+    if [[ -n "$ZEPA_EXPECTED_ARCH" ]]; then
       if grep -Fqi -- "$ZEPA_EXPECTED_ARCH" <<<"$file_description"; then
         record 'zepa binary architecture' "$ZEPA_EXPECTED_ARCH" "$file_description" PASS
       else

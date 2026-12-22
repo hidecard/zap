@@ -164,10 +164,12 @@ print(json.dumps({"schema": "zepa.bench", "schema_version": 1,
 PYEOF
 )
 echo "$SUMMARY"
-[ -n "${ZEPA_BENCH_OUT:-${ZAP_BENCH_OUT:-}}" ] && echo "$SUMMARY" > "$ZEPA_BENCH_OUT"
+ZEPA_BENCH_OUT="${ZEPA_BENCH_OUT:-${ZAP_BENCH_OUT:-}}"
+[ -n "$ZEPA_BENCH_OUT" ] && echo "$SUMMARY" > "$ZEPA_BENCH_OUT"
 
 # Optional regression gate against a previous summary.
-if [ -n "${ZEPA_BENCH_BASELINE:-${ZAP_BENCH_BASELINE:-}}" ]; then
+ZEPA_BENCH_BASELINE="${ZEPA_BENCH_BASELINE:-${ZAP_BENCH_BASELINE:-}}"
+if [ -n "$ZEPA_BENCH_BASELINE" ]; then
   if python3 - "$ZEPA_BENCH_BASELINE" "$RESULTS" "${ZEPA_BENCH_MAX_RATIO:-${ZAP_BENCH_MAX_RATIO:-2.0}}" <<'PYEOF'
 import json, sys
 base = {r["name"]: r["median_ms"] for r in json.load(open(sys.argv[1]))["results"]}

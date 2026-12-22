@@ -65,7 +65,8 @@ else
 fi
 
 runtime=""
-if [[ -n "${ZEPA_BIN:-${ZAP_BIN:-}}" ]]; then
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-}}"
+if [[ -n "$ZEPA_BIN" ]]; then
   runtime="$ZEPA_BIN"
 elif [[ -x "$ROOT_DIR/native/target/release/zepa" ]]; then
   runtime="$ROOT_DIR/native/target/release/zepa"

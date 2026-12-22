@@ -165,7 +165,7 @@ pub(crate) fn validate_database_manifest(manifest: &str) -> Result<(), String> {
 }
 
 pub(crate) fn database_config(dir: &Path) -> Result<DatabaseConfig, String> {
-    let manifest = read_limited_text(&dir.join("zepa.toml"), "manifest read")?;
+    let manifest = read_limited_text(&crate::project::manifest_path(dir), "manifest read")?;
     Ok(
         parse_database_fields(&manifest)?.unwrap_or_else(|| DatabaseConfig {
             driver: "sqlite".into(),
@@ -455,7 +455,7 @@ fn load_migration(path: &Path) -> Result<MigrationSpec, String> {
 }
 
 fn migration_directory(dir: &Path) -> Result<PathBuf, String> {
-    let manifest = read_limited_text(&dir.join("zepa.toml"), "manifest read")?;
+    let manifest = read_limited_text(&crate::project::manifest_path(dir), "manifest read")?;
     let mut in_web = false;
     let mut migrations = None;
     for raw_line in manifest.lines() {

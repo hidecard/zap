@@ -8,7 +8,7 @@ native:
 	bin/zepa --version
 
 native-run: native
-	./bin/zepa native_hello.zp
+	./bin/zepa examples/native_hello.zp
 
 native-test:
 	cargo test --manifest-path native/Cargo.toml --all-targets --all-features --locked

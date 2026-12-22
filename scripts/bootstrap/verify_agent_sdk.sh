@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Agent SDK gate: starter runs, deny/schema/audit markers, deterministic replay.
 set -euo pipefail
-if [ -z "${ZEPA_BIN:-${ZAP_BIN:-}}" ] || [ ! -x "$ZEPA_BIN" ]; then
+ZEPA_BIN="${ZEPA_BIN:-${ZAP_BIN:-}}"
+if [ -z "$ZEPA_BIN" ] || [ ! -x "$ZEPA_BIN" ]; then
   echo "FAIL: ZEPA_BIN missing or not executable (never skip)" >&2
   exit 1
 fi
