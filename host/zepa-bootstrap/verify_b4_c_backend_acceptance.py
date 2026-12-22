@@ -49,7 +49,7 @@ EXPECTED = {
         "negative: negative",
         "zero: zero",
         "positive: positive",
-        "record: {\"name\":\"zap\",\"score\":42}",
+        "record: {\"name\":\"zepa\",\"score\":42}",
         "record_name: zepa",
         "found_is_some: true",
         "missing_is_none: true",
