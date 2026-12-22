@@ -2351,11 +2351,32 @@ fn lint_source(source: &str) -> Vec<String> {
     issues
 }
 fn print_project_json(dir: &Path) {
-    match validate_project(dir) {
-        Ok(info) => println!("{{\"ok\":true,\"project\":\"{}\"}}", json_escape(&info)),
+    let result = if dir.is_file() {
+        // Single-file check (--json only): same chain as validate_project /
+        // source_diagnostics — signatures, returns, calls, then parse last
+        // via parse_diagnostic so code/kind/line match project check.
+        read_limited_text(dir, "source read").and_then(|source| {
+            validate_function_signatures(&source, dir)?;
+            validate_function_returns(&source, dir)?;
+            validate_function_calls(&source, dir, &HashMap::new())?;
+            ast::parse_program(&source).map_err(|error| parse_diagnostic(dir, &error))?;
+            Ok(dir.display().to_string())
+        })
+    } else {
+        validate_project(dir)
+    };
+    match result {
+        Ok(info) => println!(
+            "{{\"ok\":true,\"schema\":\"zap.check\",\"schema_version\":1,\"diagnostics\":[],\"project\":\"{}\"}}",
+            json_escape(&info)
+        ),
         Err(error) => {
             let diagnostic = ZapError::from_message(error);
-            println!("{{\"ok\":false,{}}}", diagnostic.json_fields());
+            println!(
+                "{{\"ok\":false,\"schema\":\"zap.check\",\"schema_version\":1,\"diagnostics\":[{}],{}}}",
+                diagnostic.json_object(),
+                diagnostic.json_fields()
+            );
             process::exit(1);
         }
     }

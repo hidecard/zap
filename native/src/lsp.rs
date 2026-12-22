@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 #[cfg(test)]
 use std::cell::RefCell;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     fs,
     io::{self, BufRead, BufReader, Write},
     path::{Path, PathBuf},
@@ -68,11 +68,22 @@ const MAX_CONTENT_CHANGES: usize = 128;
 pub struct LspState {
     documents: BTreeMap<String, DocumentState>,
     position_encoding: PositionEncoding,
+    shutdown_requested: bool,
+    exit_requested: bool,
 }
 
 impl LspState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// LSP exit-code contract: 0 only when `shutdown` preceded `exit`.
+    pub fn exit_code(&self) -> i32 {
+        if self.shutdown_requested {
+            0
+        } else {
+            1
+        }
     }
 }
 
@@ -192,7 +203,7 @@ fn apply_content_changes(
     Some(text)
 }
 
-pub fn run_stdio() -> Result<(), String> {
+pub fn run_stdio() -> Result<i32, String> {
     let stdin = io::stdin();
     let mut input = BufReader::new(stdin.lock());
     let mut output = io::BufWriter::new(io::stdout());
@@ -204,8 +215,11 @@ pub fn run_stdio() -> Result<(), String> {
                 .flush()
                 .map_err(|e| format!("lsp write failed: {e}"))?;
         }
+        if state.exit_requested {
+            return Ok(state.exit_code());
+        }
     }
-    Ok(())
+    Ok(0)
 }
 
 fn read_message<R: BufRead>(reader: &mut R) -> Result<Option<Value>, String> {
@@ -292,6 +306,15 @@ pub fn encode_message<W: Write>(writer: &mut W, value: &Value) -> Result<(), Str
 
 pub fn handle_message_with_state(message: &Value, state: &mut LspState) -> Option<Value> {
     let method = message.get("method")?.as_str()?;
+    if state.shutdown_requested && method != "exit" {
+        return message.get("id").map(|id| {
+            json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "error": {"code": -32600, "message": "Server is shutting down"}
+            })
+        });
+    }
     match method {
         "initialize" => {
             state.position_encoding = negotiate_position_encoding(message.get("params"));
@@ -317,11 +340,19 @@ pub fn handle_message_with_state(message: &Value, state: &mut LspState) -> Optio
                 }
             }))
         }
-        "shutdown" => Some(json!({
-            "jsonrpc": "2.0",
-            "id": message.get("id").cloned().unwrap_or(Value::Null),
-            "result": null
-        })),
+        "shutdown" => {
+            state.shutdown_requested = true;
+            Some(json!({
+                "jsonrpc": "2.0",
+                "id": message.get("id").cloned().unwrap_or(Value::Null),
+                "result": null
+            }))
+        }
+        "exit" => {
+            state.exit_requested = true;
+            None
+        }
+        "textDocument/diagnostic" => Some(diagnostic_response(message, state)),
         "textDocument/completion" => Some(completion_response(message, state)),
         "textDocument/signatureHelp" => Some(signature_help_response(message, state)),
         "textDocument/hover" => Some(hover_response(message, state)),
@@ -347,7 +378,12 @@ pub fn handle_message_with_state(message: &Value, state: &mut LspState) -> Optio
                     text: text.to_string(),
                 },
             );
-            Some(publish_diagnostics(uri, text, state.position_encoding))
+            Some(publish_diagnostics(
+                uri,
+                text,
+                state.position_encoding,
+                version,
+            ))
         }
         "textDocument/didChange" => {
             let params = message.get("params")?;
@@ -385,12 +421,24 @@ pub fn handle_message_with_state(message: &Value, state: &mut LspState) -> Optio
                     text: text.clone(),
                 },
             );
-            Some(publish_diagnostics(uri, &text, state.position_encoding))
+            Some(publish_diagnostics(
+                uri,
+                &text,
+                state.position_encoding,
+                version,
+            ))
         }
         "textDocument/didClose" => {
             let uri = message["params"]["textDocument"]["uri"].as_str()?;
-            state.documents.remove(uri);
-            None
+            let version = state.documents.remove(uri).and_then(|doc| doc.version);
+            // Clear stale squiggles: clients keep the last published set
+            // until an empty publishDiagnostics replaces it.
+            Some(publish_diagnostics(
+                uri,
+                "",
+                state.position_encoding,
+                version,
+            ))
         }
         _ => message.get("id").map(|id| {
             json!({
@@ -425,59 +473,160 @@ fn completion_response(message: &Value, state: &LspState) -> Value {
         .map(|document| document.text.clone())
         .unwrap_or_default();
     let position = &message["params"]["position"];
-    let prefix = source_prefix(
-        &source,
-        position["line"].as_u64().unwrap_or(0) as usize,
-        position["character"].as_u64().unwrap_or(0) as usize,
-        state.position_encoding,
-    );
-    let mut candidates = vec![
-        ("let", "Declare a local binding"),
-        ("fn", "Declare a function"),
-        ("if", "Start a conditional expression"),
-        ("else", "Start the alternative branch"),
-        ("for", "Start a loop"),
-        ("while", "Start a loop"),
-        ("class", "Declare a class"),
-        ("trait", "Declare a reusable behavior contract"),
-        ("interface", "Declare a required-method contract"),
-        ("with", "Compose traits into a class"),
-        ("implements", "Declare interface conformance"),
-        ("use", "Select a trait-provided method explicitly"),
-        ("module", "Declare a module"),
-        ("import", "Import a module"),
-        ("return", "Return a value from a function"),
-        ("async", "Declare an asynchronous function"),
-        ("await", "Await a Future value"),
-    ];
-    candidates.extend(
-        crate::stdlib_catalog::PUBLIC_BUILTINS
-            .iter()
-            .map(|builtin| (builtin.name, builtin.domain)),
-    );
+    let line = position["line"].as_u64().unwrap_or(0) as usize;
+    let character = position["character"].as_u64().unwrap_or(0) as usize;
+    let prefix = source_prefix(&source, line, character, state.position_encoding);
+    // Member context (`value.` / `value.me`): the trigger character is "."
+    // so only fields/methods make sense, never keywords or builtins.
+    let line_text = source.lines().nth(line).unwrap_or("");
+    let before_cursor: String = line_text
+        .chars()
+        .take(
+            state
+                .position_encoding
+                .char_index_for_column(line_text, character),
+        )
+        .collect();
+    let member_context = before_cursor
+        .strip_suffix(&prefix)
+        .is_some_and(|head| head.ends_with('.'));
+
+    // (label, detail, CompletionItemKind)
+    let mut candidates: Vec<(String, String, u64)> = Vec::new();
+    if member_context {
+        candidates.extend(member_candidates(&source));
+    } else {
+        for (label, detail) in [
+            ("let", "Declare a local binding"),
+            ("fn", "Declare a function"),
+            ("if", "Start a conditional expression"),
+            ("else", "Start the alternative branch"),
+            ("for", "Start a loop"),
+            ("while", "Start a loop"),
+            ("class", "Declare a class"),
+            ("trait", "Declare a reusable behavior contract"),
+            ("interface", "Declare a required-method contract"),
+            ("with", "Compose traits into a class"),
+            ("implements", "Declare interface conformance"),
+            ("use", "Select a trait-provided method explicitly"),
+            ("module", "Declare a module"),
+            ("import", "Import a module"),
+            ("return", "Return a value from a function"),
+            ("async", "Declare an asynchronous function"),
+            ("await", "Await a Future value"),
+        ] {
+            candidates.push((label.to_string(), detail.to_string(), 14));
+        }
+        // Document declarations before builtins so a user symbol wins the
+        // label dedupe below instead of a same-named builtin.
+        candidates.extend(declaration_candidates(&source));
+        candidates.extend(
+            crate::stdlib_catalog::PUBLIC_BUILTINS
+                .iter()
+                .map(|builtin| (builtin.name.to_string(), builtin.domain.to_string(), 3)),
+        );
+    }
+    let mut seen = HashSet::new();
+    candidates.retain(|(label, _, _)| seen.insert(label.clone()));
+    let items = candidates
+        .into_iter()
+        .filter(|(label, _, _)| prefix.is_empty() || label.starts_with(&prefix))
+        .map(|(label, detail, kind)| {
+            json!({"label": label, "kind": kind, "detail": detail, "filterText": label})
+        })
+        .collect::<Vec<_>>();
+    json!({"jsonrpc": "2.0", "id": message.get("id").cloned().unwrap_or(Value::Null), "result": {"isIncomplete": false, "items": items}})
+}
+
+fn declaration_name(rest: &str) -> Option<String> {
+    let name = rest
+        .split(['(', ':', '=', '<', ' ', '\t'])
+        .next()
+        .unwrap_or("")
+        .trim();
+    is_valid_identifier(name).then(|| name.to_string())
+}
+
+fn declaration_candidates(source: &str) -> Vec<(String, String, u64)> {
+    let mut candidates = Vec::new();
     for line in source.lines() {
         let declaration = line.trim();
-        if let Some(name) = declaration
-            .strip_prefix("let ")
-            .and_then(|value| value.split([':', '=']).next())
-        {
-            candidates.push((name.trim(), "Local binding"));
-        } else if let Some(name) = declaration
+        let found = if let Some(rest) = declaration.strip_prefix("let ") {
+            declaration_name(rest).map(|name| (name, "Local binding", 6))
+        } else if let Some(rest) = declaration
             .strip_prefix("fn ")
             .or_else(|| declaration.strip_prefix("async fn "))
         {
-            if let Some(name) = name.split('(').next() {
-                candidates.push((name.trim(), "Function"));
-            }
+            declaration_name(rest).map(|name| (name, "Function", 3))
+        } else if let Some(rest) = declaration.strip_prefix("class ") {
+            declaration_name(rest).map(|name| (name, "Class", 7))
+        } else if let Some(rest) = declaration
+            .strip_prefix("trait ")
+            .or_else(|| declaration.strip_prefix("interface "))
+        {
+            declaration_name(rest).map(|name| (name, "Trait/interface", 8))
+        } else if let Some(rest) = declaration.strip_prefix("module ") {
+            declaration_name(rest).map(|name| (name, "Module", 9))
+        } else if let Some(rest) = declaration.strip_prefix("import ") {
+            let alias = rest
+                .rsplit_once(" as ")
+                .map(|(_, alias)| alias)
+                .unwrap_or_else(|| rest.rsplit('.').next().unwrap_or(rest));
+            declaration_name(alias.trim()).map(|name| (name, "Imported module", 9))
+        } else if let Some(rest) = declaration.strip_prefix("for ") {
+            declaration_name(rest).map(|name| (name, "Loop binding", 6))
+        } else if let Some(rest) = declaration.strip_prefix("catch ") {
+            declaration_name(rest).map(|name| (name, "Caught error", 6))
+        } else {
+            None
+        };
+        if let Some((name, detail, kind)) = found {
+            candidates.push((name, detail.to_string(), kind));
         }
     }
-    candidates.dedup_by(|left, right| left.0 == right.0);
-    let items = candidates
-        .into_iter()
-        .filter(|(label, _)| prefix.is_empty() || label.starts_with(&prefix))
-        .map(|(label, detail)| json!({"label": label, "kind": 14, "detail": detail}))
-        .collect::<Vec<_>>();
-    json!({"jsonrpc": "2.0", "id": message.get("id").cloned().unwrap_or(Value::Null), "result": {"isIncomplete": false, "items": items}})
+    candidates
+}
+
+/// Fields and methods declared inside class/trait/interface bodies.
+fn member_candidates(source: &str) -> Vec<(String, String, u64)> {
+    let mut candidates = Vec::new();
+    let mut in_type_body = false;
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let indented = line.starts_with(char::is_whitespace);
+        if !indented {
+            in_type_body = trimmed.starts_with("class ")
+                || trimmed.starts_with("trait ")
+                || trimmed.starts_with("interface ");
+            continue;
+        }
+        if !in_type_body {
+            continue;
+        }
+        let found = if let Some(rest) = trimmed
+            .strip_prefix("fn ")
+            .or_else(|| trimmed.strip_prefix("async fn "))
+            .or_else(|| trimmed.strip_prefix("public fn "))
+        {
+            declaration_name(rest).map(|name| (name, "Method", 2))
+        } else if let Some(rest) = trimmed
+            .strip_prefix("let ")
+            .or_else(|| trimmed.strip_prefix("public let "))
+        {
+            declaration_name(rest).map(|name| (name, "Field", 5))
+        } else if trimmed.contains('=') && !trimmed.contains("==") {
+            declaration_name(trimmed).map(|name| (name, "Field", 5))
+        } else {
+            None
+        };
+        if let Some((name, detail, kind)) = found {
+            candidates.push((name, detail.to_string(), kind));
+        }
+    }
+    candidates
 }
 
 fn source_prefix(
@@ -1832,9 +1981,12 @@ fn diagnostic_range(
     })
 }
 
-fn publish_diagnostics(uri: &str, source: &str, encoding: PositionEncoding) -> Value {
+fn diagnostic_items(uri: &str, source: &str, encoding: PositionEncoding) -> Vec<Value> {
+    if source.is_empty() {
+        return Vec::new();
+    }
     let file = file_uri_path(uri).unwrap_or_else(|| PathBuf::from("<lsp>"));
-    let diagnostics = crate::source_diagnostics(source, &file)
+    crate::source_diagnostics(source, &file)
         .into_iter()
         .map(|raw| {
             let diagnostic = crate::diagnostics::ZapError::from_message(raw.clone());
@@ -1871,11 +2023,44 @@ fn publish_diagnostics(uri: &str, source: &str, encoding: PositionEncoding) -> V
                 }
             })
         })
-        .collect::<Vec<_>>();
+        .collect::<Vec<_>>()
+}
+
+fn publish_diagnostics(
+    uri: &str,
+    source: &str,
+    encoding: PositionEncoding,
+    version: Option<i64>,
+) -> Value {
+    let mut params = json!({
+        "uri": uri,
+        "diagnostics": diagnostic_items(uri, source, encoding)
+    });
+    if let Some(version) = version {
+        params["version"] = json!(version);
+    }
     json!({
         "jsonrpc": "2.0",
         "method": "textDocument/publishDiagnostics",
-        "params": {"uri": uri, "diagnostics": diagnostics}
+        "params": params
+    })
+}
+
+/// Pull diagnostics (`textDocument/diagnostic`), advertised through
+/// `diagnosticProvider`; items are identical to the published set.
+fn diagnostic_response(message: &Value, state: &LspState) -> Value {
+    let uri = message["params"]["textDocument"]["uri"]
+        .as_str()
+        .unwrap_or("");
+    let items = state
+        .documents
+        .get(uri)
+        .map(|document| diagnostic_items(uri, &document.text, state.position_encoding))
+        .unwrap_or_default();
+    json!({
+        "jsonrpc": "2.0",
+        "id": message.get("id").cloned().unwrap_or(Value::Null),
+        "result": {"kind": "full", "items": items}
     })
 }
 
@@ -3012,6 +3197,128 @@ mod tests {
             "method": "zap/unknown"
         }))
         .is_none());
+    }
+
+    #[test]
+    fn did_close_clears_diagnostics_and_pull_matches_publish() {
+        let uri = "file:///pull-diagnostics.zp";
+        let mut state = LspState::new();
+        let opened = handle_message_with_state(
+            &json!({
+                "jsonrpc": "2.0", "method": "textDocument/didOpen",
+                "params": {"textDocument": {"uri": uri, "version": 3, "text": "let value = 1\t\n"}}
+            }),
+            &mut state,
+        )
+        .unwrap();
+        assert_eq!(opened["params"]["version"], 3);
+        let published = opened["params"]["diagnostics"].clone();
+        assert!(!published.as_array().unwrap().is_empty());
+        let pulled = handle_message_with_state(
+            &json!({
+                "jsonrpc": "2.0", "id": 60, "method": "textDocument/diagnostic",
+                "params": {"textDocument": {"uri": uri}}
+            }),
+            &mut state,
+        )
+        .unwrap();
+        assert_eq!(pulled["result"]["kind"], "full");
+        assert_eq!(pulled["result"]["items"], published);
+        let closed = handle_message_with_state(
+            &json!({
+                "jsonrpc": "2.0", "method": "textDocument/didClose",
+                "params": {"textDocument": {"uri": uri}}
+            }),
+            &mut state,
+        )
+        .unwrap();
+        assert_eq!(closed["method"], "textDocument/publishDiagnostics");
+        assert_eq!(closed["params"]["version"], 3);
+        assert!(closed["params"]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn completion_kinds_dedupe_declarations_and_member_context() {
+        let uri = "file:///completion-kinds.zp";
+        let mut state = LspState::new();
+        let source = "import app.util as util\nclass Box:\n    let value = 7\n    fn build():\n        return value\nfn build():\n    return 1\nlet total = 1\nbox.";
+        let _ = handle_message_with_state(
+            &json!({
+                "jsonrpc": "2.0", "method": "textDocument/didOpen",
+                "params": {"textDocument": {"uri": uri, "version": 1, "text": source}}
+            }),
+            &mut state,
+        );
+        let labels_and_kinds = |line: u64, character: u64, state: &mut LspState| {
+            let response = handle_message_with_state(
+                &json!({
+                    "jsonrpc": "2.0", "id": 61, "method": "textDocument/completion",
+                    "params": {"textDocument": {"uri": uri}, "position": {"line": line, "character": character}}
+                }),
+                state,
+            )
+            .unwrap();
+            response["result"]["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|item| {
+                    (
+                        item["label"].as_str().unwrap().to_string(),
+                        item["kind"].as_u64().unwrap(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        // Member context after `box.`: fields/methods only, no keywords.
+        let members = labels_and_kinds(7, 4, &mut state);
+        assert!(members.contains(&("value".to_string(), 5)));
+        assert!(members.contains(&("build".to_string(), 2)));
+        assert!(!members.iter().any(|(label, _)| label == "let"));
+        // Top-level context: real kinds, class/import included, no dup labels.
+        let all = labels_and_kinds(6, 0, &mut state);
+        assert!(all.contains(&("Box".to_string(), 7)));
+        assert!(all.contains(&("util".to_string(), 9)));
+        assert!(all.contains(&("total".to_string(), 6)));
+        assert!(all.contains(&("let".to_string(), 14)));
+        let mut labels: Vec<&String> = all.iter().map(|(label, _)| label).collect();
+        labels.sort();
+        labels.dedup();
+        assert_eq!(labels.len(), all.len(), "duplicate completion labels");
+    }
+
+    #[test]
+    fn shutdown_then_exit_lifecycle_and_post_shutdown_error() {
+        let mut state = LspState::new();
+        let shutdown = handle_message_with_state(
+            &json!({"jsonrpc": "2.0", "id": 70, "method": "shutdown"}),
+            &mut state,
+        )
+        .unwrap();
+        assert!(shutdown["result"].is_null());
+        let late = handle_message_with_state(
+            &json!({
+                "jsonrpc": "2.0", "id": 71, "method": "textDocument/hover",
+                "params": {"textDocument": {"uri": "file:///x.zp"}, "position": {"line": 0, "character": 0}}
+            }),
+            &mut state,
+        )
+        .unwrap();
+        assert_eq!(late["error"]["code"], -32600);
+        assert!(handle_message_with_state(
+            &json!({"jsonrpc": "2.0", "method": "exit"}),
+            &mut state,
+        )
+        .is_none());
+        assert!(state.exit_requested);
+        assert_eq!(state.exit_code(), 0);
+        let mut abrupt = LspState::new();
+        let _ =
+            handle_message_with_state(&json!({"jsonrpc": "2.0", "method": "exit"}), &mut abrupt);
+        assert_eq!(abrupt.exit_code(), 1);
     }
 
     #[test]

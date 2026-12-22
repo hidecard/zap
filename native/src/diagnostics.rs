@@ -448,6 +448,11 @@ impl ZapError {
         )
     }
 
+    /// One diagnostic as a JSON object (schema_version 1 field set).
+    pub(crate) fn json_object(&self) -> String {
+        format!("{{{}}}", self.json_fields())
+    }
+
     pub(crate) fn notes(&self) -> Vec<String> {
         match self {
             Self::Type { .. } => {

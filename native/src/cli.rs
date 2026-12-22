@@ -17,10 +17,11 @@ Usage:
   zap <file.zp>                         Run a Zap source file
   zap run <file.zp>                     Run a source file explicitly
   zap inspect --bytecode <file.json>    Inspect a Zap bytecode artifact
-  zap fmt <file.zp>                     Format a source file
-  zap lint <file.zp>                    Check formatting and style
+  zap fmt [--check] [--json] <file.zp>  Format a source file (--check: no write)
+  zap lint [--json] <file.zp>           Check formatting and style
+  zap doctor [--json] [dir]             Check runtime and project environment
   zap check [dir]                       Validate a Zap project
-  zap check --json [dir]                Validate with JSON diagnostics
+  zap check [--json] [dir|file.zp]      Validate with JSON diagnostics (schema v1)
   zap test [dir]                        Run *_test.zp files
   zap lock [dir]                        Generate zap.lock
   zap lock-migrate [dir]                Upgrade a legacy registry lockfile to v2
@@ -754,6 +755,287 @@ fn inspect_bytecode_file(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+// ---- AI-agent tooling: doctor / fmt / lint machine-readable envelopes ----
+// Schemas zap.doctor / zap.fmt / zap.lint, schema_version 1. Within v1
+// fields and codes are only added, never renamed or removed. Exit codes:
+// 0 ok, 1 findings/failure, 2 usage error. Human output stays the legacy
+// text for fmt (silent on write) and lint (`path: line N: message`).
+
+fn tool_usage_error(schema: &str, json_output: bool, message: &str) -> ! {
+    if json_output {
+        println!(
+            "{{\"ok\":false,\"schema\":\"{schema}\",\"schema_version\":1,\"diagnostics\":[{{\"code\":\"ZAP-USAGE-001\",\"kind\":\"UsageError\",\"severity\":\"error\",\"file\":\"\",\"line\":0,\"column\":0,\"message\":\"{}\"}}]}}",
+            json_escape(message)
+        );
+    } else {
+        eprintln!("Zap usage error: {message}");
+    }
+    process::exit(EXIT_USAGE_ERROR);
+}
+
+fn tool_io_error(schema: &str, json_output: bool, path: &Path, message: &str) -> ! {
+    if json_output {
+        println!(
+            "{{\"ok\":false,\"schema\":\"{schema}\",\"schema_version\":1,\"path\":\"{}\",\"diagnostics\":[{{\"code\":\"ZAP-IO-001\",\"kind\":\"IOError\",\"severity\":\"error\",\"file\":\"{}\",\"line\":0,\"column\":0,\"message\":\"{}\"}}]}}",
+            json_escape(&path.display().to_string()),
+            json_escape(&path.display().to_string()),
+            json_escape(message)
+        );
+    } else {
+        eprintln!("{message}");
+    }
+    process::exit(EXIT_PROGRAM_FAILURE);
+}
+
+/// Parse `[--json] [--check] <path>` style args after the subcommand.
+/// Returns (json, check, path) or a usage message.
+fn parse_tool_args(args: &[String], allow_check: bool) -> Result<(bool, bool, PathBuf), String> {
+    let mut json_output = false;
+    let mut check_only = false;
+    let mut path: Option<PathBuf> = None;
+    for arg in &args[2..] {
+        match arg.as_str() {
+            "--json" => json_output = true,
+            "--check" if allow_check => check_only = true,
+            flag if flag.starts_with('-') => {
+                return Err(format!("unknown option: {flag}"));
+            }
+            value => {
+                if path.is_some() {
+                    return Err(format!("unexpected extra argument: {value}"));
+                }
+                path = Some(PathBuf::from(value));
+            }
+        }
+    }
+    match path {
+        Some(path) => Ok((json_output, check_only, path)),
+        None => Err("missing file argument".to_string()),
+    }
+}
+
+fn run_lint_command(args: &[String]) {
+    let (json_output, _, path) = match parse_tool_args(args, false) {
+        Ok(value) => value,
+        Err(message) => {
+            tool_usage_error("zap.lint", args.iter().any(|arg| arg == "--json"), &message)
+        }
+    };
+    let source = read_limited_text(&path, "source read").unwrap_or_else(|e| {
+        tool_io_error(
+            "zap.lint",
+            json_output,
+            &path,
+            &format!("cannot read {}: {e}", path.display()),
+        )
+    });
+    let issues = lint_source(&source);
+    if json_output {
+        // Codes mirror the LSP style diagnostics (ZAP-STYLE-001..003).
+        let lines: Vec<&str> = source.lines().collect();
+        let diagnostics: Vec<String> = issues
+            .iter()
+            .map(|issue| {
+                let (line, message) = issue
+                    .strip_prefix("line ")
+                    .and_then(|rest| rest.split_once(": "))
+                    .and_then(|(number, message)| {
+                        number.parse::<usize>().ok().map(|n| (n, message))
+                    })
+                    .unwrap_or((0, issue.as_str()));
+                let text = lines.get(line.saturating_sub(1)).copied().unwrap_or("");
+                let (code, column) = if message.contains("tabs are not allowed") {
+                    (
+                        "ZAP-STYLE-001",
+                        text.chars().position(|c| c == '\t').map_or(1, |i| i + 1),
+                    )
+                } else if message.contains("trailing whitespace") {
+                    ("ZAP-STYLE-002", text.trim_end().chars().count() + 1)
+                } else {
+                    ("ZAP-STYLE-003", 121)
+                };
+                format!(
+                    "{{\"code\":\"{code}\",\"kind\":\"StyleWarning\",\"severity\":\"warning\",\"file\":\"{}\",\"line\":{line},\"column\":{column},\"message\":\"{}\"}}",
+                    json_escape(&path.display().to_string()),
+                    json_escape(message)
+                )
+            })
+            .collect();
+        println!(
+            "{{\"ok\":{},\"schema\":\"zap.lint\",\"schema_version\":1,\"path\":\"{}\",\"diagnostics\":[{}]}}",
+            issues.is_empty(),
+            json_escape(&path.display().to_string()),
+            diagnostics.join(",")
+        );
+    } else if issues.is_empty() {
+        println!("lint ok: {}", path.display());
+    } else {
+        for issue in &issues {
+            println!("{}: {}", path.display(), issue);
+        }
+    }
+    if !issues.is_empty() {
+        process::exit(EXIT_PROGRAM_FAILURE);
+    }
+}
+
+fn run_fmt_command(args: &[String]) {
+    let (json_output, check_only, path) = match parse_tool_args(args, true) {
+        Ok(value) => value,
+        Err(message) => {
+            tool_usage_error("zap.fmt", args.iter().any(|arg| arg == "--json"), &message)
+        }
+    };
+    let source = read_limited_text(&path, "source read").unwrap_or_else(|e| {
+        tool_io_error(
+            "zap.fmt",
+            json_output,
+            &path,
+            &format!("cannot read {}: {e}", path.display()),
+        )
+    });
+    let formatted = format_source(&source);
+    let changed = formatted != source;
+    if changed && !check_only {
+        write_limited_text(&path, &formatted, "format write").unwrap_or_else(|e| {
+            tool_io_error(
+                "zap.fmt",
+                json_output,
+                &path,
+                &format!("cannot write {}: {e}", path.display()),
+            )
+        });
+    }
+    if json_output {
+        println!(
+            "{{\"ok\":{},\"schema\":\"zap.fmt\",\"schema_version\":1,\"path\":\"{}\",\"check\":{},\"changed\":{},\"diagnostics\":[]}}",
+            !(check_only && changed),
+            json_escape(&path.display().to_string()),
+            check_only,
+            changed
+        );
+    } else if check_only {
+        if changed {
+            println!("would reformat: {}", path.display());
+        } else {
+            println!("fmt ok: {}", path.display());
+        }
+    }
+    if check_only && changed {
+        process::exit(EXIT_PROGRAM_FAILURE);
+    }
+}
+
+fn run_doctor_command(args: &[String]) {
+    let mut json_output = false;
+    let mut dir: Option<PathBuf> = None;
+    for arg in &args[2..] {
+        match arg.as_str() {
+            "--json" => json_output = true,
+            flag if flag.starts_with('-') => tool_usage_error(
+                "zap.doctor",
+                json_output || args.iter().any(|a| a == "--json"),
+                &format!("unknown option: {flag}"),
+            ),
+            value => {
+                if dir.is_some() {
+                    tool_usage_error(
+                        "zap.doctor",
+                        json_output,
+                        &format!("unexpected extra argument: {value}"),
+                    );
+                }
+                dir = Some(PathBuf::from(value));
+            }
+        }
+    }
+    let explicit_dir = dir.is_some();
+    let dir = dir.unwrap_or_else(|| PathBuf::from("."));
+    // (name, status ok|warn|fail, detail)
+    let mut checks: Vec<(&str, &str, String)> = vec![
+        (
+            "runtime",
+            "ok",
+            format!("zap {} (native)", env!("CARGO_PKG_VERSION")),
+        ),
+        (
+            "platform",
+            "ok",
+            format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+        ),
+    ];
+    if !dir.is_dir() {
+        checks.push((
+            "project-dir",
+            "fail",
+            format!("{} is not a directory", dir.display()),
+        ));
+    } else {
+        checks.push(("project-dir", "ok", dir.display().to_string()));
+        let manifest = dir.join("zap.toml");
+        if manifest.is_file() {
+            checks.push(("manifest", "ok", "zap.toml".to_string()));
+            let main_file = fs::read_to_string(&manifest).ok().and_then(|text| {
+                text.lines().find_map(|line| {
+                    let line = line.trim();
+                    line.strip_prefix("main")
+                        .and_then(|rest| rest.trim_start().strip_prefix('='))
+                        .map(|value| value.trim().trim_matches('"').to_string())
+                })
+            });
+            match main_file {
+                Some(main_file) if dir.join(&main_file).is_file() => {
+                    checks.push(("main", "ok", main_file));
+                }
+                Some(main_file) => {
+                    checks.push(("main", "fail", format!("{main_file} not found")));
+                }
+                None => checks.push(("main", "warn", "no main in zap.toml".to_string())),
+            }
+        } else if explicit_dir {
+            checks.push(("manifest", "fail", "zap.toml not found".to_string()));
+        } else {
+            checks.push((
+                "manifest",
+                "warn",
+                "no zap.toml in current directory".to_string(),
+            ));
+        }
+    }
+    let ok = checks.iter().all(|(_, status, _)| *status != "fail");
+    if json_output {
+        let rendered: Vec<String> = checks
+            .iter()
+            .map(|(name, status, detail)| {
+                format!(
+                    "{{\"name\":\"{name}\",\"status\":\"{status}\",\"detail\":\"{}\"}}",
+                    json_escape(detail)
+                )
+            })
+            .collect();
+        println!(
+            "{{\"ok\":{ok},\"schema\":\"zap.doctor\",\"schema_version\":1,\"version\":\"{}\",\"checks\":[{}]}}",
+            env!("CARGO_PKG_VERSION"),
+            rendered.join(",")
+        );
+    } else {
+        for (name, status, detail) in &checks {
+            println!("{name}: {status} ({detail})");
+        }
+        println!(
+            "{}",
+            if ok {
+                "doctor ok"
+            } else {
+                "doctor found problems"
+            }
+        );
+    }
+    if !ok {
+        process::exit(EXIT_PROGRAM_FAILURE);
+    }
+}
+
 pub fn run_cli(args: &[String]) {
     if args.len() == 2 && (args[1] == "--version" || args[1] == "-V") {
         println!("zap {} (native)", env!("CARGO_PKG_VERSION"));
@@ -896,23 +1178,39 @@ pub fn run_cli(args: &[String]) {
         println!("Created Zap project: {}", dir.display());
         return;
     }
-    if args.len() == 2 && args[1] == "check" {
-        let dir = Path::new(".");
-        match validate_project(dir) {
-            Ok(info) => println!("valid Zap project: {info}"),
-            Err(e) => {
-                eprintln!("Zap check error: {e}");
-                process::exit(EXIT_PROGRAM_FAILURE);
+    if args.len() >= 2 && args[1] == "check" {
+        // --json may appear before or after the path; at most one path.
+        let mut json_output = false;
+        let mut path: Option<&String> = None;
+        let mut usage_error: Option<String> = None;
+        for arg in &args[2..] {
+            match arg.as_str() {
+                "--json" => json_output = true,
+                flag if flag.starts_with('-') => {
+                    usage_error = Some(format!("unknown check option: {flag}"));
+                }
+                _ if path.is_some() => {
+                    usage_error = Some("check accepts at most one directory or file".into());
+                }
+                _ => path = Some(arg),
             }
         }
-        return;
-    }
-    if args.len() == 3 && args[1] == "check" {
-        if args[2] == "--json" {
-            print_project_json(Path::new("."));
+        let dir = path.map_or(Path::new("."), |value| Path::new(value));
+        if let Some(error) = usage_error {
+            if json_output {
+                let escaped = json_escape(&error);
+                println!(
+                    "{{\"ok\":false,\"schema\":\"zap.check\",\"schema_version\":1,\"diagnostics\":[{{\"code\":\"ZAP-USAGE-001\",\"kind\":\"UsageError\",\"severity\":\"error\",\"file\":\"\",\"line\":0,\"column\":0,\"message\":\"{escaped}\",\"notes\":[],\"help\":\"Usage: zap check [--json] [dir|file.zp]\",\"error\":\"UsageError: {escaped}\"}}],\"code\":\"ZAP-USAGE-001\",\"kind\":\"UsageError\",\"severity\":\"error\",\"file\":\"\",\"line\":0,\"column\":0,\"message\":\"{escaped}\",\"notes\":[],\"help\":\"Usage: zap check [--json] [dir|file.zp]\",\"error\":\"UsageError: {escaped}\"}}"
+                );
+            } else {
+                eprintln!("Zap check usage error: {error}");
+            }
+            process::exit(EXIT_USAGE_ERROR);
+        }
+        if json_output {
+            print_project_json(dir);
             return;
         }
-        let dir = Path::new(&args[2]);
         match validate_project(dir) {
             Ok(info) => println!("valid Zap project: {info}"),
             Err(e) => {
@@ -920,10 +1218,6 @@ pub fn run_cli(args: &[String]) {
                 process::exit(EXIT_PROGRAM_FAILURE);
             }
         }
-        return;
-    }
-    if args.len() == 4 && args[1] == "check" && args[2] == "--json" {
-        print_project_json(Path::new(&args[3]));
         return;
     }
     if args.len() >= 2 && args[1] == "test" {
@@ -1390,9 +1684,13 @@ pub fn run_cli(args: &[String]) {
         return;
     }
     if args.len() == 2 && args[1] == "lsp" {
-        if let Err(error) = crate::lsp::run_stdio() {
-            eprintln!("Zap LSP error: {error}");
-            process::exit(EXIT_PROGRAM_FAILURE);
+        match crate::lsp::run_stdio() {
+            Ok(0) => {}
+            Ok(code) => process::exit(code),
+            Err(error) => {
+                eprintln!("Zap LSP error: {error}");
+                process::exit(EXIT_PROGRAM_FAILURE);
+            }
         }
         return;
     }
@@ -1507,33 +1805,16 @@ pub fn run_cli(args: &[String]) {
         }
         return;
     }
-    if args.len() == 3 && args[1] == "lint" {
-        let path = Path::new(&args[2]);
-        let source = read_limited_text(path, "source read").unwrap_or_else(|e| {
-            eprintln!("cannot read {}: {e}", path.display());
-            process::exit(EXIT_PROGRAM_FAILURE);
-        });
-        let issues = lint_source(&source);
-        if issues.is_empty() {
-            println!("lint ok: {}", path.display());
-        } else {
-            for issue in issues {
-                println!("{}: {}", path.display(), issue);
-            }
-            process::exit(EXIT_PROGRAM_FAILURE);
-        }
+    if args.len() >= 2 && args[1] == "lint" {
+        run_lint_command(args);
         return;
     }
-    if args.len() == 3 && args[1] == "fmt" {
-        let path = Path::new(&args[2]);
-        let source = read_limited_text(path, "source read").unwrap_or_else(|e| {
-            eprintln!("cannot read {}: {e}", path.display());
-            process::exit(EXIT_PROGRAM_FAILURE);
-        });
-        write_limited_text(path, &format_source(&source), "format write").unwrap_or_else(|e| {
-            eprintln!("cannot write {}: {e}", path.display());
-            process::exit(EXIT_PROGRAM_FAILURE);
-        });
+    if args.len() >= 2 && args[1] == "fmt" {
+        run_fmt_command(args);
+        return;
+    }
+    if args.len() >= 2 && args[1] == "doctor" {
+        run_doctor_command(args);
         return;
     }
     if args.len() != 2 {
@@ -1561,7 +1842,7 @@ pub fn run_cli(args: &[String]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_web_explain_args, CLI_HELP};
+    use super::{parse_tool_args, parse_web_explain_args, CLI_HELP};
 
     #[test]
     fn web_route_explanation_arguments_are_bounded() {
@@ -1588,11 +1869,39 @@ mod tests {
     }
 
     #[test]
+    fn tool_args_accept_flags_in_any_order() {
+        let args: Vec<String> = ["zap", "fmt", "--check", "main.zp", "--json"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let (json, check, path) = parse_tool_args(&args, true).unwrap();
+        assert!(json && check);
+        assert_eq!(path, std::path::PathBuf::from("main.zp"));
+        // --check is fmt-only; unknown flags and extra paths are usage errors.
+        let lint: Vec<String> = ["zap", "lint", "--check", "main.zp"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert!(parse_tool_args(&lint, false).is_err());
+        let extra: Vec<String> = ["zap", "lint", "a.zp", "b.zp"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert!(parse_tool_args(&extra, false).is_err());
+        let missing: Vec<String> = ["zap", "lint", "--json"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert!(parse_tool_args(&missing, false).is_err());
+    }
+
+    #[test]
     fn canonical_help_lists_supported_commands() {
         for command in [
             "zap run",
             "zap fmt",
             "zap lint",
+            "zap doctor",
             "zap check",
             "zap test",
             "zap lock",
