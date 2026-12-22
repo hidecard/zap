@@ -1,4 +1,4 @@
-name: Zap Native Release
+name: Zepa Native Release
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: zap-release-${{ github.ref }}
+  group: zepa-release-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -87,17 +87,17 @@ jobs:
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             archive_suffix: linux-x86_64.tar.gz
-            binary: zap
+            binary: zepa
           - name: macOS ARM64
             os: macos-latest
             target: aarch64-apple-darwin
             archive_suffix: macos-arm64.tar.gz
-            binary: zap
+            binary: zepa
           - name: Windows x86_64
             os: windows-latest
             target: x86_64-pc-windows-msvc
             archive_suffix: windows-x86_64.zip
-            binary: zap.exe
+            binary: zepa.exe
 
     steps:
       - name: Check out source
@@ -125,54 +125,54 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          zap="native/target/${{ matrix.target }}/release/${{ matrix.binary }}"
-          test -x "$zap"
-          "$zap" --version
-          "$zap" --help >/dev/null
-          "$zap" examples/default_parameters.zp >/tmp/zap-example.out
-          grep -q "Hello, World!" /tmp/zap-example.out
-          "$zap" scripts/p3_smoke.zp
+          zepa="native/target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          test -x "$zepa"
+          "$zepa" --version
+          "$zepa" --help >/dev/null
+          "$zepa" examples/default_parameters.zp >/tmp/zepa-example.out
+          grep -q "Hello, World!" /tmp/zepa-example.out
+          "$zepa" scripts/p3_smoke.zp
 
       - name: Smoke-test Windows binary
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $zap = "native/target/${{ matrix.target }}/release/${{ matrix.binary }}"
-          if (-not (Test-Path $zap)) { throw "Binary was not produced: $zap" }
-          & $zap --version
-          & $zap --help | Out-Null
-          & $zap examples/default_parameters.zp | Select-String "Hello, World!" | Out-Null
+          $zepa = "native/target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          if (-not (Test-Path $zepa)) { throw "Binary was not produced: $zepa" }
+          & $zepa --version
+          & $zepa --help | Out-Null
+          & $zepa examples/default_parameters.zp | Select-String "Hello, World!" | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "Example smoke test failed" }
           $smoke = Get-Content scripts/p3_smoke.zp -Raw
           $smoke = $smoke -replace 'process_run\("printf", \["zap"\]\)', 'process_run("cmd", ["/C", "echo", "zap"])'
           $smoke = $smoke -replace 'result\["stdout"\] == "zap"', 'contains(result["stdout"], "zap")'
           Set-Content -Path p3_smoke.zp -Value $smoke -Encoding utf8
-          & $zap p3_smoke.zp
+          & $zepa p3_smoke.zp
           if ($LASTEXITCODE -ne 0) { throw "P3.3 smoke test failed" }
 
-          $project = Join-Path $env:RUNNER_TEMP "zap-release-project"
+          $project = Join-Path $env:RUNNER_TEMP "zepa-release-project"
           if (Test-Path $project) { Remove-Item -Recurse -Force $project }
-          & $zap new $project
-          if ($LASTEXITCODE -ne 0) { throw "zap new smoke test failed" }
-          & $zap check $project
-          if ($LASTEXITCODE -ne 0) { throw "zap check smoke test failed" }
-          & $zap build --locked $project
-          if ($LASTEXITCODE -ne 0) { throw "zap build --locked smoke test failed" }
+          & $zepa new $project
+          if ($LASTEXITCODE -ne 0) { throw "zepa new smoke test failed" }
+          & $zepa check $project
+          if ($LASTEXITCODE -ne 0) { throw "zepa check smoke test failed" }
+          & $zepa build --locked $project
+          if ($LASTEXITCODE -ne 0) { throw "zepa build --locked smoke test failed" }
           $tests = Join-Path $project "tests"
-          & $zap test $tests
-          if ($LASTEXITCODE -ne 0) { throw "zap test smoke test failed" }
+          & $zepa test $tests
+          if ($LASTEXITCODE -ne 0) { throw "zepa test smoke test failed" }
 
       - name: Set versioned archive name
         if: runner.os != 'Windows'
         shell: bash
-        run: echo "ARCHIVE=zap-${GITHUB_REF_NAME#v}-${{ matrix.archive_suffix }}" >> "$GITHUB_ENV"
+        run: echo "ARCHIVE=zepa-${GITHUB_REF_NAME#v}-${{ matrix.archive_suffix }}" >> "$GITHUB_ENV"
 
       - name: Set versioned archive name
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
-          "ARCHIVE=zap-$version-${{ matrix.archive_suffix }}" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ARCHIVE=zepa-$version-${{ matrix.archive_suffix }}" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Package Unix release
         if: runner.os != 'Windows'
@@ -180,15 +180,15 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf package
-          mkdir -p package/zap/bin package/zap/docs package/zap/examples package/zap/contracts
-          cp "native/target/${{ matrix.target }}/release/${{ matrix.binary }}" package/zap/bin/
-          cp README.md CHANGELOG.md CHANGELOG_EN.md CHANGELOG_MM.md install.sh uninstall.sh package/zap/
-          cp docs/USAGE.md docs/LANGUAGE_GUIDE.md docs/SYNTAX_GUIDE_EN.md package/zap/docs/
-          cp bootstrap/contracts/AST_SCHEMA.toml package/zap/contracts/
-          cp examples/default_parameters.zp examples/hello.zp package/zap/examples/
-          printf 'Zap release artifact\nVersion: %s\nTarget: %s\n' "${GITHUB_REF_NAME#v}" "${{ matrix.target }}" > package/zap/RELEASE.txt
-          chmod 0755 package/zap/bin/${{ matrix.binary }}
-          python3 scripts/create_deterministic_tar_gz.py package/zap "$ARCHIVE" --archive-root zap
+          mkdir -p package/zepa/bin package/zepa/docs package/zepa/examples package/zepa/contracts
+          cp "native/target/${{ matrix.target }}/release/${{ matrix.binary }}" package/zepa/bin/
+          cp README.md CHANGELOG.md CHANGELOG_EN.md CHANGELOG_MM.md install.sh uninstall.sh package/zepa/
+          cp docs/USAGE.md docs/LANGUAGE_GUIDE.md docs/SYNTAX_GUIDE_EN.md package/zepa/docs/
+          cp bootstrap/contracts/AST_SCHEMA.toml package/zepa/contracts/
+          cp examples/default_parameters.zp examples/hello.zp package/zepa/examples/
+          printf 'Zepa release artifact\nVersion: %s\nTarget: %s\n' "${GITHUB_REF_NAME#v}" "${{ matrix.target }}" > package/zepa/RELEASE.txt
+          chmod 0755 package/zepa/bin/${{ matrix.binary }}
+          python3 scripts/create_deterministic_tar_gz.py package/zepa "$ARCHIVE" --archive-root zepa
           sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
 
       - name: Package Windows release
@@ -196,13 +196,13 @@ jobs:
         shell: pwsh
         run: |
           Remove-Item -Recurse -Force package -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force package/zap/bin, package/zap/docs, package/zap/examples, package/zap/contracts | Out-Null
-          Copy-Item "native/target/${{ matrix.target }}/release/${{ matrix.binary }}" package/zap/bin/
-          Copy-Item README.md, CHANGELOG.md, CHANGELOG_EN.md, CHANGELOG_MM.md, install_windows.bat, uninstall_windows.bat package/zap/
-          Copy-Item docs/USAGE.md, docs/LANGUAGE_GUIDE.md, docs/SYNTAX_GUIDE_EN.md package/zap/docs/
-          Copy-Item bootstrap/contracts/AST_SCHEMA.toml package/zap/contracts/
-          Copy-Item examples/default_parameters.zp, examples/hello.zp package/zap/examples/
-          "Zap release artifact`nVersion: $($env:GITHUB_REF_NAME -replace '^v','')`nTarget: ${{ matrix.target }}" | Out-File -Encoding utf8 package/zap/RELEASE.txt
+          New-Item -ItemType Directory -Force package/zepa/bin, package/zepa/docs, package/zepa/examples, package/zepa/contracts | Out-Null
+          Copy-Item "native/target/${{ matrix.target }}/release/${{ matrix.binary }}" package/zepa/bin/
+          Copy-Item README.md, CHANGELOG.md, CHANGELOG_EN.md, CHANGELOG_MM.md, install_windows.bat, uninstall_windows.bat package/zepa/
+          Copy-Item docs/USAGE.md, docs/LANGUAGE_GUIDE.md, docs/SYNTAX_GUIDE_EN.md package/zepa/docs/
+          Copy-Item bootstrap/contracts/AST_SCHEMA.toml package/zepa/contracts/
+          Copy-Item examples/default_parameters.zp, examples/hello.zp package/zepa/examples/
+          "Zepa release artifact`nVersion: $($env:GITHUB_REF_NAME -replace '^v','')`nTarget: ${{ matrix.target }}" | Out-File -Encoding utf8 package/zepa/RELEASE.txt
           Add-Type -AssemblyName System.IO.Compression
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           function New-DeterministicZip([string]$sourceRoot, [string]$destination) {
@@ -237,11 +237,11 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum -c "$ARCHIVE.sha256"
-          python3 scripts/create_deterministic_tar_gz.py package/zap "$ARCHIVE.repro" --archive-root zap
+          python3 scripts/create_deterministic_tar_gz.py package/zepa "$ARCHIVE.repro" --archive-root zepa
           cmp -s "$ARCHIVE" "$ARCHIVE.repro" || { echo "Archive is not reproducible"; exit 1; }
           rm -f "$ARCHIVE.repro"
-          tar -tzf "$ARCHIVE" | grep -E 'zap/bin/zap|zap/README.md|zap/RELEASE.txt|zap/docs/SYNTAX_GUIDE_EN.md|zap/examples/hello.zp|zap/contracts/AST_SCHEMA.toml'
-          tar -xOf "$ARCHIVE" zap/RELEASE.txt | grep -F "Version: ${GITHUB_REF_NAME#v}"
+          tar -tzf "$ARCHIVE" | grep -E 'zepa/bin/zepa|zepa/README.md|zepa/RELEASE.txt|zepa/docs/SYNTAX_GUIDE_EN.md|zepa/examples/hello.zp|zepa/contracts/AST_SCHEMA.toml'
+          tar -xOf "$ARCHIVE" zepa/RELEASE.txt | grep -F "Version: ${GITHUB_REF_NAME#v}"
 
       - name: Verify packaged archive
         if: runner.os == 'Windows'
@@ -281,10 +281,10 @@ jobs:
           if ($expected -ne $reproHash) { throw "Windows archive is not reproducible" }
           Remove-Item -Force "$env:ARCHIVE.repro"
           $entries = (tar -tf "$env:ARCHIVE")
-          foreach ($required in @('bin/zap.exe', 'README.md', 'RELEASE.txt', 'docs/SYNTAX_GUIDE_EN.md', 'examples/hello.zp', 'contracts/AST_SCHEMA.toml')) {
-            if ($entries -notcontains "zap/$required") { throw "Missing archive entry: zap/$required" }
+          foreach ($required in @('bin/zepa.exe', 'README.md', 'RELEASE.txt', 'docs/SYNTAX_GUIDE_EN.md', 'examples/hello.zp', 'contracts/AST_SCHEMA.toml')) {
+            if ($entries -notcontains "zepa/$required") { throw "Missing archive entry: zepa/$required" }
           }
-          $releaseText = (tar -xOf "$env:ARCHIVE" zap/RELEASE.txt | Out-String)
+          $releaseText = (tar -xOf "$env:ARCHIVE" zepa/RELEASE.txt | Out-String)
           $releaseVersion = $env:GITHUB_REF_NAME -replace '^v',''
           if ($releaseText -notmatch "Version: $releaseVersion") { throw "Release version metadata mismatch" }
 
@@ -303,9 +303,9 @@ jobs:
         with:
           name: ${{ matrix.target }}
           path: |
-            zap-*.tar.gz
-            zap-*.zip
-            zap-*.sha256
+            zepa-*.tar.gz
+            zepa-*.zip
+            zepa-*.sha256
           if-no-files-found: warn
           retention-days: 14
 
@@ -342,24 +342,24 @@ jobs:
       - name: Prepare ephemeral release signing keyring
         shell: bash
         env:
-          ZAP_RELEASE_GPG_PRIVATE_KEY: ${{ secrets.ZAP_RELEASE_GPG_PRIVATE_KEY }}
-          ZAP_RELEASE_GPG_PASSPHRASE: ${{ secrets.ZAP_RELEASE_GPG_PASSPHRASE }}
+          ZEPA_RELEASE_GPG_PRIVATE_KEY: ${{ secrets.ZEPA_RELEASE_GPG_PRIVATE_KEY }}
+          ZEPA_RELEASE_GPG_PASSPHRASE: ${{ secrets.ZEPA_RELEASE_GPG_PASSPHRASE }}
         run: |
           set -euo pipefail
-          test -n "$ZAP_RELEASE_GPG_PRIVATE_KEY" || {
-            echo 'ZAP_RELEASE_GPG_PRIVATE_KEY is required for a signed release' >&2
+          test -n "$ZEPA_RELEASE_GPG_PRIVATE_KEY" || {
+            echo 'ZEPA_RELEASE_GPG_PRIVATE_KEY is required for a signed release' >&2
             exit 1
           }
-          export GNUPGHOME="$RUNNER_TEMP/zap-release-gnupg"
+          export GNUPGHOME="$RUNNER_TEMP/zepa-release-gnupg"
           mkdir -m 700 "$GNUPGHOME"
-          printf '%s' "$ZAP_RELEASE_GPG_PRIVATE_KEY" | gpg --batch --import
+          printf '%s' "$ZEPA_RELEASE_GPG_PRIVATE_KEY" | gpg --batch --import
           signing_key_id="$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "sec" { print $5; exit }')"
           test -n "$signing_key_id"
           echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
           echo "SIGNING_KEY_ID=$signing_key_id" >> "$GITHUB_ENV"
-          if [[ -n "$ZAP_RELEASE_GPG_PASSPHRASE" ]]; then
-            passphrase_file="$RUNNER_TEMP/zap-release-gpg-passphrase"
-            printf '%s' "$ZAP_RELEASE_GPG_PASSPHRASE" > "$passphrase_file"
+          if [[ -n "$ZEPA_RELEASE_GPG_PASSPHRASE" ]]; then
+            passphrase_file="$RUNNER_TEMP/zepa-release-gpg-passphrase"
+            printf '%s' "$ZEPA_RELEASE_GPG_PASSPHRASE" > "$passphrase_file"
             chmod 600 "$passphrase_file"
             echo "GPG_PASSPHRASE_FILE=$passphrase_file" >> "$GITHUB_ENV"
           fi
@@ -369,7 +369,7 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/export_release_public_key.sh \
-            "artifacts/zap-${GITHUB_REF_NAME#v}-release-signing-key.asc"
+            "artifacts/zepa-${GITHUB_REF_NAME#v}-release-signing-key.asc"
 
       - name: Sign artifacts and generate provenance
         shell: bash
@@ -378,7 +378,7 @@ jobs:
           RELEASE_COMMIT: ${{ github.sha }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
           SOURCE_URI: https://github.com/${{ github.repository }}
-          TRUSTED_SIGNING_FINGERPRINTS: ${{ secrets.ZAP_RELEASE_GPG_TRUSTED_FINGERPRINTS }}
+          TRUSTED_SIGNING_FINGERPRINTS: ${{ secrets.ZEPA_RELEASE_GPG_TRUSTED_FINGERPRINTS }}
         run: bash scripts/sign_release_artifacts.sh "${GITHUB_REF_NAME#v}" artifacts
 
       - name: Publish release assets

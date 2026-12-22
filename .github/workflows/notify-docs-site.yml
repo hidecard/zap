@@ -1,4 +1,4 @@
-name: Notify Zap Documentation Site
+name: Notify Zepa Documentation Site
 
 on:
   push:
@@ -18,11 +18,11 @@ jobs:
     steps:
       - name: Trigger documentation-site rebuild
         env:
-          GH_TOKEN: ${{ secrets.ZAP_DOCS_DISPATCH_TOKEN }}
+          GH_TOKEN: ${{ secrets.ZEPA_DOCS_DISPATCH_TOKEN }}
           SOURCE_SHA: ${{ github.sha }}
         run: |
           if [ -z "${GH_TOKEN}" ]; then
-            echo "::notice::ZAP_DOCS_DISPATCH_TOKEN is not configured; skipping external documentation rebuild notification."
+            echo "::notice::ZEPA_DOCS_DISPATCH_TOKEN is not configured; skipping external documentation rebuild notification."
             exit 0
           fi
 

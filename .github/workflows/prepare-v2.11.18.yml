@@ -1,4 +1,4 @@
-name: Zap v2.11.18 Preparation Preflight
+name: Zepa v2.11.18 Preparation Preflight
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zap-prepare-v2.11.18-${{ github.workflow }}-${{ github.ref }}
+  group: zepa-prepare-v2.11.18-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
     env:
       EXPECTED_VERSION: 2.11.18
       RELEASE_TAG: v2.11.18
-      ZAP_CORPUS_SEED: 20260821
+      ZEPA_CORPUS_SEED: 20260821
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
         with:
           workspaces: |
             native
-            host/zap-host
+            host/zepa-host
 
       - name: Initialize CI evidence fallback paths
         run: scripts/ensure_ci_evidence_reports.sh
@@ -52,16 +52,17 @@ jobs:
 
       - name: Validate release version consistency
         env:
-          ZAP_VERSION_REPORT: target/version-consistency.tsv
-          ZAP_CLI_BINARY: native/target/release/zap
-          ZAP_EXPECTED_ARCH: x86-64
+          ZEPA_VERSION_REPORT: target/version-consistency.tsv
+          ZEPA_CLI_BINARY: native/target/release/zepa
+          ZAP_CLI_BINARY: native/target/release/zepa
+          ZEPA_EXPECTED_ARCH: x86-64
         run: scripts/validate_release_version.sh
 
       - name: Upload version consistency evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zap-v2.11.18-version-consistency-${{ github.sha }}
+          name: zepa-v2.11.18-version-consistency-${{ github.sha }}
           path: target/version-consistency.tsv
           if-no-files-found: warn
 
@@ -76,7 +77,7 @@ jobs:
           # v2.11.18 release notes are not yet authored. The preflight
           # requires the bilingual release notes to exist; the docs
           # v2.11.18 prep commit will add them before the tag is pushed.
-          ZAP_SKIP_RELEASE_NOTES: "1"
+          ZEPA_SKIP_RELEASE_NOTES: "1"
         run: bash scripts/release_preflight.sh
         continue-on-error: true
 
@@ -84,7 +85,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zap-v2.11.18-preflight-${{ github.sha }}
+          name: zepa-v2.11.18-preflight-${{ github.sha }}
           path: |
             target/release-contract-reports
             target/release-preflight.log
