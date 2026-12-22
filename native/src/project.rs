@@ -1370,7 +1370,7 @@ fn visit_dependency(
     if completed.contains(&identity) {
         return Ok(());
     }
-    let manifest_path = dependency_manifest_path(dir);
+    let manifest_path = manifest_path(&dependency_dir);
     if !manifest_path.is_file() {
         return Err(format!(
             "dependency `{name}`: missing zepa.toml at {}",
