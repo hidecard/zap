@@ -424,6 +424,18 @@ jobs:
           test -x "$ZAP_BIN"
           bash scripts/bootstrap/verify_vm_semantic_differential.sh
 
+      - name: Verify CLI check --json schema v1 (compiler maturity P2)
+        # Schema v1 envelope + legacy fields; single-file parity with project check.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_cli_check_json.sh
+
+      - name: Verify AI agent tools doctor/fmt/lint --json (compiler maturity P2)
+        # zap.doctor/fmt/lint schema v1 envelopes, usage exit 2.
+        run: |
+          test -x "$ZAP_BIN"
+          bash scripts/bootstrap/verify_ai_agent_tools.sh
+
       - name: Upload B4 full acceptance matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
