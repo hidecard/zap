@@ -3274,7 +3274,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         // Member context after `box.`: fields/methods only, no keywords.
-        let members = labels_and_kinds(7, 4, &mut state);
+        let members = labels_and_kinds(8, 4, &mut state);
         assert!(members.contains(&("value".to_string(), 5)));
         assert!(members.contains(&("build".to_string(), 2)));
         assert!(!members.iter().any(|(label, _)| label == "let"));
