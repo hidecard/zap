@@ -6978,9 +6978,10 @@ mod tests {
         // range(10_000) logical size is 24 + 10_000*8 (slots) +
         // 10_000*16 (numbers) = 240_024 bytes, over the 100_000 budget;
         // its 10_001 value nodes stay under MAX_RUNTIME_VALUE_NODES
-        // (100_000), so the budget itself — not the node cap — trips.
-        // (range(100_000) has 100_001 nodes and errors on the node cap
-        // with "memory limit exceeded" before any budget charge.)
+        // (100_001), so the budget itself — not the node cap — trips.
+        // (range(100_000) has 100_001 nodes, exactly the node cap, so a
+        // maximum-size range list stays valid; the budget charge is
+        // what bounds it in practice.)
         let mut context = ExecutionContext::new();
         context
             .state_mut()
