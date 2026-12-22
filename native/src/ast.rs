@@ -594,6 +594,11 @@ fn is_index_assignment_target(expression: &Spanned<Expr>) -> bool {
 }
 
 fn validate_binding_name(name: &str) -> Result<(), String> {
+    // Reserved statement keywords only. `class` is contextual: it starts a
+    // declaration only as a `class Name:` header (parse_class_header), and
+    // existing Zap programs bind it as a variable/parameter name
+    // (bootstrap/b3/vm.zp `let class = vm_find_class(...)`), so it must
+    // stay a valid binding name.
     const KEYWORDS: &[&str] = &[
         "if",
         "elif",
@@ -601,7 +606,6 @@ fn validate_binding_name(name: &str) -> Result<(), String> {
         "for",
         "while",
         "fn",
-        "class",
         "return",
         "break",
         "continue",
@@ -1803,6 +1807,19 @@ mod tests {
         assert!(parse_program("fn add(a: number:\n    return a\n").is_err());
         assert!(parse_program("class Child(Parent:\n    value = 1\n").is_err());
         assert!(parse_program("fn add():\nvalue = 1\n").is_err());
+    }
+
+    #[test]
+    fn binding_names_reject_keywords_but_allow_contextual_class() {
+        // Fuzz pin: reserved keywords are not binding names.
+        assert!(parse_program("let if = 3\n").is_err());
+        assert!(parse_program("let fn = 3\n").is_err());
+        assert!(parse_program("let while = 3\n").is_err());
+        // `class` is contextual (only a `class Name:` header is a
+        // declaration); bootstrap/b3/vm.zp binds it as a variable.
+        parse_program("let class = 3\n").expect("class binding should parse");
+        parse_program("class Child:\n    value = 1\n")
+            .expect("class declaration should still parse");
     }
 
     #[test]
