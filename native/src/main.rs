@@ -1620,7 +1620,7 @@ fn static_expr_type(
             }
         }
     }
-    if value.starts_with('[') && value.ends_with(']') {
+    if value.len() >= 2 && value.starts_with('[') && value.ends_with(']') {
         let inner = &value[1..value.len() - 1];
         let mut item_type: Option<String> = None;
         for item in split_static_args(inner) {
@@ -1638,7 +1638,7 @@ fn static_expr_type(
         }
         return Some(generic_type("list", item_type.as_deref().unwrap_or("any")));
     }
-    if value.starts_with('{') && value.ends_with('}') {
+    if value.len() >= 2 && value.starts_with('{') && value.ends_with('}') {
         let inner = &value[1..value.len() - 1];
         let mut value_type = "any".to_string();
         for entry in split_static_args(inner) {
@@ -1667,7 +1667,7 @@ fn static_expr_type(
     if let Some(kind) = vars.get(value) {
         return Some(kind.clone());
     }
-    if value.starts_with('(') && value.ends_with(')') {
+    if value.len() >= 2 && value.starts_with('(') && value.ends_with(')') {
         return static_expr_type(&value[1..value.len() - 1], vars, signatures);
     }
     if let Some(open) = value.find('(') {

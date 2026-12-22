@@ -593,6 +593,51 @@ fn is_index_assignment_target(expression: &Spanned<Expr>) -> bool {
     matches!(expression.node, Expr::Index { .. }) && rooted_at_name(expression)
 }
 
+fn validate_binding_name(name: &str) -> Result<(), String> {
+    const KEYWORDS: &[&str] = &[
+        "if",
+        "elif",
+        "else",
+        "for",
+        "while",
+        "fn",
+        "class",
+        "return",
+        "break",
+        "continue",
+        "let",
+        "import",
+        "export",
+        "try",
+        "catch",
+        "except",
+        "raise",
+        "say",
+        "and",
+        "or",
+        "not",
+        "in",
+        "true",
+        "false",
+        "none",
+        "public",
+        "private",
+        "protected",
+    ];
+    let valid = !name.is_empty()
+        && !KEYWORDS.contains(&name)
+        && name.chars().enumerate().all(|(index, character)| {
+            character == '_'
+                || character.is_ascii_alphanumeric()
+                    && (index > 0 || character.is_ascii_alphabetic())
+        });
+    if valid {
+        Ok(())
+    } else {
+        Err(format!("invalid binding name '{name}'"))
+    }
+}
+
 pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
     let original = source.trim();
     if original.is_empty() || original.starts_with('#') {
@@ -720,9 +765,10 @@ pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
             if let Some(annotation) = annotation.as_deref() {
                 validate_annotation_syntax(annotation)?;
             }
-            if name.is_empty() || value.trim().is_empty() {
+            if value.trim().is_empty() {
                 return Err("field declaration requires a name and value".to_string());
             }
+            validate_binding_name(name)?;
             return Ok(Spanned::new(
                 Stmt::Field {
                     name: name.to_string(),
@@ -748,9 +794,10 @@ pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
         if let Some(annotation) = annotation.as_deref() {
             validate_annotation_syntax(annotation)?;
         }
-        if name.is_empty() || value.trim().is_empty() {
+        if value.trim().is_empty() {
             return Err("declaration requires a name and value".to_string());
         }
+        validate_binding_name(name)?;
         return Ok(Spanned::new(
             Stmt::Declaration {
                 name: name.to_string(),
