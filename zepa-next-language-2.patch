@@ -1,15 +1,3 @@
-diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
---- a/.github/workflows/ci.yml
-+++ b/.github/workflows/ci.yml
-@@ -105,7 +105,7 @@
-           cargo test --manifest-path native/Cargo.toml async_process_adapter --all-features
- 
-       - name: Run forced process cancellation tests
--        run: "cargo test --manifest-path native/Cargo.toml forced_cancellation --all-features"
-+        run: "cargo test --manifest-path native/Cargo.toml --bin zepa async_runtime::tests::async_process_cancellation_terminates_child --all-features -- --exact --nocapture"
- 
-       - name: Run authenticated registry service tests
-         run: "cargo test --manifest-path native/Cargo.toml registry_service --all-features"
 diff --git a/bootstrap/b4/seed_lowering.zp b/bootstrap/b4/seed_lowering.zp
 --- a/bootstrap/b4/seed_lowering.zp
 +++ b/bootstrap/b4/seed_lowering.zp
