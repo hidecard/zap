@@ -342,12 +342,12 @@ jobs:
       - name: Prepare ephemeral release signing keyring
         shell: bash
         env:
-          ZEPA_RELEASE_GPG_PRIVATE_KEY: ${{ secrets.ZEPA_RELEASE_GPG_PRIVATE_KEY }}
-          ZEPA_RELEASE_GPG_PASSPHRASE: ${{ secrets.ZEPA_RELEASE_GPG_PASSPHRASE }}
+          ZEPA_RELEASE_GPG_PRIVATE_KEY: ${{ secrets.ZEPA_RELEASE_GPG_PRIVATE_KEY || secrets.ZAP_RELEASE_GPG_PRIVATE_KEY }}
+          ZEPA_RELEASE_GPG_PASSPHRASE: ${{ secrets.ZEPA_RELEASE_GPG_PASSPHRASE || secrets.ZAP_RELEASE_GPG_PASSPHRASE }}
         run: |
           set -euo pipefail
           test -n "$ZEPA_RELEASE_GPG_PRIVATE_KEY" || {
-            echo 'ZEPA_RELEASE_GPG_PRIVATE_KEY is required for a signed release' >&2
+            echo 'ZEPA_RELEASE_GPG_PRIVATE_KEY (or legacy ZAP_RELEASE_GPG_PRIVATE_KEY) is required for a signed release' >&2
             exit 1
           }
           export GNUPGHOME="$RUNNER_TEMP/zepa-release-gnupg"
@@ -378,7 +378,7 @@ jobs:
           RELEASE_COMMIT: ${{ github.sha }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
           SOURCE_URI: https://github.com/${{ github.repository }}
-          TRUSTED_SIGNING_FINGERPRINTS: ${{ secrets.ZEPA_RELEASE_GPG_TRUSTED_FINGERPRINTS }}
+          TRUSTED_SIGNING_FINGERPRINTS: ${{ secrets.ZEPA_RELEASE_GPG_TRUSTED_FINGERPRINTS || secrets.ZAP_RELEASE_GPG_TRUSTED_FINGERPRINTS }}
         run: bash scripts/sign_release_artifacts.sh "${GITHUB_REF_NAME#v}" artifacts
 
       - name: Publish release assets
