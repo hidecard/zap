@@ -1,8 +1,8 @@
 ﻿# Zepa Remaining TODO
 
-**စစ်ဆေး/Update သည့်နေ့:** 2026-12-20
+**စစ်ဆေး/Update သည့်နေ့:** 2026-12-23
 **Repository:** [hidecard/zepa](https://github.com/hidecard/zepa)
-**Latest published release:** [v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) — B4 certified (native assets published 2026-12-20, see below)
+**Latest release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release; B4 certification earned under Zap (v2.11.19), post-rename macOS B4 evidence re-earn pending (CI #1173/#1178 runner cancellations); `self_hosted=false`
 **Current branch:** `master`
 **Bootstrap stage:** B4 certified (acceptance-contract scope; production ownership beyond contract remains open)
 
@@ -205,7 +205,7 @@ Zepa သည် established languages များနှင့် feature အရ 
 
 | အချက် | လက်ရှိအခြေအနေ | လိုအပ်ချက် |
 |---|---|---|
-| Public release | `v2.11.19` latest (B4 certified; native assets published) | နောက် release ကို clean preflight အောင်မြင်ပြီးမှ ထုတ်ရန် |
+| Public release | `v2.12.0` latest (first Zepa-named; B4 earned under Zap, post-rename evidence re-earn pending) | နောက် release ကို clean preflight အောင်မြင်ပြီးမှ ထုတ်ရန် |
 | Native implementation | Rust reference/native owner | Zepa-owned implementation နှင့် differential parity လိုအပ် |
 | Bootstrap B1/B2 | Provisional, corpus-limited | General parser/type-checker/typed-IR acceptance လိုအပ် |
 | B3 package/build | Reference-only | Registry၊ resolver၊ lockfile၊ reproducible build လိုအပ် |

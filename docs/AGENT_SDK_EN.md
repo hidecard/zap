@@ -1,6 +1,6 @@
 # Zepa Agent SDK — tool, permission, audit
 
-Release line: v2.11.19 (B4 acceptance-contract certified;
+Release line: v2.12.0 (B4 acceptance-contract certified;
 `self_hosted=false`, shipped CLI is the Rust reference).
 
 ## 1. Tool contract

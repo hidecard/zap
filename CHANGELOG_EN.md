@@ -29,6 +29,42 @@
 - Rewrote `scripts/bootstrap/assert_clean_repo_root.sh` to use the same before/after diff: snapshots `.zepa-*` files at run start, executes the primary+secondary subsets and the forced-failure path, and only flags files appearing in the AFTER snapshot but not in the BEFORE snapshot. The gate now stays correct in environments where `zepa lsp` creates its own scratch files. A mid-run planted-file negative test confirmed the gate still detects real leaks and exits nonzero.
 - Wired the two new P0 release-hygiene gates (`scripts/bootstrap/assert_clean_repo_root.sh` and `scripts/bootstrap/run_zepa_refactor_smoke.sh`) into `.github/workflows/ci.yml` so they run on every push and PR alongside `scripts/test_validate_release_version.sh`.
 
+## [2.12.0] - 2026-12-23
+
+First **Zepa-named** release. The language formerly named Zap was renamed to
+**Zepa** (`.zp` source extension unchanged); this release ships the `zepa`
+executable and `zepa-2.12.0-…` archives. Legacy `zap.toml`/`zap.lock`,
+`ZAP_*` environment variables, `zap.*` schema ids, `ZAP-*` diagnostic codes,
+and `X-Zap-Package-*` headers remain readable as fallbacks; new projects
+write `zepa.toml`/`zepa.lock` and `ZEPA_*`.
+
+### Language / runtime
+- Generic substitution bridges `result<T>` / `result<T, E>` arities, so
+  `keep_result<T>(value: result<T, text>)` called with `ok(7)` binds
+  `T = number` (static checker and runtime).
+- `while` conditions now read assignments from the previous iteration
+  (host stale-`vars` fix) with a regression test; seed lowering
+  `try_depth` loop converted to the guarded form.
+- CI false-green fixes: the forced-cancellation step now runs the exact
+  cancellation test (it previously matched 0 tests), and the B1 parser
+  gate no longer passes on stale output / all-skip.
+
+### Community / docs
+- Discussions, roadmap, show-and-tell, and good-first issues opened;
+  CONTRIBUTING/CODE_OF_CONDUCT linked from README, PR template, issue
+  config, and SUPPORT.md added. VS Code extension rebranded to
+  **ZepaLang for VS Code 0.1.1** (Marketplace ID unchanged).
+
+### Honest boundaries
+- B4 acceptance-contract certification was earned under the Zap name
+  (v2.11.19). Post-rename, CI #1173 finished 18 passed / 0 failed with
+  the macOS B4 evidence job runner-cancelled, and #1178 likewise lost
+  its macOS jobs to runner cancellation — so a fully green post-rename
+  run including macOS B4 evidence is **not yet re-earned** and is not
+  claimed here.
+- Shipped CLI remains the Rust reference; `self_hosted=false`.
+  Clean-machine install verification is still pending.
+
 ## [2.11.19] - 2026-12-19
 
 ### B4 certification

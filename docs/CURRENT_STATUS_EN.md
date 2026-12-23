@@ -1,10 +1,10 @@
 # Zepa Current Status
 
 **Status label:** active
-**Latest published release:** [v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) — **B4 certified** (native binary assets published 2026-12-20: Linux x86_64, macOS ARM64, Windows x86_64; no macOS x64 archive)
-**Current release line:** v2.11.19
+**Latest release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification was earned under the Zap name (v2.11.19); post-rename full green incl. macOS B4 evidence is not yet re-earned (CI #1173: 18 passed / 0 failed, macOS evidence runner-cancelled). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
+**Current release line:** v2.12.0
 **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust remains reference owner)
-**Last updated:** 2026-12-20 (master `0b07cce`; v2.11.19 published as Latest, B4 certified; genuine Zepa-produced-seed evidence passed all three platforms, CI run 50457457324, and full CI incl. evidence passed again on `04da918`, run 50516909202)
+**Last updated:** 2026-12-23 (v2.12.0 bump prepared on master `6fc7485`; CI #1173 18 passed / 0 failed with macOS B4 evidence runner-cancelled, CI #1178 macOS jobs runner-cancelled — post-rename B4 evidence re-earn still pending; genuine Zap-era evidence: CI runs 50457457324, 50516909202)
 **Roadmap phase:** Phase 0 — self-hosting and B4 certification; later AI-native phases remain planned and are not represented as completed product capability.
 
 > Zepa is a Rust reference/native implementation. The Zepa lexer, parser, type-checker, and typed-IR work under `bootstrap/` remains provisional and corpus-limited. Recent B4 work has migrated bounded Zepa-owned runtime/lowering slices for numeric and generic collections, strings, options/errors, locals, function frames, and closure captures. A new `driver_compile_c_source()` path now promotes, lowers, validates, and emits C through the Zepa-owned backend, with a dedicated CI gate. B4 is **certified within its acceptance-contract scope**: genuine Zepa-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324). Full production compiler ownership beyond that scope remains incomplete and Rust remains reference owner.

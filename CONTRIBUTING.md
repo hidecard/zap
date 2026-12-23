@@ -6,10 +6,12 @@ applications, built and deployed as native binaries.
 
 ## Current status (read this first)
 
-- Latest release: **v2.11.19 — B4 acceptance contract certified
-  (earned under the former Zap name; v2.11.19 assets/binary are
-  Zap-named)**. Genuine seed evidence passed on Linux, Windows, macOS.
-  Post-rename evidence is being re-earned in CI — do not claim it
+- Latest release: **v2.12.0 — first Zepa-named release** (`zepa`
+  binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract
+  certification was earned under the former Zap name (v2.11.19,
+  Zap-named assets/binary); genuine seed evidence passed on Linux,
+  Windows, macOS. Post-rename evidence is being re-earned in CI
+  (macOS evidence runner-cancelled in #1173/#1178) — do not claim it
   certified until a full post-rename run passes.
 - Honesty boundary: the **shipped CLI is still the Rust reference**
   (`self_hosted=false`). B4 certification is not a claim that Zepa

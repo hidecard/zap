@@ -20,7 +20,7 @@ Zepa သည် native executable အဖြစ် ဖြန့်ချိထာ�
 
 | အချက် | အခြေအနေ |
 |---|---|
-| လက်ရှိ release line | `v2.11.19` |
+| လက်ရှိ release line | `v2.12.0` |
 | Source file | `.zp`၊ အများအားဖြင့် `main.zp` |
 | Project manifest | `zepa.toml` |
 | Lockfile | `zepa.lock` |
@@ -37,14 +37,14 @@ Zepa သည် native executable အဖြစ် ဖြန့်ချိထာ�
 
 Zepa ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification ကို အရင်ဆုံးပြီးစီးစေပြီး၊ ထို့နောက် language/runtime reliability၊ developer experience၊ machine-readable AI interface၊ permission-aware agent tools၊ real-world application၊ provider-neutral AI contract နှင့် community/adoption အဆင့်များသို့ ဆက်သွားမည်ဖြစ်သည်။ လက်ရှိ B4 သည် မပြီးစီးသေးသောကြောင့် scaffold သို့မဟုတ် bounded backend slice ကို production-ready ဟု မယူဆရပါ။ အသေးစိတ်ကို [Roadmap](docs/ROADMAP_EN.md)၊ [TODO](TODO.md) နှင့် [လက်ရှိအခြေအနေ](docs/CURRENT_STATUS_MM.md) တွင် ကြည့်နိုင်ပါသည်။
 
-> **v2.11.19 အမည်မှတ်ချက်:** v2.11.19 ကို အရင် **Zap** အမည်ဖြင့် publish လုပ်ထားသဖြင့် ထို release page တွင် archive နှင့် executable အမည်များမှာ `zap-2.11.19-…` / `zap` (Windows တွင် `zap.exe`) ဖြစ်သည် — အောက်ပါ `zepa-…` အမည်များကို ထိုအတိုင်း ပြင်ဖတ်ပါ။ Zepa အမည်ပါ archive (`zepa-<version>-…`) နှင့် `zepa` executable သည် နောက် release မှစ၍ ရမည်။ VS Code extension မှာ **ZepaLang for VS Code 0.1.1** အဖြစ် Marketplace တွင် rebrand ပြီးဖြစ်သည် (extension ID မပြောင်း)။
+> **v2.12.0 အမည်မှတ်ချက်:** v2.12.0 သည် **Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည် (`zepa-2.12.0-…` archive၊ `zepa` executable)။ ယခင် release v2.11.19 ကို အရင် **Zap** အမည်ဖြင့် publish လုပ်ထားသည် (`zap-2.11.19-…` / `zap`)။ အဟောင်း `zap.toml`/`ZAP_*` ကို fallback အဖြစ် ဆက်ဖတ်နိုင်သည်။ VS Code extension မှာ **ZepaLang for VS Code 0.1.1** ဖြစ်သည် (extension ID မပြောင်း)။
 
-သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.11.19 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
+သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.12.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.12.0) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.12.0 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
 
 ### Linux
 
 ```bash
-tar -xzf zepa-2.11.19-linux-x86_64.tar.gz
+tar -xzf zepa-2.12.0-linux-x86_64.tar.gz
 cd zepa
 bash install.sh
 zepa --version
@@ -53,7 +53,7 @@ zepa --version
 ### macOS ARM64
 
 ```bash
-tar -xzf zepa-2.11.19-macos-arm64.tar.gz
+tar -xzf zepa-2.12.0-macos-arm64.tar.gz
 cd zepa
 chmod +x install.sh
 ./install.sh
@@ -62,7 +62,7 @@ zepa --version
 
 ### Windows
 
-မျှော်မှန်းထားသော archive သည် `zepa-2.11.19-windows-x86_64.zip` ဖြစ်ပါသည်။
+မျှော်မှန်းထားသော archive သည် `zepa-2.12.0-windows-x86_64.zip` ဖြစ်ပါသည်။
 
 ```bat
 cd C:\Zepa
@@ -205,7 +205,7 @@ Local validation မစတင်မီ `make doctor` ကို run လုပ်�
 
 ## Release provenance
 
-လက်ရှိ source baseline သည် v2.11.19 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zepa/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
+လက်ရှိ source baseline သည် v2.12.0 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zepa/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
 
 Zepa သည် ယခု **compiler maturity phase** တွင်ရှိသည်: P0 parser completeness၊ complete type inference၊ general typed-IR production နှင့် diagnostic parity၊ ထို့နောက် P1 runtime/package reliability နှင့် reproducible build၊ P2 machine-readable AI interface နှင့် stdlib၊ P3 real-world validation နှင့် community။
 

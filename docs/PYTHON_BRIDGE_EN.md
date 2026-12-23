@@ -1,5 +1,5 @@
 # Python Bridge
-Release line: v2.11.19
+Release line: v2.12.0
 ## 1. Status
 Phase 1 design; interim pattern uses process_run + JSON files. No python.run builtin yet; self_hosted=false.
 ## 2. Contract

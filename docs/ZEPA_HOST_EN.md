@@ -1,4 +1,4 @@
-**Current release line:** v2.11.19
+**Current release line:** v2.12.0
 # zepa-host Axum/Tower Adapter
 
 **Verified baseline:** Zepa v2.11.18

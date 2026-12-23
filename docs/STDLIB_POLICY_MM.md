@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.11.19
+**လက်ရှိ release line:** v2.12.0
 # Standard-Library Stability Policy
 
 **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
