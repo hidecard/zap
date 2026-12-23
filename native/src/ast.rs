@@ -171,14 +171,28 @@ pub struct Program {
     pub(crate) statements: Vec<Spanned<Stmt>>,
 }
 
+/// Maximum expression/block/annotation nesting the parser accepts.
+/// Deep nesting recurses native stack frames per level (and builds a
+/// depth-N AST whose evaluation and drop also recurse), so unbounded
+/// nesting in an accepted-size source file overflows the stack —
+/// earliest on Windows' smaller default main-thread stack — instead
+/// of producing a diagnostic. 256 aligns with the runtime execution
+/// depth and JSON depth profiles; real programs nest far shallower.
+const MAX_NESTING_DEPTH: usize = 256;
+
 struct AstParser {
     tokens: Vec<crate::lexer::SpannedToken>,
     cursor: usize,
+    depth: usize,
 }
 
 impl AstParser {
     fn new(tokens: Vec<crate::lexer::SpannedToken>) -> Self {
-        Self { tokens, cursor: 0 }
+        Self {
+            tokens,
+            cursor: 0,
+            depth: 0,
+        }
     }
 
     fn current(&self) -> &crate::lexer::SpannedToken {
@@ -204,7 +218,25 @@ impl AstParser {
     }
 
     fn parse_expression(&mut self, min_precedence: u8) -> Result<Spanned<Expr>, String> {
+        if self.depth >= MAX_NESTING_DEPTH {
+            return Err(format!(
+                "expression nesting too deep at {}:{}",
+                self.current().span.line,
+                self.current().span.column
+            ));
+        }
+        self.depth += 1;
+        let result = self.parse_expression_inner(min_precedence);
+        self.depth -= 1;
+        result
+    }
+
+    fn parse_expression_inner(&mut self, min_precedence: u8) -> Result<Spanned<Expr>, String> {
         let mut left = self.parse_prefix()?;
+        // A flat operator chain parses iteratively but builds a
+        // left-deep AST; cap its length so evaluation/drop recursion
+        // stays bounded too.
+        let mut chain = 0usize;
         loop {
             let (operator, precedence) = match self.current().token {
                 crate::lexer::Token::Or => (BinaryOp::Or, 1),
@@ -224,6 +256,14 @@ impl AstParser {
             };
             if precedence < min_precedence {
                 break;
+            }
+            chain += 1;
+            if chain > MAX_NESTING_DEPTH {
+                return Err(format!(
+                    "expression chain too long at {}:{}",
+                    self.current().span.line,
+                    self.current().span.column
+                ));
             }
             self.advance();
             let right = self.parse_expression(precedence + 1)?;
@@ -417,7 +457,17 @@ impl AstParser {
     }
 
     fn parse_postfix(&mut self, mut expression: Spanned<Expr>) -> Result<Spanned<Expr>, String> {
+        // Postfix chains also build a left-deep AST iteratively.
+        let mut chain = 0usize;
         loop {
+            chain += 1;
+            if chain > MAX_NESTING_DEPTH {
+                return Err(format!(
+                    "expression chain too long at {}:{}",
+                    self.current().span.line,
+                    self.current().span.column
+                ));
+            }
             match self.current().token {
                 crate::lexer::Token::LParen => {
                     self.advance();
@@ -1023,6 +1073,13 @@ fn parse_function_header(
 }
 
 fn validate_annotation_syntax(annotation: &str) -> Result<(), String> {
+    validate_annotation_syntax_depth(annotation, 0)
+}
+
+fn validate_annotation_syntax_depth(annotation: &str, depth: usize) -> Result<(), String> {
+    if depth > MAX_NESTING_DEPTH {
+        return Err("type annotation nesting too deep".to_string());
+    }
     let value = annotation.trim();
     if value.is_empty() {
         return Err("annotation cannot be empty".to_string());
@@ -1068,7 +1125,7 @@ fn validate_annotation_syntax(annotation: &str) -> Result<(), String> {
     }
     if let Some(args) = args {
         for arg in args {
-            validate_annotation_syntax(arg)?;
+            validate_annotation_syntax_depth(arg, depth + 1)?;
         }
     }
     Ok(())
@@ -1216,7 +1273,15 @@ fn try_clause_rest(text: &str) -> Option<&str> {
         .filter(|rest| rest.starts_with(char::is_whitespace) || rest.starts_with(':'))
 }
 
-fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Result<Program, String> {
+fn parse_block(
+    lines: &[SourceLine],
+    cursor: &mut usize,
+    indent: usize,
+    depth: usize,
+) -> Result<Program, String> {
+    if depth > MAX_NESTING_DEPTH {
+        return Err("block nesting too deep".to_string());
+    }
     let mut program = Program::default();
     while *cursor < lines.len() {
         let line = &lines[*cursor];
@@ -1244,7 +1309,7 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
                 ));
             }
             let body_indent = lines[*cursor].indent;
-            let body = parse_block(lines, cursor, body_indent)?;
+            let body = parse_block(lines, cursor, body_indent, depth + 1)?;
             if *cursor >= lines.len()
                 || lines[*cursor].indent != indent
                 || try_clause_rest(&lines[*cursor].text).is_none()
@@ -1280,7 +1345,7 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
                 ));
             }
             let catch_indent = lines[*cursor].indent;
-            let catch_body = parse_block(lines, cursor, catch_indent)?;
+            let catch_body = parse_block(lines, cursor, catch_indent, depth + 1)?;
             program.statements.push(Spanned::new(
                 Stmt::TryCatch {
                     body,
@@ -1302,7 +1367,7 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
                 ));
             }
             let body_indent = lines[*cursor].indent;
-            let body = parse_block(lines, cursor, body_indent)?;
+            let body = parse_block(lines, cursor, body_indent, depth + 1)?;
             let (name, type_params, params, return_type, visibility, is_async, exported) = function;
             program.statements.push(Spanned::new(
                 Stmt::Function {
@@ -1328,7 +1393,7 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
                 Program::default()
             } else {
                 let body_indent = lines[*cursor].indent;
-                parse_block(lines, cursor, body_indent)?
+                parse_block(lines, cursor, body_indent, depth + 1)?
             };
             let (name, base) = class;
             program.statements.push(Spanned::new(
@@ -1350,7 +1415,7 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
                 ));
             }
             let body_indent = lines[*cursor].indent;
-            let body = parse_block(lines, cursor, body_indent)?;
+            let body = parse_block(lines, cursor, body_indent, depth + 1)?;
             let condition_or_iterable = if kind == "for" {
                 let (binding, iterable) = header.split_once(" in ").ok_or_else(|| {
                     format!("for expects '<name> in <expression>' at line {line_number}")
@@ -1387,7 +1452,7 @@ fn parse_block(lines: &[SourceLine], cursor: &mut usize, indent: usize) -> Resul
                         ));
                     }
                     let else_indent = lines[*cursor].indent;
-                    Some(parse_block(lines, cursor, else_indent)?)
+                    Some(parse_block(lines, cursor, else_indent, depth + 1)?)
                 } else {
                     None
                 };
@@ -1487,7 +1552,7 @@ pub fn parse_program(source: &str) -> Result<Program, String> {
         ));
     }
     let mut cursor = 0;
-    let program = parse_block(&lines, &mut cursor, 0)?;
+    let program = parse_block(&lines, &mut cursor, 0, 0)?;
     if cursor < lines.len() {
         return Err(format!(
             "unexpected '{}' at line {}",
@@ -1931,5 +1996,45 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn deep_expression_nesting_is_a_diagnostic_not_a_crash() {
+        // 300 levels exceeds MAX_NESTING_DEPTH (256) in every shape.
+        let parens = format!("{}1{}", "(".repeat(300), ")".repeat(300));
+        let error = parse_expression(&parens).expect_err("deep parens must fail");
+        assert!(error.contains("expression nesting too deep"), "{error}");
+        let unary = format!("{}1", "-".repeat(300));
+        assert!(parse_expression(&unary).is_err());
+        let lists = format!("{}1{}", "[".repeat(300), "]".repeat(300));
+        assert!(parse_expression(&lists).is_err());
+        // Shallow nesting still parses.
+        let shallow = format!("{}1{}", "(".repeat(32), ")".repeat(32));
+        assert!(parse_expression(&shallow).is_ok());
+    }
+
+    #[test]
+    fn long_expression_chains_are_a_diagnostic_not_a_crash() {
+        let binary = vec!["1"; 300].join(" + ");
+        let error = parse_expression(&binary).expect_err("long chain must fail");
+        assert!(error.contains("expression chain too long"), "{error}");
+        let postfix = format!("value{}", ".field".repeat(300));
+        assert!(parse_expression(&postfix).is_err());
+        assert!(parse_expression("1 + 2 + 3").is_ok());
+    }
+
+    #[test]
+    fn deep_annotation_and_block_nesting_are_diagnostics() {
+        let annotation = format!("list<{}number{}>", "list<".repeat(300), ">".repeat(300));
+        let source = format!("let value: {annotation} = []\n");
+        assert!(parse_program(&source).is_err());
+        let mut blocks = String::new();
+        for level in 0..300 {
+            blocks.push_str(&" ".repeat(level * 4));
+            blocks.push_str("if true:\n");
+        }
+        blocks.push_str(&" ".repeat(300 * 4));
+        blocks.push_str("say 1\n");
+        assert!(parse_program(&blocks).is_err());
     }
 }
