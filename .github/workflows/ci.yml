@@ -1306,32 +1306,39 @@ jobs:
             target/b4-byte-determinism.tsv
           if-no-files-found: warn
 
+  # Job-level `if` cannot reference the matrix context, so the tier
+  # selection happens here: fast tier (master push / PR) emits only the
+  # Linux C Backend entry; full tier (nightly schedule, v* tag, manual
+  # dispatch) emits all three platforms.
+  c-backend-matrix:
+    name: C Backend matrix (tier selection)
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.select.outputs.include }}
+    steps:
+      - name: Select C Backend platforms for this tier
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          linux='{"name":"Linux x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"}'
+          windows='{"name":"Windows x86_64","os":"windows-latest","target":"x86_64-pc-windows-msvc"}'
+          macos='{"name":"macOS ARM64","os":"macos-15","target":"aarch64-apple-darwin"}'
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "${REF#refs/tags/}" != "$REF" ]; then
+            echo "include=[$linux,$windows,$macos]" >> "$GITHUB_OUTPUT"
+          else
+            echo "include=[$linux]" >> "$GITHUB_OUTPUT"
+          fi
+
   c-backend:
     name: C Backend ${{ matrix.name }}
-    # Fast tier (master push / PR): Linux only. Windows/macOS run in the
-    # full tier (nightly schedule, v* tag, manual dispatch).
-    if: >-
-      matrix.tier == 'fast' ||
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      startsWith(github.ref, 'refs/tags/')
+    needs: c-backend-matrix
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Linux x86_64
-            os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            tier: fast
-          - name: Windows x86_64
-            os: windows-latest
-            target: x86_64-pc-windows-msvc
-            tier: full
-          - name: macOS ARM64
-            os: macos-15
-            target: aarch64-apple-darwin
-            tier: full
+        include: ${{ fromJSON(needs.c-backend-matrix.outputs.include) }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
