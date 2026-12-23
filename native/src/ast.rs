@@ -176,9 +176,18 @@ pub struct Program {
 /// depth-N AST whose evaluation and drop also recurse), so unbounded
 /// nesting in an accepted-size source file overflows the stack —
 /// earliest on Windows' smaller default main-thread stack — instead
-/// of producing a diagnostic. 256 aligns with the runtime execution
-/// depth and JSON depth profiles; real programs nest far shallower.
-const MAX_NESTING_DEPTH: usize = 256;
+/// of producing a diagnostic. The cap must trigger well before the
+/// smallest stack does: at 256 the debug-build parser frames
+/// overflowed the test-thread stack before the diagnostic fired
+/// (CI #1189), so nesting is capped at 64, still far deeper than
+/// real programs nest.
+const MAX_NESTING_DEPTH: usize = 64;
+
+/// Maximum flat operator/postfix chain length. Chains parse
+/// iteratively, so they do not recurse parser frames per link; the
+/// cap only bounds the left-deep AST depth whose evaluation and
+/// drop recurse, aligned with the runtime execution depth profile.
+const MAX_EXPRESSION_CHAIN: usize = 256;
 
 struct AstParser {
     tokens: Vec<crate::lexer::SpannedToken>,
@@ -258,7 +267,7 @@ impl AstParser {
                 break;
             }
             chain += 1;
-            if chain > MAX_NESTING_DEPTH {
+            if chain > MAX_EXPRESSION_CHAIN {
                 return Err(format!(
                     "expression chain too long at {}:{}",
                     self.current().span.line,
@@ -461,7 +470,7 @@ impl AstParser {
         let mut chain = 0usize;
         loop {
             chain += 1;
-            if chain > MAX_NESTING_DEPTH {
+            if chain > MAX_EXPRESSION_CHAIN {
                 return Err(format!(
                     "expression chain too long at {}:{}",
                     self.current().span.line,
@@ -2000,7 +2009,7 @@ mod tests {
 
     #[test]
     fn deep_expression_nesting_is_a_diagnostic_not_a_crash() {
-        // 300 levels exceeds MAX_NESTING_DEPTH (256) in every shape.
+        // 300 levels exceeds MAX_NESTING_DEPTH (64) in every shape.
         let parens = format!("{}1{}", "(".repeat(300), ")".repeat(300));
         let error = parse_expression(&parens).expect_err("deep parens must fail");
         assert!(error.contains("expression nesting too deep"), "{error}");
