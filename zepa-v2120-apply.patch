@@ -1,0 +1,1089 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 687128c..5edbb2c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -31,6 +31,44 @@ Zepa ၏ version အလိုက် ပြောင်းလဲမှုမျ
+ ### Documentation
+ - TODO.md P0 follow-up "temporary file cleanup via trap + CI assertion" flipped from `[ ]` to `[x]`; the matching English/Myanmar current-status pages were updated to mention the new cleanliness gate.
+ 
++## [2.12.0] - 2026-12-23
++
++**Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည်။ အရင် Zap ဟု ခေါ်သော language ကို
++**Zepa** ဟု အမည်ပြောင်းထားသည် (`.zp` extension မပြောင်း)။ ဤ release တွင်
++`zepa` executable နှင့် `zepa-2.12.0-…` archive များ ပါဝင်သည်။ အဟောင်း
++`zap.toml`/`zap.lock`၊ `ZAP_*` environment variable၊ `zap.*` schema id၊
++`ZAP-*` diagnostic code နှင့် `X-Zap-Package-*` header များကို fallback အဖြစ်
++ဆက်ဖတ်နိုင်ပြီး project အသစ်များတွင် `zepa.toml`/`zepa.lock` နှင့် `ZEPA_*`
++ကို သုံးသည်။
++
++### Language / runtime
++- Generic substitution တွင် `result<T>` / `result<T, E>` arity နှစ်မျိုးလုံးကို
++  ချိတ်ဆက်ပေးပြီး `ok(7)` ဖြင့် ခေါ်လျှင် `T = number` ဖြစ်စေသည်
++  (static checker နှင့် runtime)။
++- `while` condition သည် ယခင် iteration ၏ assignment များကို ဖတ်နိုင်ပြီ
++  (host stale-`vars` ပြင်ဆင်ချက်)၊ regression test ပါဝင်သည်။ Seed lowering
++  `try_depth` loop ကို guarded ပုံစံသို့ ပြောင်းထားသည်။
++- CI false-green ပြင်ဆင်ချက်များ: forced-cancellation step သည် test အတိအကျကို
++  ပြေးစေပြီ (အရင်က test 0 ခုသာ match ဖြစ်နေသည်)၊ B1 parser gate သည်
++  stale output / all-skip ဖြင့် pass မဖြစ်တော့ပါ။
++
++### Community / docs
++- Discussions၊ roadmap၊ show-and-tell နှင့် good-first issue များ ဖွင့်ထားပြီး
++  CONTRIBUTING/CODE_OF_CONDUCT ကို README မှ link ချိတ်ကာ PR template၊
++  issue config နှင့် SUPPORT.md ထည့်ထားသည်။ VS Code extension ကို
++  **ZepaLang for VS Code 0.1.1** အဖြစ် rebrand လုပ်ထားသည်
++  (Marketplace ID မပြောင်း)။
++
++### ရိုးသားစွာ ဖော်ပြချက်
++- B4 acceptance-contract certification ကို Zap အမည်ဖြင့် (v2.11.19) ရရှိခဲ့သည်။
++  အမည်ပြောင်းပြီးနောက် CI #1173 သည် 18 passed / 0 failed ဖြစ်သော်လည်း
++  macOS B4 evidence job မှာ runner မရသဖြင့် cancelled ဖြစ်ခဲ့ပြီး #1178 တွင်လည်း
++  macOS job များ runner cancellation ဖြစ်ခဲ့သည်။ ထို့ကြောင့် macOS B4 evidence
++  အပါအဝင် post-rename full green ကို **ပြန်မရရှိသေးပါ**၊ ဤနေရာတွင်
++  ရရှိပြီဟု မဆိုပါ။
++- Shipped CLI သည် Rust reference ပင် ဖြစ်သည်။ `self_hosted=false`။
++  Clean-machine install verification ကျန်သေးသည်။
++
+ ## [2.11.19] - 2026-12-19
+ 
+ ### B4 certification
+diff --git a/CHANGELOG_EN.md b/CHANGELOG_EN.md
+index d139268..72b96a6 100644
+--- a/CHANGELOG_EN.md
++++ b/CHANGELOG_EN.md
+@@ -29,6 +29,42 @@
+ - Rewrote `scripts/bootstrap/assert_clean_repo_root.sh` to use the same before/after diff: snapshots `.zepa-*` files at run start, executes the primary+secondary subsets and the forced-failure path, and only flags files appearing in the AFTER snapshot but not in the BEFORE snapshot. The gate now stays correct in environments where `zepa lsp` creates its own scratch files. A mid-run planted-file negative test confirmed the gate still detects real leaks and exits nonzero.
+ - Wired the two new P0 release-hygiene gates (`scripts/bootstrap/assert_clean_repo_root.sh` and `scripts/bootstrap/run_zepa_refactor_smoke.sh`) into `.github/workflows/ci.yml` so they run on every push and PR alongside `scripts/test_validate_release_version.sh`.
+ 
++## [2.12.0] - 2026-12-23
++
++First **Zepa-named** release. The language formerly named Zap was renamed to
++**Zepa** (`.zp` source extension unchanged); this release ships the `zepa`
++executable and `zepa-2.12.0-…` archives. Legacy `zap.toml`/`zap.lock`,
++`ZAP_*` environment variables, `zap.*` schema ids, `ZAP-*` diagnostic codes,
++and `X-Zap-Package-*` headers remain readable as fallbacks; new projects
++write `zepa.toml`/`zepa.lock` and `ZEPA_*`.
++
++### Language / runtime
++- Generic substitution bridges `result<T>` / `result<T, E>` arities, so
++  `keep_result<T>(value: result<T, text>)` called with `ok(7)` binds
++  `T = number` (static checker and runtime).
++- `while` conditions now read assignments from the previous iteration
++  (host stale-`vars` fix) with a regression test; seed lowering
++  `try_depth` loop converted to the guarded form.
++- CI false-green fixes: the forced-cancellation step now runs the exact
++  cancellation test (it previously matched 0 tests), and the B1 parser
++  gate no longer passes on stale output / all-skip.
++
++### Community / docs
++- Discussions, roadmap, show-and-tell, and good-first issues opened;
++  CONTRIBUTING/CODE_OF_CONDUCT linked from README, PR template, issue
++  config, and SUPPORT.md added. VS Code extension rebranded to
++  **ZepaLang for VS Code 0.1.1** (Marketplace ID unchanged).
++
++### Honest boundaries
++- B4 acceptance-contract certification was earned under the Zap name
++  (v2.11.19). Post-rename, CI #1173 finished 18 passed / 0 failed with
++  the macOS B4 evidence job runner-cancelled, and #1178 likewise lost
++  its macOS jobs to runner cancellation — so a fully green post-rename
++  run including macOS B4 evidence is **not yet re-earned** and is not
++  claimed here.
++- Shipped CLI remains the Rust reference; `self_hosted=false`.
++  Clean-machine install verification is still pending.
++
+ ## [2.11.19] - 2026-12-19
+ 
+ ### B4 certification
+diff --git a/CHANGELOG_MM.md b/CHANGELOG_MM.md
+index a2d59e8..25bac56 100644
+--- a/CHANGELOG_MM.md
++++ b/CHANGELOG_MM.md
+@@ -20,6 +20,44 @@
+ - `scripts/bootstrap/assert_clean_repo_root.sh` ကို before/after diff နည်းလမ်းဖြင့် ပြန်ရေးထားသည်။ Run စတွင် `.zepa-*` files များကို snapshot ဖမ်းပြီး primary+secondary subsets + forced-failure path ကို run ကာ AFTER snapshot တွင် ပေါ်လာသော်လည်း BEFORE snapshot တွင် မပါသော files များကိုသာ flag လုပ်သည်။ `zepa lsp` သည် ကိုယ်ပိုင် scratch files များကို workspace root ุင် ဖန်တီးနေသော developer environment များတွင် gate ကို correct ဖြစ်စေသည်။ Mid-run planted-file negative test ဖြင့် gate သည် real leaks ကို detect လုပ်ပြီး nonzero ဖြင့် ထွက်ကြောင်း အတည်ပြုထားသည်။
+ - P0 release-hygiene gate အသစ် နှစ်ခု (`scripts/bootstrap/assert_clean_repo_root.sh` နှင့် `scripts/bootstrap/run_zepa_refactor_smoke.sh`) ကို `.github/workflows/ci.yml` ထဲသို ချိတ်ဆက်ထားသည်။ push နှင့် PR တိုင်းတွင် `scripts/test_validate_release_version.sh` နှင့်အတူ run လုပ်သည်။
+ 
++## [2.12.0] - 2026-12-23
++
++**Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည်။ အရင် Zap ဟု ခေါ်သော language ကို
++**Zepa** ဟု အမည်ပြောင်းထားသည် (`.zp` extension မပြောင်း)။ ဤ release တွင်
++`zepa` executable နှင့် `zepa-2.12.0-…` archive များ ပါဝင်သည်။ အဟောင်း
++`zap.toml`/`zap.lock`၊ `ZAP_*` environment variable၊ `zap.*` schema id၊
++`ZAP-*` diagnostic code နှင့် `X-Zap-Package-*` header များကို fallback အဖြစ်
++ဆက်ဖတ်နိုင်ပြီး project အသစ်များတွင် `zepa.toml`/`zepa.lock` နှင့် `ZEPA_*`
++ကို သုံးသည်။
++
++### Language / runtime
++- Generic substitution တွင် `result<T>` / `result<T, E>` arity နှစ်မျိုးလုံးကို
++  ချိတ်ဆက်ပေးပြီး `ok(7)` ဖြင့် ခေါ်လျှင် `T = number` ဖြစ်စေသည်
++  (static checker နှင့် runtime)။
++- `while` condition သည် ယခင် iteration ၏ assignment များကို ဖတ်နိုင်ပြီ
++  (host stale-`vars` ပြင်ဆင်ချက်)၊ regression test ပါဝင်သည်။ Seed lowering
++  `try_depth` loop ကို guarded ပုံစံသို့ ပြောင်းထားသည်။
++- CI false-green ပြင်ဆင်ချက်များ: forced-cancellation step သည် test အတိအကျကို
++  ပြေးစေပြီ (အရင်က test 0 ခုသာ match ဖြစ်နေသည်)၊ B1 parser gate သည်
++  stale output / all-skip ဖြင့် pass မဖြစ်တော့ပါ။
++
++### Community / docs
++- Discussions၊ roadmap၊ show-and-tell နှင့် good-first issue များ ဖွင့်ထားပြီး
++  CONTRIBUTING/CODE_OF_CONDUCT ကို README မှ link ချိတ်ကာ PR template၊
++  issue config နှင့် SUPPORT.md ထည့်ထားသည်။ VS Code extension ကို
++  **ZepaLang for VS Code 0.1.1** အဖြစ် rebrand လုပ်ထားသည်
++  (Marketplace ID မပြောင်း)။
++
++### ရိုးသားစွာ ဖော်ပြချက်
++- B4 acceptance-contract certification ကို Zap အမည်ဖြင့် (v2.11.19) ရရှိခဲ့သည်။
++  အမည်ပြောင်းပြီးနောက် CI #1173 သည် 18 passed / 0 failed ဖြစ်သော်လည်း
++  macOS B4 evidence job မှာ runner မရသဖြင့် cancelled ဖြစ်ခဲ့ပြီး #1178 တွင်လည်း
++  macOS job များ runner cancellation ဖြစ်ခဲ့သည်။ ထို့ကြောင့် macOS B4 evidence
++  အပါအဝင် post-rename full green ကို **ပြန်မရရှိသေးပါ**၊ ဤနေရာတွင်
++  ရရှိပြီဟု မဆိုပါ။
++- Shipped CLI သည် Rust reference ပင် ဖြစ်သည်။ `self_hosted=false`။
++  Clean-machine install verification ကျန်သေးသည်။
++
+ ## [2.11.19] - 2026-12-19
+ 
+ ### B4 certification
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 550aab6..c06430b 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -6,10 +6,12 @@ applications, built and deployed as native binaries.
+ 
+ ## Current status (read this first)
+ 
+-- Latest release: **v2.11.19 — B4 acceptance contract certified
+-  (earned under the former Zap name; v2.11.19 assets/binary are
+-  Zap-named)**. Genuine seed evidence passed on Linux, Windows, macOS.
+-  Post-rename evidence is being re-earned in CI — do not claim it
++- Latest release: **v2.12.0 — first Zepa-named release** (`zepa`
++  binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract
++  certification was earned under the former Zap name (v2.11.19,
++  Zap-named assets/binary); genuine seed evidence passed on Linux,
++  Windows, macOS. Post-rename evidence is being re-earned in CI
++  (macOS evidence runner-cancelled in #1173/#1178) — do not claim it
+   certified until a full post-rename run passes.
+ - Honesty boundary: the **shipped CLI is still the Rust reference**
+   (`self_hosted=false`). B4 certification is not a claim that Zepa
+diff --git a/README.md b/README.md
+index 32dc15e..65f480a 100644
+--- a/README.md
++++ b/README.md
+@@ -22,7 +22,7 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
+ 
+ | Item | Status |
+ |---|---|
+-| Current release line | `v2.11.19` |
++| Current release line | `v2.12.0` |
+ | Source files | `.zp`, commonly `main.zp` |
+ | Project manifest | `zepa.toml` |
+ | Lockfile | `zepa.lock` |
+@@ -37,14 +37,14 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
+ 
+ ## Install the AI-Native Programming Language
+ 
+-> **v2.11.19 naming note:** v2.11.19 was published under the former **Zap** name, so on that release page the archives and executable are named `zap-2.11.19-…` / `zap` (`zap.exe` on Windows) — adjust the `zepa-…` names below accordingly. Zepa-named archives (`zepa-<version>-…`) and the `zepa` executable start with the next release. The VS Code extension is already rebranded: **ZepaLang for VS Code 0.1.1** on the Marketplace (extension ID unchanged).
++> **v2.12.0 naming note:** v2.12.0 is the first **Zepa**-named release (`zepa-2.12.0-…` archives, `zepa` executable). The previous release, v2.11.19, was published under the former **Zap** name (`zap-2.11.19-…` / `zap`). Legacy `zap.toml`/`ZAP_*` remain readable as fallbacks. The VS Code extension is **ZepaLang for VS Code 0.1.1** on the Marketplace (extension ID unchanged).
+ 
+-Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.11.19; Intel Mac users build from source (Development below).
++Download the archive matching your operating system and CPU architecture from the [v2.12.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.12.0), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.12.0; Intel Mac users build from source (Development below).
+ 
+ ### Linux
+ 
+ ```bash
+-tar -xzf zepa-2.11.19-linux-x86_64.tar.gz
++tar -xzf zepa-2.12.0-linux-x86_64.tar.gz
+ cd zepa
+ bash install.sh
+ zepa --version
+@@ -53,7 +53,7 @@ zepa --version
+ ### macOS ARM64
+ 
+ ```bash
+-tar -xzf zepa-2.11.19-macos-arm64.tar.gz
++tar -xzf zepa-2.12.0-macos-arm64.tar.gz
+ cd zepa
+ chmod +x install.sh
+ ./install.sh
+@@ -62,7 +62,7 @@ zepa --version
+ 
+ ### Windows
+ 
+-The expected archive is `zepa-2.11.19-windows-x86_64.zip`.
++The expected archive is `zepa-2.12.0-windows-x86_64.zip`.
+ 
+ ```bat
+ cd C:\Zepa
+@@ -226,7 +226,7 @@ Contributions are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md), the
+ 
+ ## Release provenance
+ 
+-The current source baseline is v2.11.19. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zepa/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
++The current source baseline is v2.12.0. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zepa/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
+ 
+ ## License
+ 
+diff --git a/README_MM.md b/README_MM.md
+index ec3c17d..3d07566 100644
+--- a/README_MM.md
++++ b/README_MM.md
+@@ -20,7 +20,7 @@ Zepa သည် native executable အဖြစ် ဖြန့်ချိထာ
+ 
+ | အချက် | အခြေအနေ |
+ |---|---|
+-| လက်ရှိ release line | `v2.11.19` |
++| လက်ရှိ release line | `v2.12.0` |
+ | Source file | `.zp`၊ အများအားဖြင့် `main.zp` |
+ | Project manifest | `zepa.toml` |
+ | Lockfile | `zepa.lock` |
+@@ -37,14 +37,14 @@ Zepa သည် native executable အဖြစ် ဖြန့်ချိထာ
+ 
+ Zepa ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification ကို အရင်ဆုံးပြီးစီးစေပြီး၊ ထို့နောက် language/runtime reliability၊ developer experience၊ machine-readable AI interface၊ permission-aware agent tools၊ real-world application၊ provider-neutral AI contract နှင့် community/adoption အဆင့်များသို့ ဆက်သွားမည်ဖြစ်သည်။ လက်ရှိ B4 သည် မပြီးစီးသေးသောကြောင့် scaffold သို့မဟုတ် bounded backend slice ကို production-ready ဟု မယူဆရပါ။ အသေးစိတ်ကို [Roadmap](docs/ROADMAP_EN.md)၊ [TODO](TODO.md) နှင့် [လက်ရှိအခြေအနေ](docs/CURRENT_STATUS_MM.md) တွင် ကြည့်နိုင်ပါသည်။
+ 
+-> **v2.11.19 အမည်မှတ်ချက်:** v2.11.19 ကို အရင် **Zap** အမည်ဖြင့် publish လုပ်ထားသဖြင့် ထို release page တွင် archive နှင့် executable အမည်များမှာ `zap-2.11.19-…` / `zap` (Windows တွင် `zap.exe`) ဖြစ်သည် — အောက်ပါ `zepa-…` အမည်များကို ထိုအတိုင်း ပြင်ဖတ်ပါ။ Zepa အမည်ပါ archive (`zepa-<version>-…`) နှင့် `zepa` executable သည် နောက် release မှစ၍ ရမည်။ VS Code extension မှာ **ZepaLang for VS Code 0.1.1** အဖြစ် Marketplace တွင် rebrand ပြီးဖြစ်သည် (extension ID မပြောင်း)။
++> **v2.12.0 အမည်မှတ်ချက်:** v2.12.0 သည် **Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည် (`zepa-2.12.0-…` archive၊ `zepa` executable)။ ယခင် release v2.11.19 ကို အရင် **Zap** အမည်ဖြင့် publish လုပ်ထားသည် (`zap-2.11.19-…` / `zap`)။ အဟောင်း `zap.toml`/`ZAP_*` ကို fallback အဖြစ် ဆက်ဖတ်နိုင်သည်။ VS Code extension မှာ **ZepaLang for VS Code 0.1.1** ဖြစ်သည် (extension ID မပြောင်း)။
+ 
+-သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.11.19 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
++သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.12.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.12.0) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.12.0 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
+ 
+ ### Linux
+ 
+ ```bash
+-tar -xzf zepa-2.11.19-linux-x86_64.tar.gz
++tar -xzf zepa-2.12.0-linux-x86_64.tar.gz
+ cd zepa
+ bash install.sh
+ zepa --version
+@@ -53,7 +53,7 @@ zepa --version
+ ### macOS ARM64
+ 
+ ```bash
+-tar -xzf zepa-2.11.19-macos-arm64.tar.gz
++tar -xzf zepa-2.12.0-macos-arm64.tar.gz
+ cd zepa
+ chmod +x install.sh
+ ./install.sh
+@@ -62,7 +62,7 @@ zepa --version
+ 
+ ### Windows
+ 
+-မျှော်မှန်းထားသော archive သည် `zepa-2.11.19-windows-x86_64.zip` ဖြစ်ပါသည်။
++မျှော်မှန်းထားသော archive သည် `zepa-2.12.0-windows-x86_64.zip` ဖြစ်ပါသည်။
+ 
+ ```bat
+ cd C:\Zepa
+@@ -205,7 +205,7 @@ Local validation မစတင်မီ `make doctor` ကို run လုပ်
+ 
+ ## Release provenance
+ 
+-လက်ရှိ source baseline သည် v2.11.19 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zepa/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
++လက်ရှိ source baseline သည် v2.12.0 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zepa/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
+ 
+ Zepa သည် ယခု **compiler maturity phase** တွင်ရှိသည်: P0 parser completeness၊ complete type inference၊ general typed-IR production နှင့် diagnostic parity၊ ထို့နောက် P1 runtime/package reliability နှင့် reproducible build၊ P2 machine-readable AI interface နှင့် stdlib၊ P3 real-world validation နှင့် community။
+ 
+diff --git a/SECURITY.md b/SECURITY.md
+index 3b11840..b3b7718 100644
+--- a/SECURITY.md
++++ b/SECURITY.md
+@@ -5,7 +5,7 @@
+ If you discover a security vulnerability in Zepa, please report it responsibly:
+ 
+ 1. **Do not** open a public issue for security vulnerabilities
+-2. Email security concerns to: **security@zepa-lang.dev** (replace with actual contact)
++2. Report it through GitHub: repository **Security** tab → **Report a vulnerability** (private vulnerability reporting). If that button is not available, contact the maintainer privately through their GitHub profile — do not post details publicly.
+ 3. Include:
+    - Description of the vulnerability
+    - Steps to reproduce
+@@ -38,5 +38,5 @@ If you discover a security vulnerability in Zepa, please report it responsibly:
+ 
+ ## Supported Release Lines
+ 
+-- Latest `v2.11.x`
+-- See [releases/tag/v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) for details.
++- Latest `v2.12.x`
++- See [releases/tag/v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) for details.
+diff --git a/TODO.md b/TODO.md
+index c3d2136..b565d60 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -1,8 +1,8 @@
+ ﻿# Zepa Remaining TODO
+ 
+-**စစ်ဆေး/Update သည့်နေ့:** 2026-12-20
++**စစ်ဆေး/Update သည့်နေ့:** 2026-12-23
+ **Repository:** [hidecard/zepa](https://github.com/hidecard/zepa)
+-**Latest published release:** [v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) — B4 certified (native assets published 2026-12-20, see below)
++**Latest release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release; B4 certification earned under Zap (v2.11.19), post-rename macOS B4 evidence re-earn pending (CI #1173/#1178 runner cancellations); `self_hosted=false`
+ **Current branch:** `master`
+ **Bootstrap stage:** B4 certified (acceptance-contract scope; production ownership beyond contract remains open)
+ 
+@@ -205,7 +205,7 @@ Zepa သည် established languages များနှင့် feature အရ
+ 
+ | အချက် | လက်ရှိအခြေအနေ | လိုအပ်ချက် |
+ |---|---|---|
+-| Public release | `v2.11.19` latest (B4 certified; native assets published) | နောက် release ကို clean preflight အောင်မြင်ပြီးမှ ထုတ်ရန် |
++| Public release | `v2.12.0` latest (first Zepa-named; B4 earned under Zap, post-rename evidence re-earn pending) | နောက် release ကို clean preflight အောင်မြင်ပြီးမှ ထုတ်ရန် |
+ | Native implementation | Rust reference/native owner | Zepa-owned implementation နှင့် differential parity လိုအပ် |
+ | Bootstrap B1/B2 | Provisional, corpus-limited | General parser/type-checker/typed-IR acceptance လိုအပ် |
+ | B3 package/build | Reference-only | Registry၊ resolver၊ lockfile၊ reproducible build လိုအပ် |
+diff --git a/docs/AGENT_SDK_EN.md b/docs/AGENT_SDK_EN.md
+index 69f7cbe..4fce706 100644
+--- a/docs/AGENT_SDK_EN.md
++++ b/docs/AGENT_SDK_EN.md
+@@ -1,6 +1,6 @@
+ # Zepa Agent SDK — tool, permission, audit
+ 
+-Release line: v2.11.19 (B4 acceptance-contract certified;
++Release line: v2.12.0 (B4 acceptance-contract certified;
+ `self_hosted=false`, shipped CLI is the Rust reference).
+ 
+ ## 1. Tool contract
+diff --git a/docs/AGENT_SDK_MM.md b/docs/AGENT_SDK_MM.md
+index fc03bd0..f30d646 100644
+--- a/docs/AGENT_SDK_MM.md
++++ b/docs/AGENT_SDK_MM.md
+@@ -1,6 +1,6 @@
+ # Zepa Agent SDK — tool, permission, audit
+ 
+-Release line: v2.11.19 (B4 acceptance-contract certified;
++Release line: v2.12.0 (B4 acceptance-contract certified;
+ `self_hosted=false`, shipped CLI က Rust reference ဖြစ်သည်)။
+ 
+ ## 1. Tool contract
+diff --git a/docs/ASYNC_BOUNDARIES_EN.md b/docs/ASYNC_BOUNDARIES_EN.md
+index 51d6532..bbbcfe1 100644
+--- a/docs/ASYNC_BOUNDARIES_EN.md
++++ b/docs/ASYNC_BOUNDARIES_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Async Boundaries
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/ASYNC_BOUNDARIES_MM.md b/docs/ASYNC_BOUNDARIES_MM.md
+index 16af205..6bc2b31 100644
+--- a/docs/ASYNC_BOUNDARIES_MM.md
++++ b/docs/ASYNC_BOUNDARIES_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Async Boundary များ
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/BENCHMARK_HARNESS_EN.md b/docs/BENCHMARK_HARNESS_EN.md
+index ecd4db3..645cc83 100644
+--- a/docs/BENCHMARK_HARNESS_EN.md
++++ b/docs/BENCHMARK_HARNESS_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Native Benchmark Harness
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/BENCHMARK_HARNESS_MM.md b/docs/BENCHMARK_HARNESS_MM.md
+index 2b91435..13be23a 100644
+--- a/docs/BENCHMARK_HARNESS_MM.md
++++ b/docs/BENCHMARK_HARNESS_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Native Benchmark Harness
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/CLI_CHECK_JSON_EN.md b/docs/CLI_CHECK_JSON_EN.md
+index 88ae047..66d11c9 100644
+--- a/docs/CLI_CHECK_JSON_EN.md
++++ b/docs/CLI_CHECK_JSON_EN.md
+@@ -1,6 +1,6 @@
+ # zepa check --json — diagnostic schema
+ 
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ 
+ `zepa check [--json] [dir|file.zp]` validates a project directory (default
+ `.`) or, with `--json` only, a single source file (non-JSON single-file
+diff --git a/docs/CLI_CHECK_JSON_MM.md b/docs/CLI_CHECK_JSON_MM.md
+index b0d3552..02cee34 100644
+--- a/docs/CLI_CHECK_JSON_MM.md
++++ b/docs/CLI_CHECK_JSON_MM.md
+@@ -1,6 +1,6 @@
+ # zepa check --json — diagnostic schema
+ 
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ 
+ `zepa check [--json] [dir|file.zp]` သည် project directory (default `.`)
+ သို့မဟုတ် source file တစ်ခုတည်းကို စစ်ဆေးသည်။ `--json` ပါလျှင် JSON
+diff --git a/docs/COMPATIBILITY_MATRIX.md b/docs/COMPATIBILITY_MATRIX.md
+index 1695fae..5dc5d5c 100644
+--- a/docs/COMPATIBILITY_MATRIX.md
++++ b/docs/COMPATIBILITY_MATRIX.md
+@@ -6,11 +6,11 @@ This document tracks version compatibility across Zepa components and platforms.
+ 
+ | Component | Version | Notes |
+ |-----------|---------|-------|
+-| Compiler | 2.11.19 | Native Rust implementation |
+-| Language | 2.11.19 | AST schema v1 |
+-| Standard Library | 2.11.19 | 68 entries across 9 domains |
+-| Package Format | 2.11.19 | `zepa.toml` manifest |
+-| LSP | 2.11.19 | `zepa lsp` |
++| Compiler | 2.12.0 | Native Rust implementation |
++| Language | 2.12.0 | AST schema v1 |
++| Standard Library | 2.12.0 | 68 entries across 9 domains |
++| Package Format | 2.12.0 | `zepa.toml` manifest |
++| LSP | 2.12.0 | `zepa lsp` |
+ | Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zepa-produced-seed evidence passed Linux/Windows/macOS, CI run 50457457324; Rust remains reference owner |
+ 
+ ## Platform Support
+diff --git a/docs/COMPATIBILITY_MATRIX_MM.md b/docs/COMPATIBILITY_MATRIX_MM.md
+index df88fb9..c717634 100644
+--- a/docs/COMPATIBILITY_MATRIX_MM.md
++++ b/docs/COMPATIBILITY_MATRIX_MM.md
+@@ -6,11 +6,11 @@
+ 
+ | အစိတ်အပိုင်း | ဗားရှင် | မှတ်ချက် |
+ |--------------|---------|----------|
+-| Compiler | 2.11.19 | Native Rust implementation |
+-| Language | 2.11.19 | AST schema v1 |
+-| Standard Library | 2.11.19 | 9 ဒိုမိန်းအတွက် 68 entries |
+-| Package Format | 2.11.19 | `zepa.toml` manifest |
+-| LSP | 2.11.19 | `zepa lsp` |
++| Compiler | 2.12.0 | Native Rust implementation |
++| Language | 2.12.0 | AST schema v1 |
++| Standard Library | 2.12.0 | 9 ဒိုမိန်းအတွက် 68 entries |
++| Package Format | 2.12.0 | `zepa.toml` manifest |
++| LSP | 2.12.0 | `zepa lsp` |
+ | Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zepa-produced-seed evidence Linux/Windows/macOS အောင်ပြီး, CI run 50457457324; Rust က reference owner ဆက်ရှိ |
+ 
+ ## ပလတ်ဖောင်း ထောက်ခံမှု
+diff --git a/docs/CURRENT_STATUS_EN.md b/docs/CURRENT_STATUS_EN.md
+index 0ed9503..a68b070 100644
+--- a/docs/CURRENT_STATUS_EN.md
++++ b/docs/CURRENT_STATUS_EN.md
+@@ -1,10 +1,10 @@
+ # Zepa Current Status
+ 
+ **Status label:** active
+-**Latest published release:** [v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) — **B4 certified** (native binary assets published 2026-12-20: Linux x86_64, macOS ARM64, Windows x86_64; no macOS x64 archive)
+-**Current release line:** v2.11.19
++**Latest release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification was earned under the Zap name (v2.11.19); post-rename full green incl. macOS B4 evidence is not yet re-earned (CI #1173: 18 passed / 0 failed, macOS evidence runner-cancelled). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
++**Current release line:** v2.12.0
+ **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust remains reference owner)
+-**Last updated:** 2026-12-20 (master `0b07cce`; v2.11.19 published as Latest, B4 certified; genuine Zepa-produced-seed evidence passed all three platforms, CI run 50457457324, and full CI incl. evidence passed again on `04da918`, run 50516909202)
++**Last updated:** 2026-12-23 (v2.12.0 bump prepared on master `6fc7485`; CI #1173 18 passed / 0 failed with macOS B4 evidence runner-cancelled, CI #1178 macOS jobs runner-cancelled — post-rename B4 evidence re-earn still pending; genuine Zap-era evidence: CI runs 50457457324, 50516909202)
+ **Roadmap phase:** Phase 0 — self-hosting and B4 certification; later AI-native phases remain planned and are not represented as completed product capability.
+ 
+ > Zepa is a Rust reference/native implementation. The Zepa lexer, parser, type-checker, and typed-IR work under `bootstrap/` remains provisional and corpus-limited. Recent B4 work has migrated bounded Zepa-owned runtime/lowering slices for numeric and generic collections, strings, options/errors, locals, function frames, and closure captures. A new `driver_compile_c_source()` path now promotes, lowers, validates, and emits C through the Zepa-owned backend, with a dedicated CI gate. B4 is **certified within its acceptance-contract scope**: genuine Zepa-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324). Full production compiler ownership beyond that scope remains incomplete and Rust remains reference owner.
+diff --git a/docs/CURRENT_STATUS_MM.md b/docs/CURRENT_STATUS_MM.md
+index b4e04e8..a6cbfb2 100644
+--- a/docs/CURRENT_STATUS_MM.md
++++ b/docs/CURRENT_STATUS_MM.md
+@@ -1,10 +1,10 @@
+ # Zepa လက်ရှိအခြေအနေ
+ 
+ **အခြေအနေ label:** active
+-**နောက်ဆုံး publish လုပ်ထားသော release:** [v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) — **B4 certified** (native binary asset များ 2026-12-20 publish ပြီးပြီ: Linux x86_64, macOS ARM64, Windows x86_64; macOS x64 archive မပါ)
+-**လက်ရှိ release line:** v2.11.19
++**နောက်ဆုံး release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — Zepa အမည်ဖြင့် ပထမဆုံး release (`zepa` binary; အဟောင်း `zap.toml`/`ZAP_*` fallback ရှိ)။ B4 acceptance-contract certification ကို Zap အမည်ဖြင့် (v2.11.19) ရရှိခဲ့ပြီး အမည်ပြောင်းပြီးနောက် macOS B4 evidence အပါအဝင် full green ပြန်မရရှိသေးပါ (CI #1173: 18 passed / 0 failed၊ macOS evidence runner-cancelled)။ Shipped CLI သည် Rust reference ဖြစ်သည် (`self_hosted=false`)။ ယခင် release v2.11.19 (Zap အမည်ပါ asset၊ 2026-12-20; macOS x64 archive မပါ)။
++**လက်ရှိ release line:** v2.12.0
+ **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust က reference owner ဆက်ရှိ)
+-**နောက်ဆုံး update:** 2026-12-20 (master `0b07cce`၊ v2.11.19 ကို Latest အဖြစ် publish လုပ်ပြီး B4 certified၊ genuine Zepa-produced-seed evidence platform သုံးခုလုံး အောင်မြင် CI run 50457457324၊ `04da918` တွင်လည်း evidence အပါအဝင် CI အကုန် အောင်မြင် run 50516909202)
++**နောက်ဆုံး update:** 2026-12-23 (v2.12.0 bump ကို master `6fc7485` အပေါ် ပြင်ဆင်ထားသည်; CI #1173 18 passed / 0 failed၊ macOS B4 evidence runner-cancelled၊ CI #1178 macOS job များ runner-cancelled — post-rename B4 evidence ပြန်ရရှိရန် ကျန်သေးသည်)
+ 
+ > Zepa သည် Rust reference/native implementation ဖြစ်သည်။ `bootstrap/` အောက်ရှိ Zepa lexer၊ parser၊ type-checker နှင့် typed-IR အလုပ်များသည် provisional၊ corpus-limited ဖြစ်ဆဲဖြစ်သည်။ B4 အလုပ်များတွင် numeric/generic collection၊ string၊ option/error၊ locals၊ function frame နှင့် closure capture runtime/lowering slice များကို Zepa-owned အဖြစ် တိုးချဲ့ထားပါသည်။ `driver_compile_c_source()` လမ်းကြောင်းအသစ်သည် typed-IR promote၊ lower၊ validate နှင့် C emit ကို Zepa-owned backend ဖြင့် တိုက်ရိုက်လုပ်ဆောင်ပြီး သီးသန့် CI gate ပါဝင်လာပါသည်။ B4 သည် **acceptance-contract scope အတွင်း certified** ဖြစ်သည် — genuine Zepa-produced-seed evidence သည် Linux၊ Windows၊ macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) ၌ အောင်မြင်ခဲ့သည်။ Full production compiler ownership သည် ထို scope အပြင် ဆက်လက်မပြီးသေးဘဲ Rust က reference owner ဆက်ရှိသည်။
+ 
+diff --git a/docs/DOCUMENTATION_NAVIGATION_EN.md b/docs/DOCUMENTATION_NAVIGATION_EN.md
+index e1d61d1..46662e3 100644
+--- a/docs/DOCUMENTATION_NAVIGATION_EN.md
++++ b/docs/DOCUMENTATION_NAVIGATION_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Documentation Navigation
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/DOCUMENTATION_NAVIGATION_MM.md b/docs/DOCUMENTATION_NAVIGATION_MM.md
+index f2b93b8..399f156 100644
+--- a/docs/DOCUMENTATION_NAVIGATION_MM.md
++++ b/docs/DOCUMENTATION_NAVIGATION_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Documentation Navigation
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/FRAMEWORK_EN.md b/docs/FRAMEWORK_EN.md
+index 94d5b88..e526a50 100644
+--- a/docs/FRAMEWORK_EN.md
++++ b/docs/FRAMEWORK_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Framework Guide
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/FRAMEWORK_MM.md b/docs/FRAMEWORK_MM.md
+index a3426a1..32881af 100644
+--- a/docs/FRAMEWORK_MM.md
++++ b/docs/FRAMEWORK_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Framework လမ်းညွှန်
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/LANGUAGE_SPEC_EN.md b/docs/LANGUAGE_SPEC_EN.md
+index 8fd1d63..52f990b 100644
+--- a/docs/LANGUAGE_SPEC_EN.md
++++ b/docs/LANGUAGE_SPEC_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Language Specification
+ 
+ **Purpose:** Canonical normative owner for Zepa syntax, typing, runtime behavior, diagnostics, compatibility, and version decisions.
+diff --git a/docs/LANGUAGE_SPEC_MM.md b/docs/LANGUAGE_SPEC_MM.md
+index 6727cf7..fb0593b 100644
+--- a/docs/LANGUAGE_SPEC_MM.md
++++ b/docs/LANGUAGE_SPEC_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Language Specification
+ 
+ **ရည်ရွယ်ချက်:** Zepa ၏ syntax၊ typing၊ runtime behavior၊ diagnostics၊ compatibility နှင့် version decision များအတွက် canonical normative owner ဖြစ်သည်။
+diff --git a/docs/MEMORY_BUDGET_OBJECT_STORE_EN.md b/docs/MEMORY_BUDGET_OBJECT_STORE_EN.md
+index a642dd1..031f461 100644
+--- a/docs/MEMORY_BUDGET_OBJECT_STORE_EN.md
++++ b/docs/MEMORY_BUDGET_OBJECT_STORE_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # MemoryBudget and ObjectStore Contract
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/MEMORY_BUDGET_OBJECT_STORE_MM.md b/docs/MEMORY_BUDGET_OBJECT_STORE_MM.md
+index fe9754c..8ed3ecc 100644
+--- a/docs/MEMORY_BUDGET_OBJECT_STORE_MM.md
++++ b/docs/MEMORY_BUDGET_OBJECT_STORE_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # MemoryBudget နှင့် ObjectStore Contract
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/P0_FOUNDATION_STATUS_EN.md b/docs/P0_FOUNDATION_STATUS_EN.md
+index a9f6a30..29fce30 100644
+--- a/docs/P0_FOUNDATION_STATUS_EN.md
++++ b/docs/P0_FOUNDATION_STATUS_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # P0 AST Foundation Status
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/P0_FOUNDATION_STATUS_MM.md b/docs/P0_FOUNDATION_STATUS_MM.md
+index 4656ae2..beae1f8 100644
+--- a/docs/P0_FOUNDATION_STATUS_MM.md
++++ b/docs/P0_FOUNDATION_STATUS_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # P0 AST Foundation အခြေအနေ
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/P2_PROGRESS.md b/docs/P2_PROGRESS.md
+index 9d7a91d..7cbeea6 100644
+--- a/docs/P2_PROGRESS.md
++++ b/docs/P2_PROGRESS.md
+@@ -1,6 +1,6 @@
+ # Zepa P2 Progress — Ecosystem Foundation
+ 
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ 
+ ## Current status
+ 
+diff --git a/docs/P2_PROGRESS_MM.md b/docs/P2_PROGRESS_MM.md
+index eb98635..6447805 100644
+--- a/docs/P2_PROGRESS_MM.md
++++ b/docs/P2_PROGRESS_MM.md
+@@ -1,6 +1,6 @@
+ # Zepa P2 Progress — Ecosystem Foundation
+ 
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ 
+ ## လက်ရှိအခြေအနေ
+ 
+diff --git a/docs/PARSER_FUZZ_EN.md b/docs/PARSER_FUZZ_EN.md
+index 9b34caa..37bfd16 100644
+--- a/docs/PARSER_FUZZ_EN.md
++++ b/docs/PARSER_FUZZ_EN.md
+@@ -1,6 +1,6 @@
+ # Parser fuzz corpus
+ 
+-Release line: v2.11.19
++Release line: v2.12.0
+ 
+ ## 1. Contract
+ For any source bytes, `zepa check --json <project>` terminates
+diff --git a/docs/PARSER_FUZZ_MM.md b/docs/PARSER_FUZZ_MM.md
+index 02feb63..7467443 100644
+--- a/docs/PARSER_FUZZ_MM.md
++++ b/docs/PARSER_FUZZ_MM.md
+@@ -1,6 +1,6 @@
+ # Parser fuzz corpus
+ 
+-Release line: v2.11.19
++Release line: v2.12.0
+ 
+ ## 1. Contract
+ Source bytes ဘာပဲဖြစ်ဖြစ် `zepa check --json <project>` က မြန်မြန်
+diff --git a/docs/POST_V2.4.0_REMEDIATION_EN.md b/docs/POST_V2.4.0_REMEDIATION_EN.md
+index f213cd7..3e0ca4c 100644
+--- a/docs/POST_V2.4.0_REMEDIATION_EN.md
++++ b/docs/POST_V2.4.0_REMEDIATION_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Post-v2.4.0 Remediation and Provenance Record
+ 
+ **Record baseline:** v2.11.16 current-master follow-up; v2.4.0 remains immutable
+diff --git a/docs/POST_V2.4.0_REMEDIATION_MM.md b/docs/POST_V2.4.0_REMEDIATION_MM.md
+index 722d96b..57c58f6 100644
+--- a/docs/POST_V2.4.0_REMEDIATION_MM.md
++++ b/docs/POST_V2.4.0_REMEDIATION_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # v2.4.0 နောက်ပိုင်း ပြင်ဆင်ချက်နှင့် Provenance မှတ်တမ်း
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/PYTHON_BRIDGE_EN.md b/docs/PYTHON_BRIDGE_EN.md
+index b4decab..1eca74b 100644
+--- a/docs/PYTHON_BRIDGE_EN.md
++++ b/docs/PYTHON_BRIDGE_EN.md
+@@ -1,5 +1,5 @@
+ # Python Bridge
+-Release line: v2.11.19
++Release line: v2.12.0
+ ## 1. Status
+ Phase 1 design; interim pattern uses process_run + JSON files. No python.run builtin yet; self_hosted=false.
+ ## 2. Contract
+diff --git a/docs/PYTHON_BRIDGE_MM.md b/docs/PYTHON_BRIDGE_MM.md
+index 621dc24..f4a76a7 100644
+--- a/docs/PYTHON_BRIDGE_MM.md
++++ b/docs/PYTHON_BRIDGE_MM.md
+@@ -1,5 +1,5 @@
+ # Python Bridge
+-Release line: v2.11.19
++Release line: v2.12.0
+ ## 1. Status
+ Phase 1 design; interim pattern က process_run + JSON files။ python.run builtin မရှိသေး; self_hosted=false။
+ ## 2. Contract
+diff --git a/docs/RELEASE_2.12.0_EN.md b/docs/RELEASE_2.12.0_EN.md
+new file mode 100644
+index 0000000..e397919
+--- /dev/null
++++ b/docs/RELEASE_2.12.0_EN.md
+@@ -0,0 +1,35 @@
++# Zepa v2.12.0
++
++First **Zepa**-named release. Zepa was formerly named **Zap**; the `.zp`
++source extension is unchanged.
++
++## Highlights
++- `zepa` executable and `zepa-2.12.0-…` archives (Linux x86_64,
++  macOS ARM64, Windows x86_64; no macOS x64 archive).
++- Legacy fallbacks kept: `zap.toml`/`zap.lock`, `ZAP_*` environment
++  variables, `zap.*` schema ids, `ZAP-*` diagnostic codes,
++  `X-Zap-Package-*` headers. New projects use `zepa.toml`/`zepa.lock`
++  and `ZEPA_*`.
++- Generic substitution bridges `result<T>` / `result<T, E>` arities
++  (static + runtime).
++- `while` conditions read previous-iteration assignments (host
++  stale-`vars` fix) with regression test; seed `try_depth` guarded loop.
++- CI false-green fixes: forced-cancellation step runs the exact test;
++  B1 parser gate rejects stale-output/all-skip passes.
++- Community: Discussions, roadmap, good-first issues, CONTRIBUTING/CoC
++  links, PR template, SUPPORT.md. VS Code: ZepaLang for VS Code 0.1.1.
++
++## Honest boundaries
++- B4 acceptance-contract certification was earned under the Zap name
++  (v2.11.19). Post-rename CI #1173 finished 18 passed / 0 failed with
++  macOS B4 evidence runner-cancelled; #1178 lost macOS jobs the same
++  way. A fully green post-rename run including macOS B4 evidence is
++  not yet re-earned and is not claimed for v2.12.0.
++- Shipped CLI is the Rust reference; `self_hosted=false`.
++- Clean-machine install verification is still pending; verify the
++  SHA-256 checksum and detached signature before use.
++
++## Verify
++Download the archive for your platform plus its `.sha256` and `.asc`
++files and `zepa-2.12.0-release-signing-key.asc`, verify checksum and
++signature, extract, and run `zepa --version` (expect `2.12.0`).
+diff --git a/docs/RELEASE_2.12.0_MM.md b/docs/RELEASE_2.12.0_MM.md
+new file mode 100644
+index 0000000..69c69b7
+--- /dev/null
++++ b/docs/RELEASE_2.12.0_MM.md
+@@ -0,0 +1,38 @@
++# Zepa v2.12.0
++
++**Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည်။ Zepa ကို အရင်က **Zap** ဟု
++ခေါ်ခဲ့ပြီး `.zp` source extension မပြောင်းပါ။
++
++## အဓိကအချက်များ
++- `zepa` executable နှင့် `zepa-2.12.0-…` archive များ (Linux x86_64,
++  macOS ARM64, Windows x86_64; macOS x64 archive မပါ)။
++- Legacy fallback များ ဆက်ရှိသည်: `zap.toml`/`zap.lock`, `ZAP_*`
++  environment variable, `zap.*` schema id, `ZAP-*` diagnostic code,
++  `X-Zap-Package-*` header။ Project အသစ်များတွင် `zepa.toml`/`zepa.lock`
++  နှင့် `ZEPA_*` ကို သုံးသည်။
++- Generic substitution တွင် `result<T>` / `result<T, E>` arity ချိတ်ဆက်မှု
++  (static + runtime)။
++- `while` condition သည် ယခင် iteration assignment များကို ဖတ်နိုင်ပြီ
++  (host stale-`vars` ပြင်ဆင်ချက်)၊ regression test ပါဝင်သည်။
++- CI false-green ပြင်ဆင်ချက်များ: forced-cancellation step သည် test
++  အတိအကျကို ပြေးစေပြီး B1 parser gate သည် stale-output/all-skip pass ကို
++  လက်မခံတော့ပါ။
++- Community: Discussions, roadmap, good-first issue, CONTRIBUTING/CoC
++  link, PR template, SUPPORT.md။ VS Code: ZepaLang for VS Code 0.1.1။
++
++## ရိုးသားစွာ ဖော်ပြချက်
++- B4 acceptance-contract certification ကို Zap အမည်ဖြင့် (v2.11.19)
++  ရရှိခဲ့သည်။ အမည်ပြောင်းပြီးနောက် CI #1173 သည် 18 passed / 0 failed
++  ဖြစ်သော်လည်း macOS B4 evidence runner-cancelled ဖြစ်ခဲ့ပြီး #1178
++  တွင်လည်း macOS job များ ထိုနည်းတူ ဖြစ်ခဲ့သည်။ macOS B4 evidence
++  အပါအဝင် post-rename full green ပြန်မရရှိသေးသဖြင့် v2.12.0 အတွက်
++  ရရှိပြီဟု မဆိုပါ။
++- Shipped CLI သည် Rust reference ဖြစ်သည်။ `self_hosted=false`။
++- Clean-machine install verification ကျန်သေးသည်။ အသုံးမပြုမီ SHA-256
++  checksum နှင့် detached signature ကို verify လုပ်ပါ။
++
++## Verify လုပ်ရန်
++သင့် platform အတွက် archive နှင့် `.sha256`, `.asc` file များ၊
++`zepa-2.12.0-release-signing-key.asc` ကို download လုပ်ပြီး checksum/
++signature verify လုပ်ကာ extract လုပ်ပြီး `zepa --version` ပြေးပါ
++(`2.12.0` ဟု ပြရမည်)။
+diff --git a/docs/RUNTIME_STATE_EN.md b/docs/RUNTIME_STATE_EN.md
+index 3391c36..cdca2cb 100644
+--- a/docs/RUNTIME_STATE_EN.md
++++ b/docs/RUNTIME_STATE_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Runtime State and Execution Context
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/RUNTIME_STATE_MM.md b/docs/RUNTIME_STATE_MM.md
+index 1594b0d..dca2673 100644
+--- a/docs/RUNTIME_STATE_MM.md
++++ b/docs/RUNTIME_STATE_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Runtime State နှင့် Execution Context
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/SECURITY_PERMISSIONS_EN.md b/docs/SECURITY_PERMISSIONS_EN.md
+index 32bba9b..93498f0 100644
+--- a/docs/SECURITY_PERMISSIONS_EN.md
++++ b/docs/SECURITY_PERMISSIONS_EN.md
+@@ -1,6 +1,6 @@
+ # Security Permissions — Runtime Contract
+ 
+-Release line: v2.11.19 (B4 acceptance contract certified; shipped CLI
++Release line: v2.12.0 (B4 acceptance contract certified; shipped CLI
+ is still the Rust reference, `self_hosted=false`).
+ 
+ ## 1. Restricted mode
+diff --git a/docs/SECURITY_PERMISSIONS_MM.md b/docs/SECURITY_PERMISSIONS_MM.md
+index 3415909..179961c 100644
+--- a/docs/SECURITY_PERMISSIONS_MM.md
++++ b/docs/SECURITY_PERMISSIONS_MM.md
+@@ -1,6 +1,6 @@
+ # Security Permissions — Runtime Contract
+ 
+-Release line: v2.11.19 (B4 acceptance contract certified; shipped CLI
++Release line: v2.12.0 (B4 acceptance contract certified; shipped CLI
+ က Rust reference ဖြစ်နေဆဲ၊ `self_hosted=false`)။
+ 
+ ## 1. Restricted mode
+diff --git a/docs/STDLIB_POLICY_EN.md b/docs/STDLIB_POLICY_EN.md
+index debac1b..9d91fb3 100644
+--- a/docs/STDLIB_POLICY_EN.md
++++ b/docs/STDLIB_POLICY_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Standard-Library Stability Policy
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/STDLIB_POLICY_MM.md b/docs/STDLIB_POLICY_MM.md
+index 10ff862..6d95931 100644
+--- a/docs/STDLIB_POLICY_MM.md
++++ b/docs/STDLIB_POLICY_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Standard-Library Stability Policy
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/SYNTAX_GUIDE.md b/docs/SYNTAX_GUIDE.md
+index 0c5be4a..0e526dd 100644
+--- a/docs/SYNTAX_GUIDE.md
++++ b/docs/SYNTAX_GUIDE.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Syntax Guide
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/SYNTAX_GUIDE_EN.md b/docs/SYNTAX_GUIDE_EN.md
+index 904f483..66382b7 100644
+--- a/docs/SYNTAX_GUIDE_EN.md
++++ b/docs/SYNTAX_GUIDE_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Syntax Reference — English
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/TRAITS_RFC_EN.md b/docs/TRAITS_RFC_EN.md
+index 2d17b13..db7695a 100644
+--- a/docs/TRAITS_RFC_EN.md
++++ b/docs/TRAITS_RFC_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Traits and Composition RFC
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/TRAITS_RFC_MM.md b/docs/TRAITS_RFC_MM.md
+index f5d6a86..18cb1c3 100644
+--- a/docs/TRAITS_RFC_MM.md
++++ b/docs/TRAITS_RFC_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Traits နှင့် Composition RFC
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/TYPECHECK_CONFORMANCE_MATRIX_EN.md b/docs/TYPECHECK_CONFORMANCE_MATRIX_EN.md
+index 56679fa..3b16a60 100644
+--- a/docs/TYPECHECK_CONFORMANCE_MATRIX_EN.md
++++ b/docs/TYPECHECK_CONFORMANCE_MATRIX_EN.md
+@@ -2,7 +2,7 @@
+ 
+ **Status:** Baseline for the PDF-driven follow-up roadmap
+ **Verified baseline:** published v2.11.18
+-**Release line:** v2.11.19 (type-check baseline unchanged in this release)
++**Release line:** v2.12.0 (type-check baseline unchanged in this release)
+ **Scope:** Static checking, control-flow narrowing, diagnostics, and conformance fixtures
+ 
+ This document defines the acceptance boundary for the next type-system workstream. It deliberately separates behavior that is already implemented from work that still requires a design decision or implementation. Its active metadata is published v2.11.18; the failed v2.11.12 tag remains historical evidence, and this release does not reopen the completed async runtime, registry, or release-engineering work.
+diff --git a/docs/TYPECHECK_CONFORMANCE_MATRIX_MM.md b/docs/TYPECHECK_CONFORMANCE_MATRIX_MM.md
+index 351f03a..202ea7f 100644
+--- a/docs/TYPECHECK_CONFORMANCE_MATRIX_MM.md
++++ b/docs/TYPECHECK_CONFORMANCE_MATRIX_MM.md
+@@ -2,7 +2,7 @@
+ 
+ **အခြေအနေ:** PDF-driven follow-up roadmap အတွက် baseline
+ **နောက်ဆုံးစစ်ဆေးထားသော version:** published v2.11.18
+-**Release line:** v2.11.19 (ဤ release တွင် type-check baseline မပြောင်းပါ)
++**Release line:** v2.12.0 (ဤ release တွင် type-check baseline မပြောင်းပါ)
+ **အကျယ်အဝန်း:** Static checking၊ control-flow narrowing၊ diagnostics နှင့် conformance fixtures
+ 
+ ဤစာတမ်းသည် နောက်ထပ် type-system workstream အတွက် acceptance boundary ကို သတ်မှတ်ထားသည်။ လက်ရှိအကောင်အထည်ဖော်ပြီးသားအရာများ၊ ဒီဇိုင်းဆုံးဖြတ်ချက်လိုအပ်သည့်အရာများနှင့် implementation ကျန်နေသည့်အရာများကို ခွဲခြားထားသည်။ လက်ရှိ metadata သည် published v2.11.18 ဖြစ်ပြီး failed v2.11.12 tag သည် historical evidence အဖြစ် ဆက်ရှိကာ ဤ release သည် ပြီးစီးပြီးသား async runtime၊ registry နှင့် release-engineering အလုပ်များကို ပြန်လည်ဖွင့်မည်မဟုတ်ပါ။
+diff --git a/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_EN.md b/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_EN.md
+index 580d4a2..c350a79 100644
+--- a/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_EN.md
++++ b/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # A3 User-Defined Generic Declarations — Design and Acceptance Record
+ 
+ **Status:** Design gate; A3 is not complete and Zepa remains B4 candidate. Rust remains the reference compiler, type checker, runtime, and diagnostic owner.
+diff --git a/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_MM.md b/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_MM.md
+index 35b037f..d255c0b 100644
+--- a/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_MM.md
++++ b/docs/TYPECHECK_GENERIC_DECLARATIONS_A3_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # A3 User-Defined Generic Declaration — Design နှင့် Acceptance Record
+ 
+ **အခြေအနေ:** Design gate ဖြစ်ပြီး A3 မပြီးစီးသေးပါ။ Zepa သည် B4 candidate အဖြစ်သာ ရှိနေပြီး Rust သည် reference compiler၊ type checker၊ runtime နှင့် diagnostic owner ဖြစ်နေဆဲပါ။
+diff --git a/docs/TYPECHECK_GENERIC_DESIGN_EN.md b/docs/TYPECHECK_GENERIC_DESIGN_EN.md
+index 4e6eebe..3fa6d6c 100644
+--- a/docs/TYPECHECK_GENERIC_DESIGN_EN.md
++++ b/docs/TYPECHECK_GENERIC_DESIGN_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Generic Type Syntax Decision Record
+ 
+ **Verified baseline:** Zepa v2.11.16
+diff --git a/docs/TYPECHECK_GENERIC_DESIGN_MM.md b/docs/TYPECHECK_GENERIC_DESIGN_MM.md
+index 0d7017f..70fc090 100644
+--- a/docs/TYPECHECK_GENERIC_DESIGN_MM.md
++++ b/docs/TYPECHECK_GENERIC_DESIGN_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Generic Type Syntax ဆုံးဖြတ်ချက်မှတ်တမ်း
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.16
+diff --git a/docs/USAGE.md b/docs/USAGE.md
+index 2facea2..3064b17 100644
+--- a/docs/USAGE.md
++++ b/docs/USAGE.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa အသုံးပြုနည်း လမ်းညွှန်
+ 
+ **စစ်ဆေးထားသော baseline:** Zepa v2.11.18 development line
+diff --git a/docs/USAGE_EN.md b/docs/USAGE_EN.md
+index 25da6b8..fbeec07 100644
+--- a/docs/USAGE_EN.md
++++ b/docs/USAGE_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Usage Guide
+ 
+ **Verified baseline:** Zepa v2.11.18 development line
+diff --git a/docs/WEB_FRAMEWORK_EN.md b/docs/WEB_FRAMEWORK_EN.md
+index 6379a5f..7602f89 100644
+--- a/docs/WEB_FRAMEWORK_EN.md
++++ b/docs/WEB_FRAMEWORK_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa Web Framework Foundation
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/WEB_FRAMEWORK_MM.md b/docs/WEB_FRAMEWORK_MM.md
+index bd31d6a..125e2e5 100644
+--- a/docs/WEB_FRAMEWORK_MM.md
++++ b/docs/WEB_FRAMEWORK_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa Web Framework Foundation
+ 
+ **အတည်ပြုထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/ZEPA_HOST_EN.md b/docs/ZEPA_HOST_EN.md
+index 6a2162a..b758e1e 100644
+--- a/docs/ZEPA_HOST_EN.md
++++ b/docs/ZEPA_HOST_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # zepa-host Axum/Tower Adapter
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/ZEPA_HOST_MM.md b/docs/ZEPA_HOST_MM.md
+index 1334e98..70cf37f 100644
+--- a/docs/ZEPA_HOST_MM.md
++++ b/docs/ZEPA_HOST_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # zepa-host Axum/Tower Adapter
+ 
+ **အတည်ပြုထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/ZEPA_HOST_QUICKSTART_EN.md b/docs/ZEPA_HOST_QUICKSTART_EN.md
+index 16f80c6..a0a74a9 100644
+--- a/docs/ZEPA_HOST_QUICKSTART_EN.md
++++ b/docs/ZEPA_HOST_QUICKSTART_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # zepa-host Quickstart and Integration Guide
+ 
+ **Verified baseline:** Zepa v2.11.18
+diff --git a/docs/ZEPA_HOST_QUICKSTART_MM.md b/docs/ZEPA_HOST_QUICKSTART_MM.md
+index 46c7d96..3a7d2d3 100644
+--- a/docs/ZEPA_HOST_QUICKSTART_MM.md
++++ b/docs/ZEPA_HOST_QUICKSTART_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # zepa-host စတင်အသုံးပြုခြင်းနှင့် Integration လမ်းညွှန်
+ 
+ **အတည်ပြုထားသော baseline:** Zepa v2.11.18
+diff --git a/docs/ZEPA_WEB_NATIVE_EN.md b/docs/ZEPA_WEB_NATIVE_EN.md
+index 1ccf281..eeb693a 100644
+--- a/docs/ZEPA_WEB_NATIVE_EN.md
++++ b/docs/ZEPA_WEB_NATIVE_EN.md
+@@ -1,4 +1,4 @@
+-**Current release line:** v2.11.19
++**Current release line:** v2.12.0
+ # Zepa-first Web Framework Guide
+ 
+ **Verified baseline:** Zepa v2.11.18 on merged `master`. The original Framework work is preserved as the Web contract foundation.
+diff --git a/docs/ZEPA_WEB_NATIVE_MM.md b/docs/ZEPA_WEB_NATIVE_MM.md
+index 8036ade..8129d10 100644
+--- a/docs/ZEPA_WEB_NATIVE_MM.md
++++ b/docs/ZEPA_WEB_NATIVE_MM.md
+@@ -1,4 +1,4 @@
+-**လက်ရှိ release line:** v2.11.19
++**လက်ရှိ release line:** v2.12.0
+ # Zepa-first Web Framework လမ်းညွှန်
+ 
+ **အတည်ပြုထားသော baseline:** Zepa v2.11.18၊ merged `master`။ မူလ Framework အလုပ်များကို Web contract foundation အဖြစ် ဆက်လက်ထိန်းသိမ်းထားသည်။
+diff --git a/editors/vscode/package.json b/editors/vscode/package.json
+index 33427d2..5d3df63 100644
+--- a/editors/vscode/package.json
++++ b/editors/vscode/package.json
+@@ -2,7 +2,7 @@
+   "name": "zepa-language-support",
+   "displayName": "Zepa Language Support",
+   "description": "Syntax and language configuration support for the Zepa programming language.",
+-  "version": "2.11.19",
++  "version": "2.12.0",
+   "publisher": "hidecard",
+   "engines": {
+     "vscode": "^1.85.0"
+diff --git a/native/Cargo.lock b/native/Cargo.lock
+index 5994547..a6a3b44 100644
+--- a/native/Cargo.lock
++++ b/native/Cargo.lock
+@@ -908,7 +908,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "zepa-native"
+-version = "2.11.19"
++version = "2.12.0"
+ dependencies = [
+  "base64",
+  "libfuzzer-sys",
+diff --git a/native/Cargo.toml b/native/Cargo.toml
+index 181a982..3ad84b3 100644
+--- a/native/Cargo.toml
++++ b/native/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "zepa-native"
+-version = "2.11.19"
++version = "2.12.0"
+ edition = "2021"
+ description = "Standalone native runtime for Zepa"
+ 
+diff --git a/vscode-extension/package.json b/vscode-extension/package.json
+index ff2f083..52cff3b 100644
+--- a/vscode-extension/package.json
++++ b/vscode-extension/package.json
+@@ -2,7 +2,7 @@
+   "name": "zepa-language-support",
+   "displayName": "Zepa Language Support",
+   "description": "Syntax highlighting, LSP completion, signature help, hover, definitions, formatting, diagnostics, and run support for the Zepa programming language.",
+-  "version": "2.11.19",
++  "version": "2.12.0",
+   "publisher": "ArkarYan",
+   "license": "MIT",
+   "engines": {
