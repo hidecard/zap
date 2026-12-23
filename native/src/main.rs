@@ -1786,7 +1786,13 @@ fn infer_generic_substitution(
     ) else {
         return false;
     };
-    expected_args.len() == actual_args.len()
+    // `result<T>` and `result<T, E>` describe the same wrapper at
+    // different arities; bind type parameters from the arguments both
+    // forms share (an unshared parameter stays unbound and is reported
+    // as an incomplete substitution by the caller).
+    let arity_ok = expected_args.len() == actual_args.len()
+        || (expected_base == "result" && expected_args.len() <= 2 && actual_args.len() <= 2);
+    arity_ok
         && expected_args
             .iter()
             .zip(actual_args)
@@ -2626,6 +2632,62 @@ mod zepa_error_tests {
         let source = "fn load() -> result<number, text>:\n    return ok(7)\nfn describe(value: result<number, text>) -> text:\n    if is_ok(value):\n        return \"ok\"\n    return \"err\"\nlet checked: result<number, text> = load()\nassert(describe(checked) == \"ok\", \"result<number, text> signature must be accepted\")\nlet failed: result<number, text> = err(\"missing\")\nassert(describe(failed) == \"err\", \"error payload must match the second type argument\")\n";
         run_checked(source, Path::new("."))
             .expect("result<number, text> parameter and return annotations");
+    }
+
+    #[test]
+    fn generic_substitution_bridges_result_arities() {
+        let type_params = vec!["T".to_string(), "E".to_string()];
+        // Two-argument expectation, one-argument actual (the shape
+        // `ok()`/`err()` inference produces): the shared argument
+        // binds, the unshared one stays unbound.
+        let mut bindings = HashMap::new();
+        assert!(infer_generic_substitution(
+            "result<T, E>",
+            "result<number>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        assert!(!bindings.contains_key("E"));
+        // Legacy one-argument expectation, two-argument actual.
+        let mut bindings = HashMap::new();
+        assert!(infer_generic_substitution(
+            "result<T>",
+            "result<number, text>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        // Other wrappers keep exact-arity matching.
+        let mut bindings = HashMap::new();
+        assert!(!infer_generic_substitution(
+            "option<T>",
+            "option<number, text>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        // Result arities outside 1..=2 never bridge.
+        let mut bindings = HashMap::new();
+        assert!(!infer_generic_substitution(
+            "result<T, E, bool>",
+            "result<number>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+    }
+
+    #[test]
+    fn generic_result_two_argument_parameter_accepts_ok_value() {
+        // `ok(7)` infers as one-argument `result<number>` statically
+        // and at runtime; a generic `result<T, text>` parameter must
+        // still bind `T = number` instead of failing substitution.
+        let source = "fn keep_result<T>(value: result<T, text>) -> result<T, text>:\n    return value\nlet checked: result<number, text> = keep_result(ok(7))\nassert(is_ok(checked), \"generic result parameter must keep the ok wrapper\")\nassert(unwrap(checked) == 7, \"generic result parameter must keep the ok payload\")\n";
+        run_checked(source, Path::new("."))
+            .expect("generic result<T, text> parameter accepts ok(7)");
     }
 
     #[test]

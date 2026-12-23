@@ -4629,7 +4629,15 @@ fn infer_runtime_substitution(
         (Ok(expected_args), Ok(actual_args)) => (expected_args, actual_args),
         _ => return false,
     };
-    expected_args.len() == actual_args.len()
+    // `result<T>` and `result<T, E>` describe the same wrapper at
+    // different arities (the runtime annotation of a result value is
+    // the one-argument form); bind type parameters from the arguments
+    // both forms share.
+    let arity_ok = expected_args.len() == actual_args.len()
+        || (expected_base.trim() == "result"
+            && expected_args.len() <= 2
+            && actual_args.len() <= 2);
+    arity_ok
         && expected_args
             .iter()
             .zip(actual_args.iter())
@@ -5984,9 +5992,10 @@ mod tests {
     use super::{
         configuration_path, direct_builtin, direct_external_builtin, direct_io_builtin,
         execute_ast_program, execute_ast_program_with_context, execute_lines, http_serve_once,
-        json_to_value, require_capability_for_mode, validate_network_destination_for_mode,
-        value_to_json, web_path_matches, web_route_path_is_valid, web_serve_on_listener,
-        web_validate_route_table, web_validate_routes, MAX_HTTP_REQUEST_BYTES,
+        infer_runtime_substitution, json_to_value, require_capability_for_mode,
+        validate_network_destination_for_mode, value_to_json, web_path_matches,
+        web_route_path_is_valid, web_serve_on_listener, web_validate_route_table,
+        web_validate_routes, MAX_HTTP_REQUEST_BYTES,
     };
     use crate::ast::parse_program;
     use crate::value::{MAX_RUNTIME_COLLECTION_ITEMS, MAX_RUNTIME_TEXT_BYTES};
@@ -8447,5 +8456,42 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
                 .expect("bounded pow should succeed"),
             Some(Value::Number(1024))
         );
+    }
+
+    #[test]
+    fn runtime_substitution_bridges_result_arities() {
+        let type_params = vec!["T".to_string(), "E".to_string()];
+        // The runtime annotation of a result value is the
+        // one-argument form; a generic `result<T, E>` parameter must
+        // bind `T` from it and leave `E` unbound.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "result<T, E>",
+            "result<number>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        assert!(!bindings.contains_key("E"));
+        // Legacy one-argument expectation, two-argument actual.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "result<T>",
+            "result<number, text>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        // Other wrappers keep exact-arity matching.
+        let mut bindings = HashMap::new();
+        assert!(!infer_runtime_substitution(
+            "option<T>",
+            "option<number, text>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
     }
 }
