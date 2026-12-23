@@ -4634,9 +4634,7 @@ fn infer_runtime_substitution(
     // the one-argument form); bind type parameters from the arguments
     // both forms share.
     let arity_ok = expected_args.len() == actual_args.len()
-        || (expected_base.trim() == "result"
-            && expected_args.len() <= 2
-            && actual_args.len() <= 2);
+        || (expected_base.trim() == "result" && expected_args.len() <= 2 && actual_args.len() <= 2);
     arity_ok
         && expected_args
             .iter()
