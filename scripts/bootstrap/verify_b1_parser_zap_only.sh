@@ -10,6 +10,7 @@ echo "Python host: python3 $RUNNER"
 
 pass=0
 fail=0
+skip=0
 
 run_parser() {
   local mode=$1
@@ -18,13 +19,18 @@ run_parser() {
 
   if [[ ! -f "$fixture" ]]; then
     echo "SKIP $fixture (missing)"
+    skip=$((skip + 1))
     return
   fi
   if [[ ! -f "$expected" ]]; then
     echo "SKIP $fixture (expected artifact missing: $expected)"
+    skip=$((skip + 1))
     return
   fi
 
+  # Remove any stale output first: if the runner fails without writing,
+  # the previous fixture's actual must not be compared as this one's.
+  rm -f "$ROOT_DIR/.zepa-parser-actual.txt"
   python3 "$RUNNER" "$mode" "$fixture" 2>/dev/null || true
 
   if [[ ! -f "$ROOT_DIR/.zepa-parser-actual.txt" ]]; then
@@ -97,8 +103,14 @@ rm -f "$ROOT_DIR/.zepa-parser-actual.txt"
 
 echo ""
 echo "=== Summary ==="
-echo "pass=$pass fail=$fail"
+echo "pass=$pass fail=$fail skip=$skip"
 
 if [[ "$fail" -gt 0 ]]; then
+  exit 1
+fi
+
+# A gate that compared nothing must never report success.
+if [[ "$pass" -eq 0 ]]; then
+  echo "FAIL no fixtures were compared (pass=0)"
   exit 1
 fi

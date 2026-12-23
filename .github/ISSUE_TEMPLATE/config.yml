@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas (Discussions)
+    url: https://github.com/hidecard/zepa/discussions
+    about: Ask how-to questions, share what you built, or propose ideas here instead of opening an issue.
+  - name: Security vulnerability
+    url: https://github.com/hidecard/zepa/security/policy
+    about: Report vulnerabilities privately per SECURITY.md — never in a public issue.

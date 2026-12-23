@@ -6,8 +6,11 @@ applications, built and deployed as native binaries.
 
 ## Current status (read this first)
 
-- Latest release: **v2.11.19 — B4 acceptance contract certified**.
-  Genuine Zepa-produced-seed evidence passes on Linux, Windows, macOS.
+- Latest release: **v2.11.19 — B4 acceptance contract certified
+  (earned under the former Zap name; v2.11.19 assets/binary are
+  Zap-named)**. Genuine seed evidence passed on Linux, Windows, macOS.
+  Post-rename evidence is being re-earned in CI — do not claim it
+  certified until a full post-rename run passes.
 - Honesty boundary: the **shipped CLI is still the Rust reference**
   (`self_hosted=false`). B4 certification is not a claim that Zepa
   already builds itself entirely; that is the next stage.
@@ -58,9 +61,10 @@ make test
 
 ## Where to help
 
-- Starter tasks: see `docs/GOOD_FIRST_ISSUES_EN.md`
-  (Myanmar: `docs/GOOD_FIRST_ISSUES_MM.md`) and issues labelled
-  `good first issue`.
+- Starter tasks: issues labelled
+  [`good first issue`](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  and [`help wanted`](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22);
+  questions go to [Discussions](https://github.com/hidecard/zepa/discussions).
 - Compiler maturity work (parser / type inference / typed IR /
   diagnostics / VM semantics) — coordinate in an issue first; these
   areas have conformance gates that must stay green.
@@ -77,7 +81,8 @@ bug is a diagnostic.
 ## Proposing changes
 
 - **Language syntax/semantics, type system, runtime semantics:**
-  RFC process — see `docs/RFC_PROCESS_EN.md` and `RFC_TEMPLATE.md`.
+  RFC process — start from [`RFC_TEMPLATE.md`](RFC_TEMPLATE.md)
+  and open a Discussion/issue to coordinate before implementing.
 - **Standard library additions:** feature request issue with domain,
   proposed API signature, error behavior, and use case.
 - **Everything else:** feature request issue.
@@ -88,4 +93,5 @@ See `SECURITY.md`. Do not open public issues for vulnerabilities.
 
 ## Code of conduct
 
-See `CODE_OF_CONDUCT.md`.
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). For help choosing
+where to ask, see [SUPPORT.md](SUPPORT.md).

@@ -5296,6 +5296,10 @@ fn execute_ast_program_with_frame(
             Stmt::While { condition, body } => {
                 let mut iterations = 0;
                 loop {
+                    // Assignments in the body write only the frame; sync
+                    // before re-evaluating the condition or it reads the
+                    // stale vars snapshot and runs one extra iteration.
+                    sync_vars_from_frame(frame, vars)?;
                     if !ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
                         break Flow::Continue;
                     }
@@ -6070,6 +6074,24 @@ mod tests {
             vars.get("caught"),
             Some(&Value::Text("caught:boom".to_string()))
         );
+    }
+
+    #[test]
+    fn while_condition_reads_assignments_from_previous_iteration() {
+        // Regression: the while handler re-evaluated its condition
+        // against the stale vars snapshot (body assignments write only
+        // the frame), so this loop ran a fourth iteration and total
+        // became 0 + 1 + 2 + 3 = 6 with i = 4.
+        let program = parse_program(
+            "let i = 0\nlet total = 0\nwhile i < 3:\n    total = total + i\n    i = i + 1\n",
+        )
+        .expect("valid while program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("while loop should execute");
+        assert_eq!(vars.get("i"), Some(&Value::Number(3)));
+        assert_eq!(vars.get("total"), Some(&Value::Number(3)));
     }
 
     #[test]

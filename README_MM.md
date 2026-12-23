@@ -26,7 +26,7 @@ Zepa သည် native executable အဖြစ် ဖြန့်ချိထာ�
 | Lockfile | `zepa.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64၊ Windows x86_64၊ macOS ARM64 |
-| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zepa-produced-seed evidence သည် Linux, Windows, macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) ၌ အောင်မြင်ပြီး; complete semantics အတွက် Rust က reference owner အဖြစ် ဆက်ရှိသည် |
+| Bootstrap stage | **B4 certified (acceptance-contract scope, အရင် Zap အမည်ဖြင့် ရရှိထားခြင်း)** — genuine seed evidence သည် Linux, Windows, macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) ၌ အောင်မြင်ခဲ့ပြီး; rename နောက် evidence ကို CI တွင် ပြန်လည်ရယူနေဆဲဖြစ်ကာ post-rename full run အောင်မြင်မှသာ certified ဟု ဆိုမည်; complete semantics အတွက် Rust က reference owner အဖြစ် ဆက်ရှိသည် (`self_hosted=false`) |
 | Reference implementation | Complete semantics အတွက် Rust native CLI/runtime က reference owner အဖြစ် ဆက်ရှိသည် |
 | License | MIT |
 | Repository | [github.com/hidecard/zepa](https://github.com/hidecard/zepa) |
@@ -36,6 +36,8 @@ Zepa သည် native executable အဖြစ် ဖြန့်ချိထာ�
 ## AI-Native Programming Language ကို Install လုပ်ခြင်း
 
 Zepa ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification ကို အရင်ဆုံးပြီးစီးစေပြီး၊ ထို့နောက် language/runtime reliability၊ developer experience၊ machine-readable AI interface၊ permission-aware agent tools၊ real-world application၊ provider-neutral AI contract နှင့် community/adoption အဆင့်များသို့ ဆက်သွားမည်ဖြစ်သည်။ လက်ရှိ B4 သည် မပြီးစီးသေးသောကြောင့် scaffold သို့မဟုတ် bounded backend slice ကို production-ready ဟု မယူဆရပါ။ အသေးစိတ်ကို [Roadmap](docs/ROADMAP_EN.md)၊ [TODO](TODO.md) နှင့် [လက်ရှိအခြေအနေ](docs/CURRENT_STATUS_MM.md) တွင် ကြည့်နိုင်ပါသည်။
+
+> **v2.11.19 အမည်မှတ်ချက်:** v2.11.19 ကို အရင် **Zap** အမည်ဖြင့် publish လုပ်ထားသဖြင့် ထို release page တွင် archive နှင့် executable အမည်များမှာ `zap-2.11.19-…` / `zap` (Windows တွင် `zap.exe`) ဖြစ်သည် — အောက်ပါ `zepa-…` အမည်များကို ထိုအတိုင်း ပြင်ဖတ်ပါ။ Zepa အမည်ပါ archive (`zepa-<version>-…`) နှင့် `zepa` executable သည် နောက် release မှစ၍ ရမည်။ VS Code extension မှာ **ZepaLang for VS Code 0.1.1** အဖြစ် Marketplace တွင် rebrand ပြီးဖြစ်သည် (extension ID မပြောင်း)။
 
 သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.11.19 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
 
@@ -196,6 +198,10 @@ cargo build --release --manifest-path native/Cargo.toml
 ```
 
 Local validation မစတင်မီ `make doctor` ကို run လုပ်၍ environment prerequisite မရှိခြင်းနှင့် test failure ကို ခွဲခြားပါ။ ထို့နောက် Documentation၊ Web scaffold၊ release-version၊ VS Code asset နှင့် LSP parity validation များကို [မြန်မာ documentation hub](docs/DOCUMENTATION_NAVIGATION_MM.md) တွင် ဖော်ပြထားသည့်အတိုင်း run ပါ။ Repository တွင် `master` သည် integrated baseline ဖြစ်ပြီး stale merged branch များကို ၎င်းတို့၏ပြောင်းလဲမှုများ `master` ထဲရောက်ပြီးမှသာ prune လုပ်ပါသည်။ Active review branch များကို pull request အခြေအနေအတိုင်း ဆက်လက်ထိန်းသိမ်းပါသည်။ Branch merge သို့မဟုတ် delete မလုပ်မီ [branch hygiene နှင့် merge မှတ်တမ်း](docs/BRANCH_HYGIENE_MM.md) ကို ကြည့်ရှုပါ။
+
+## Contributing (ပါဝင်ကူညီရန်)
+
+[CONTRIBUTING.md](CONTRIBUTING.md)၊ [Code of Conduct](CODE_OF_CONDUCT.md) နှင့် [SUPPORT.md](SUPPORT.md) မှ စတင်ပါ။ မေးခွန်း/အကြံများကို [Discussions](https://github.com/hidecard/zepa/discussions) တွင် တင်ပါ; စတင်လုပ်နိုင်သော task များကို [`good first issue`](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) label တပ်ထားသည်။ Security report များအတွက် [SECURITY.md](SECURITY.md) ကို လိုက်နာပါ — public issue မတင်ပါနှင့်။
 
 ## Release provenance
 

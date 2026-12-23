@@ -28,7 +28,7 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
 | Lockfile | `zepa.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64, Windows x86_64, macOS ARM64 |
-| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zepa-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324); Rust remains reference owner of complete semantics (see boundary below) |
+| Bootstrap stage | **B4 certified (acceptance-contract scope, earned under the former Zap name)** — genuine seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324); post-rename evidence is being re-earned in CI and is not claimed certified until a full post-rename run passes; Rust remains reference owner of complete semantics (`self_hosted=false`, see boundary below) |
 | Reference implementation | Rust native CLI/runtime remains the owner of complete semantics |
 | License | MIT |
 | Repository | [github.com/hidecard/zepa](https://github.com/hidecard/zepa) |
@@ -36,6 +36,8 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
 | Current status | [Canonical current-status page](docs/CURRENT_STATUS_EN.md) |
 
 ## Install the AI-Native Programming Language
+
+> **v2.11.19 naming note:** v2.11.19 was published under the former **Zap** name, so on that release page the archives and executable are named `zap-2.11.19-…` / `zap` (`zap.exe` on Windows) — adjust the `zepa-…` names below accordingly. Zepa-named archives (`zepa-<version>-…`) and the `zepa` executable start with the next release. The VS Code extension is already rebranded: **ZepaLang for VS Code 0.1.1** on the Marketplace (extension ID unchanged).
 
 Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.11.19; Intel Mac users build from source (Development below).
 
@@ -217,6 +219,10 @@ cargo build --release --manifest-path native/Cargo.toml
 ```
 
 Before contributing, run `make doctor` to distinguish missing environment prerequisites from test failures, then run the documentation, Web scaffold, release-version, VS Code asset, and LSP parity validators described in the [documentation hub](docs/DOCUMENTATION_NAVIGATION_EN.md). The repository uses `master` as the integrated baseline; stale merged branches are pruned only after their changes are present in `master`, while active review branches remain subject to their pull requests. See the [branch hygiene and merge record](docs/BRANCH_HYGIENE_EN.md) before merging or deleting a branch.
+
+## Contributing
+
+Contributions are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), and [SUPPORT.md](SUPPORT.md). Questions and ideas go to [Discussions](https://github.com/hidecard/zepa/discussions); starter tasks are labelled [`good first issue`](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Security reports follow [SECURITY.md](SECURITY.md) — never a public issue.
 
 ## Release provenance
 
