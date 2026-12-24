@@ -873,6 +873,7 @@ impl<'a> ExprParser<'a> {
                             &class_name,
                             &object,
                             self.vars,
+                            None,
                             self.funcs,
                             self.context,
                         )?;

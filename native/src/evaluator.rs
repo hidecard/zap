@@ -3601,11 +3601,12 @@ pub(crate) fn initialize_object_fields(
     class_name: &str,
     object: &Value,
     caller_vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<(), String> {
     if let Some(parent) = class_parent(class_name, funcs) {
-        initialize_object_fields(&parent, object, caller_vars, funcs, context)?;
+        initialize_object_fields(&parent, object, caller_vars, frame, funcs, context)?;
     }
     let Value::Object { fields, .. } = object else {
         return Err("field initialization expects an object".into());
@@ -3633,7 +3634,26 @@ pub(crate) fn initialize_object_fields(
             "__zepa_owner_class".into(),
             Value::Text(class_name.to_string()),
         );
-        let evaluated = ast_expression_with_context(value, &local, None, funcs, context)?;
+        // Field defaults read caller bindings (existing semantics), but
+        // must see assignments made earlier in the same expression
+        // (`[inc(), new("Box")]` where the default reads `x`), so thread
+        // the live caller frame. A child frame keeps the new object's
+        // `self`/owner ahead of any caller `self` (construction inside
+        // a method of another class).
+        let child_frame = match frame {
+            Some(frame) => {
+                let child = EnvFrame::child(Rc::clone(frame));
+                child.try_insert_local("self".into(), object.clone())?;
+                child.try_insert_local(
+                    "__zepa_owner_class".into(),
+                    Value::Text(class_name.to_string()),
+                )?;
+                Some(child)
+            }
+            None => None,
+        };
+        let evaluated =
+            ast_expression_with_context(value, &local, child_frame.as_ref(), funcs, context)?;
         fields.try_borrow_mut()?.insert(field, evaluated);
     }
     Ok(())
@@ -3919,6 +3939,7 @@ fn ast_expression_with_context_inner(
                         return construct_object_with_context(
                             values.into_iter().map(|argument| argument.value).collect(),
                             vars,
+                            frame,
                             funcs,
                             context,
                         );
@@ -3966,13 +3987,11 @@ fn ast_expression_with_context_inner(
                 Expr::Member { target, member } => {
                     let (dispatch_class, receiver) = if let Expr::Name(name) = &target.node {
                         if name == "super" {
-                            let parent = match vars.get("super") {
-                                Some(Value::Text(parent)) => parent.clone(),
+                            let parent = match live_var_value("super", vars, frame)? {
+                                Some(Value::Text(parent)) => parent,
                                 _ => return Err("super is only available inside a method".into()),
                             };
-                            let receiver = vars
-                                .get("self")
-                                .cloned()
+                            let receiver = live_var_value("self", vars, frame)?
                                 .ok_or_else(|| "super requires self".to_string())?;
                             (parent, receiver)
                         } else {
@@ -4742,11 +4761,12 @@ fn coerce_annotation_value(name: &str, annotation: &str, value: Value) -> Result
 fn construct_object_with_context(
     args: Vec<Value>,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
     let checkpoint = context.state().memory_checkpoint();
-    let result = construct_object_with_context_inner(args, vars, funcs, context);
+    let result = construct_object_with_context_inner(args, vars, frame, funcs, context);
     if result.is_err() {
         context.state_mut().rollback_memory(checkpoint);
     }
@@ -4756,6 +4776,7 @@ fn construct_object_with_context(
 fn construct_object_with_context_inner(
     args: Vec<Value>,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
@@ -4784,7 +4805,7 @@ fn construct_object_with_context_inner(
         class_name.clone(),
         Some(context.state().object_store().clone()),
     );
-    initialize_object_fields(&class_name, &object, vars, funcs, context)?;
+    initialize_object_fields(&class_name, &object, vars, frame, funcs, context)?;
     if let Value::Object { fields, .. } = &object {
         fields.try_borrow_mut()?.extend(explicit_fields);
     }
@@ -6199,6 +6220,61 @@ mod tests {
         execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
             .expect("default-argument program should execute");
         assert_eq!(vars.get("result"), Some(&Value::Number(11)));
+    }
+
+    #[test]
+    fn field_default_reads_assignments_made_by_earlier_call_in_same_expression() {
+        // Regression: field-initializer defaults evaluated against the
+        // statement-start vars snapshot with no frame, so a default
+        // reading `x` missed the assignment `inc()` had just made in
+        // the same expression (value was 1 instead of 2).
+        let program = parse_program(
+            "let x = 1\nfn inc():\n    x = x + 1\n    return x\nclass Box:\n    public let value = x\nlet pair = [inc(), new(\"Box\")]\n",
+        )
+        .expect("valid field-default program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("field-default expression should execute");
+        let Some(Value::List(pair)) = vars.get("pair") else {
+            panic!("pair should be a list");
+        };
+        assert_eq!(pair.first(), Some(&Value::Number(2)));
+        let Some(Value::Object { fields, .. }) = pair.get(1) else {
+            panic!("pair[1] should be the constructed Box");
+        };
+        assert_eq!(
+            fields.try_borrow().unwrap().get("value"),
+            Some(&Value::Number(2))
+        );
+    }
+
+    #[test]
+    fn field_default_self_is_new_object_not_caller_self() {
+        // Guard for live-frame threading into field defaults: when
+        // construction happens inside another class's method, the
+        // default's `self` must be the new object, not the caller's.
+        let program = parse_program(
+            "class Inner:\n    public let me = self\nclass Outer:\n    fn make(self):\n        return new(\"Inner\")\nlet outer = new(\"Outer\")\nlet inner = outer.make()\n",
+        )
+        .expect("valid nested-construction program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("nested construction should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("inner") else {
+            panic!("inner should be an object");
+        };
+        let me = fields
+            .try_borrow()
+            .unwrap()
+            .get("me")
+            .cloned()
+            .expect("me field should be initialized");
+        let Value::Object { class_name, .. } = me else {
+            panic!("me should be the new Inner object");
+        };
+        assert_eq!(class_name, "Inner");
     }
 
     #[test]
