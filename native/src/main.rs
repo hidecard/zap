@@ -2760,8 +2760,7 @@ mod zepa_error_tests {
         // The element type comes from the concrete argument, not
         // from `option_none()` / `[]`, in either argument order.
         let source = "fn pick<T>(first: option<T>, second: T) -> T:\n    return second\nassert(pick(option_none(), 7) == 7, \"option_none must not pin T to any\")\nfn first_or<T>(items: list<T>, fallback: T) -> T:\n    return fallback\nassert(first_or([], 7) == 7, \"empty list must not pin T to any\")\nfn fallback_first<T>(fallback: T, items: list<T>) -> T:\n    return fallback\nassert(fallback_first(7, []) == 7, \"concrete binding must survive a later empty list\")\n";
-        run_checked(source, Path::new("."))
-            .expect("generic any bindings are tentative");
+        run_checked(source, Path::new(".")).expect("generic any bindings are tentative");
     }
 
     #[test]
