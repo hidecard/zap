@@ -22,7 +22,7 @@ printf 'log: %s\n' "$LOG_PATH"
 run_test() {
   local name="$1"
   printf '\np0-05-c: %s\n' "$name"
-  cargo test --manifest-path "$MANIFEST" --target "$TARGET" --bin zepa --all-features "async_runtime::tests::$name" -- --exact --nocapture
+  cargo test --manifest-path "$MANIFEST" --target "$TARGET" --lib --all-features "async_runtime::tests::$name" -- --exact --nocapture
 }
 
 # The same exact filters run on Linux, Windows, and macOS. Platform-specific
