@@ -164,7 +164,7 @@ CLI-006	cli	zepa fmt	native/src/cli.rs	native/tests/core.rs	implemented	normativ
 CLI-007	cli	zepa lint	native/src/cli.rs	native/tests/core.rs	implemented	normative	
 CLI-008	cli	zepa --version	native/src/cli.rs	scripts/validate_release_version.sh	implemented	normative	
 CLI-009	cli	Exit codes	native/src/cli.rs	native/tests/core.rs	implemented	normative	
-CLI-010	cli	Project JSON	native/src/main.rs	native/tests/core.rs#print_project_json	implemented	normative	
+CLI-010	cli	Project JSON	native/src/lib.rs	native/tests/core.rs#print_project_json	implemented	normative	
 LSP-001	lsp	Document sync	native/src/lsp.rs	native/tests/core.rs	implemented	normative	
 LSP-002	lsp	Position encoding	native/src/lsp.rs	native/src/lsp.rs#negotiate_position_encoding	implemented	normative	
 LSP-003	lsp	Rename	native/src/lsp.rs	native/src/lsp.rs#rename_response	implemented	normative	
