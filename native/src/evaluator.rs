@@ -6374,8 +6374,12 @@ mod tests {
         // so a construction-site local shadowed the binding captured
         // where the class was defined (value was 99 instead of 41).
         // Methods already used the defining closure; defaults now do.
+        // Box is defined at top level (class registration is scoped
+        // to the defining function, so a class defined inside a
+        // function is not visible after it returns); construction
+        // inside make() must still read the defining seed.
         let program = parse_program(
-            "fn define():\n    let seed = 41\n    class Box:\n        public let value = seed\n    return 1\nfn make():\n    let seed = 99\n    return new(\"Box\")\nlet defined = define()\nlet box = make()\n",
+            "let seed = 41\nclass Box:\n    public let value = seed\nfn make():\n    let seed = 99\n    return new(\"Box\")\nlet box = make()\n",
         )
         .expect("valid defining-scope field program");
         let mut vars = HashMap::<String, Value>::new();
