@@ -5168,26 +5168,22 @@ fn assign_to_place(
         Expr::Name(name) => frame.try_assign(name, value),
         Expr::Member { target, member } => {
             if let Expr::Name(object_name) = &target.node {
-                let class_name = match vars.get(object_name) {
-                    Some(Value::Object { class_name, .. }) => Some(class_name.clone()),
-                    Some(Value::Map(_)) => None,
-                    Some(_) => return Err("property assignment expects an object".into()),
-                    None => return Err(format!("undefined variable: {object_name}")),
-                };
-                if let Some(class_name) = class_name {
-                    check_field_visibility(&class_name, member, vars, funcs)?;
-                }
-                let object = vars
-                    .get_mut(object_name)
-                    .ok_or(format!("undefined variable: {object_name}"))?;
+                // Resolve the target against the live frame, not the
+                // statement-start `vars` snapshot: the assigned value
+                // (or an index expression) may have called a function
+                // that rebound `object_name`, and writing through the
+                // snapshot would mutate the stale object/map instead.
+                let object = live_var_value(object_name, vars, Some(frame))?
+                    .ok_or_else(|| format!("undefined variable: {object_name}"))?;
                 match object {
-                    Value::Object { fields, .. } => {
+                    Value::Object { class_name, fields } => {
+                        check_field_visibility(&class_name, member, vars, funcs)?;
                         fields.try_borrow_mut()?.insert(member.clone(), value);
                         Ok(())
                     }
-                    Value::Map(values) => {
+                    Value::Map(mut values) => {
                         values.insert(member.clone(), value);
-                        frame.try_assign(object_name, Value::Map(values.clone()))
+                        frame.try_assign(object_name, Value::Map(values))
                     }
                     _ => Err("property assignment expects an object".into()),
                 }
@@ -5260,21 +5256,18 @@ fn execute_ast_program_with_frame(
                     EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
                 };
                 if let Some((object_name, field)) = name.split_once('.') {
-                    let class_name = match vars.get(object_name) {
-                        Some(Value::Object { class_name, .. }) => class_name.clone(),
-                        Some(_) => return Err("property assignment expects an object".into()),
-                        None => return Err(format!("undefined variable: {object_name}")),
+                    // Live-frame target, as in `assign_to_place`: the
+                    // right-hand side may have rebound `object_name`
+                    // (assignments write only the frame), so the
+                    // statement-start `vars` snapshot can name a stale
+                    // object.
+                    let object = live_var_value(object_name, vars, Some(frame))?
+                        .ok_or_else(|| format!("undefined variable: {object_name}"))?;
+                    let Value::Object { class_name, fields } = object else {
+                        return Err("property assignment expects an object".into());
                     };
                     check_field_visibility(&class_name, field, vars, funcs)?;
-                    let object = vars
-                        .get_mut(object_name)
-                        .ok_or(format!("undefined variable: {object_name}"))?;
-                    match object {
-                        Value::Object { fields, .. } => {
-                            fields.try_borrow_mut()?.insert(field.into(), evaluated);
-                        }
-                        _ => return Err("property assignment expects an object".into()),
-                    }
+                    fields.try_borrow_mut()?.insert(field.into(), evaluated);
                 } else {
                     frame.try_assign(name, evaluated)?;
                 }
@@ -6374,6 +6367,51 @@ mod tests {
         let fields = fields.try_borrow().unwrap();
         assert_eq!(fields.get("a"), Some(&Value::Number(10)));
         assert_eq!(fields.get("b"), Some(&Value::Number(11)));
+    }
+
+    #[test]
+    fn member_assignment_target_reads_rebinding_made_by_right_hand_side() {
+        // Regression: `box.b = swap()` resolved `box` from the
+        // statement-start vars snapshot after evaluating the right
+        // hand side, so the write landed on the object `swap` had
+        // already replaced and the live object's `b` stayed 0.
+        let program = parse_program(
+            "class Box:\n    public let a = 1\n    public let b = 0\nlet box = new(\"Box\")\nfn swap():\n    box = new(\"Box\")\n    box.a = 99\n    return 7\nbox.b = swap()\n",
+        )
+        .expect("valid member-assignment program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("member assignment should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("a"), Some(&Value::Number(99)));
+        assert_eq!(fields.get("b"), Some(&Value::Number(7)));
+    }
+
+    #[test]
+    fn index_assignment_through_member_writes_back_to_live_object() {
+        // Same regression through `assign_to_place`: the container
+        // read for `box.items[0]` already resolved live, but the
+        // write-back to `box.items` used the stale snapshot object,
+        // so the live object's list kept the pre-assignment values.
+        let program = parse_program(
+            "class Box:\n    public let items = [1, 2]\nlet box = new(\"Box\")\nfn swap():\n    box = new(\"Box\")\n    box.items = [9, 9]\n    return 7\nbox.items[0] = swap()\n",
+        )
+        .expect("valid index-through-member program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("index assignment through member should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        assert_eq!(
+            fields.try_borrow().unwrap().get("items"),
+            Some(&Value::List(vec![Value::Number(7), Value::Number(9)]))
+        );
     }
 
     #[test]
