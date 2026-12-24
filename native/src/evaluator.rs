@@ -3612,9 +3612,29 @@ pub(crate) fn initialize_object_fields(
         return Err("field initialization expects an object".into());
     };
     let prefix = format!("{class_name}.__field__.");
-    let field_names = funcs
+    // Field defaults must initialize in declaration order: a default
+    // may read an earlier field through `self` (`b = self.a + 1`) or
+    // have observable side effects, so HashMap key order would make
+    // construction nondeterministic. Registration records the
+    // declaration index in the metadata `body[0]` (same convention as
+    // `__parent__`); metadata without an index (legacy paths) sorts
+    // last, by name, so the order is still deterministic.
+    let mut field_names = funcs
         .keys()
         .filter_map(|key| key.strip_prefix(&prefix).map(str::to_string))
+        .map(|field| {
+            let order = funcs
+                .get(&format!("{prefix}{field}"))
+                .and_then(|metadata| metadata.body.first())
+                .and_then(|index| index.parse::<usize>().ok())
+                .unwrap_or(usize::MAX);
+            (order, field)
+        })
+        .collect::<Vec<_>>();
+    field_names.sort();
+    let field_names = field_names
+        .into_iter()
+        .map(|(_, field)| field)
         .collect::<Vec<_>>();
     for field in field_names {
         let metadata = funcs
@@ -4942,6 +4962,7 @@ fn register_ast_class(
             }),
         );
     }
+    let mut field_index = 0usize;
     for statement in &body.statements {
         if let Stmt::Field {
             name: field,
@@ -4964,13 +4985,19 @@ fn register_ast_class(
                     type_params: Vec::new(),
                     return_annotation: annotation.clone(),
                     is_async: false,
-                    body: Vec::new(),
+                    // Declaration index, read by
+                    // `initialize_object_fields` to initialize field
+                    // defaults in declaration order. The AST body
+                    // above is what actually evaluates; `body` lines
+                    // are never executed for field metadata.
+                    body: vec![field_index.to_string()],
                     ast_body: Some(default_body),
                     closure: EnvFrame::child(Rc::clone(frame)),
                 }),
                 funcs,
                 context,
             )?;
+            field_index += 1;
         } else if let Stmt::Function {
             name: method,
             params,
@@ -6275,6 +6302,72 @@ mod tests {
             panic!("me should be the new Inner object");
         };
         assert_eq!(class_name, "Inner");
+    }
+
+    #[test]
+    fn field_defaults_initialize_in_declaration_order() {
+        // Regression: field defaults iterated HashMap keys, so a
+        // default reading an earlier field through `self` (or with
+        // observable side effects) depended on hash order. Defaults
+        // must run in declaration order.
+        let program = parse_program(
+            "class Box:\n    public let a = 1\n    public let b = self.a + 1\n    public let c = self.b + 1\nlet box = new(\"Box\")\n",
+        )
+        .expect("valid field-order program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("field-order program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("a"), Some(&Value::Number(1)));
+        assert_eq!(fields.get("b"), Some(&Value::Number(2)));
+        assert_eq!(fields.get("c"), Some(&Value::Number(3)));
+    }
+
+    #[test]
+    fn field_default_side_effects_follow_declaration_order() {
+        // Same regression, side-effect form: each default calls a
+        // mutating function, so the assigned sequence pins the order
+        // even where no default reads `self`.
+        let program = parse_program(
+            "let x = 0\nfn inc():\n    x = x + 1\n    return x\nclass Seq:\n    public let first = inc()\n    public let second = inc()\n    public let third = inc()\nlet seq = new(\"Seq\")\n",
+        )
+        .expect("valid field side-effect program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("field side-effect program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("seq") else {
+            panic!("seq should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("first"), Some(&Value::Number(1)));
+        assert_eq!(fields.get("second"), Some(&Value::Number(2)));
+        assert_eq!(fields.get("third"), Some(&Value::Number(3)));
+    }
+
+    #[test]
+    fn child_field_default_reads_parent_field() {
+        // Parent fields initialize before child fields (existing
+        // recursion), so a child default may read a parent field
+        // through `self`; declaration order applies within each class.
+        let program = parse_program(
+            "class Base:\n    public let a = 10\nclass Child extends Base:\n    public let b = self.a + 1\nlet child = new(\"Child\")\n",
+        )
+        .expect("valid inheritance field program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("inheritance field program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("child") else {
+            panic!("child should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("a"), Some(&Value::Number(10)));
+        assert_eq!(fields.get("b"), Some(&Value::Number(11)));
     }
 
     #[test]
