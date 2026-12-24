@@ -24,4 +24,4 @@ cargo test --manifest-path native/Cargo.toml --test core typecheck_p0_conformanc
 cargo test --manifest-path native/Cargo.toml --test core typecheck_p1_conformance_tc006_to_tc008 --all-features -- --exact --nocapture
 cargo test --manifest-path native/Cargo.toml --test core typecheck_p1_conformance_tc009_conditional_expression --all-features -- --exact --nocapture
 cargo test --manifest-path native/Cargo.toml --test core typecheck_p1_conformance_tc010_alias_wrapper_narrowing --all-features -- --exact --nocapture
-cargo test --manifest-path native/Cargo.toml --bin zepa lsp_diagnostics_match_cli_type_error_contract --all-features -- --nocapture
+cargo test --manifest-path native/Cargo.toml --lib lsp_diagnostics_match_cli_type_error_contract --all-features -- --nocapture
