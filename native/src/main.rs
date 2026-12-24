@@ -1538,7 +1538,7 @@ fn validate_function_returns(source: &str, file: &Path) -> Result<(), String> {
         } else {
             static_expr_type(expression, vars, &signatures).unwrap_or_else(|| "any".into())
         };
-        if !annotation_matches(expected, &actual) {
+        if !annotation_matches_expression(expected, &actual, expression) {
             return Err(format!(
                 "TypeError at {}:{}: return from '{}' expects {}, got {}",
                 file.display(),
@@ -1855,6 +1855,23 @@ fn infer_static_call_bindings(
     Some(bindings)
 }
 
+/// `annotation_matches`, plus the empty list literal: `[]` and a
+/// heterogeneous literal both infer `list<any>`, but only `[]` has
+/// no element that could disagree with the element type its
+/// context fixes, so only the literal itself may take that type.
+/// A heterogeneous literal stays `list<any>` and is rejected
+/// against `list<T>` by the plain check above.
+fn annotation_matches_expression(expected: &str, actual: &str, expression: &str) -> bool {
+    if annotation_matches(expected, actual) {
+        return true;
+    }
+    let expression = expression.trim();
+    expected.trim().starts_with("list<")
+        && expression.starts_with('[')
+        && expression.ends_with(']')
+        && expression[1..expression.len() - 1].trim().is_empty()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn validate_static_call(
     name: &str,
@@ -1910,7 +1927,7 @@ fn validate_static_call(
             if let Some(actual) = static_expr_type(arg, vars, signatures) {
                 let expected = substitute_generic_annotation(expected, &bindings, 0)
                     .unwrap_or_else(|| expected.to_string());
-                if !annotation_matches(&expected, &actual) {
+                if !annotation_matches_expression(&expected, &actual, arg) {
                     return Err(format!(
                         "TypeError at {}:{}:{}: argument '{}' for '{}' expects {}, got {}",
                         file.display(),
@@ -2202,7 +2219,7 @@ fn validate_function_calls(
                                 expected
                             ));
                         }
-                        if !annotation_matches(expected, &kind) {
+                        if !annotation_matches_expression(expected, &kind, right) {
                             return Err(format!(
                                 "TypeError at {}:{}:1: variable '{}' expects {}, got {}",
                                 file.display(),
@@ -2228,7 +2245,7 @@ fn validate_function_calls(
                 if !name.contains(' ') && !name.contains('(') {
                     if let Some(kind) = static_expr_type(right, &vars, &signatures) {
                         if let Some(expected) = vars.get(name) {
-                            if !annotation_matches(expected, &kind) {
+                            if !annotation_matches_expression(expected, &kind, right) {
                                 return Err(format!(
                                     "TypeError at {}:{}:1: variable '{}' expects {}, got {}",
                                     file.display(),
@@ -2761,6 +2778,31 @@ mod zepa_error_tests {
         // from `option_none()` / `[]`, in either argument order.
         let source = "fn pick<T>(first: option<T>, second: T) -> T:\n    return second\nassert(pick(option_none(), 7) == 7, \"option_none must not pin T to any\")\nfn first_or<T>(items: list<T>, fallback: T) -> T:\n    return fallback\nassert(first_or([], 7) == 7, \"empty list must not pin T to any\")\nfn fallback_first<T>(fallback: T, items: list<T>) -> T:\n    return fallback\nassert(fallback_first(7, []) == 7, \"concrete binding must survive a later empty list\")\n";
         run_checked(source, Path::new(".")).expect("generic any bindings are tentative");
+    }
+
+    #[test]
+    fn empty_list_takes_context_type_but_heterogeneous_does_not() {
+        // `[]` and `[1, "wrong"]` both infer `list<any>`; only the
+        // empty literal may take the element type its context fixes.
+        let valid = "let numbers: list<number> = []\nfn first_or<T>(items: list<T>, fallback: T) -> T:\n    return fallback\nlet picked: number = first_or([], 7)\nlet other: number = first_or([1, 2], 7)\nnumbers = []\n";
+        validate_function_calls(valid, Path::new("main.zp"), &HashMap::new())
+            .expect("empty list takes the context element type");
+        let returns = "fn empty() -> list<number>:\n    return []\n";
+        validate_function_returns(returns, Path::new("main.zp"))
+            .expect("returned empty list takes the declared element type");
+        let invalid_let = "let numbers: list<number> = [1, \"wrong\"]\n";
+        let error = validate_function_calls(invalid_let, Path::new("main.zp"), &HashMap::new())
+            .expect_err("heterogeneous literal must not pass as list<number>");
+        assert!(
+            error.contains("expects list<number>, got list<any>"),
+            "{error}"
+        );
+        let invalid_arg = "fn first_or<T>(items: list<T>, fallback: T) -> T:\n    return fallback\nlet picked: number = first_or([1, \"wrong\"], 7)\n";
+        validate_function_calls(invalid_arg, Path::new("main.zp"), &HashMap::new())
+            .expect_err("heterogeneous argument must not pass as list<number>");
+        let invalid_return = "fn bad() -> list<number>:\n    return [1, \"wrong\"]\n";
+        validate_function_returns(invalid_return, Path::new("main.zp"))
+            .expect_err("heterogeneous return must not pass as list<number>");
     }
 
     #[test]
