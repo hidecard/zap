@@ -94,13 +94,13 @@ jobs:
           cargo test --manifest-path native/Cargo.toml --test core typecheck_p1_conformance_tc010_alias_wrapper_narrowing --all-features -- --exact --nocapture
 
       - name: Run CLI/LSP diagnostic parity regression
-        run: cargo test --manifest-path native/Cargo.toml --bin zepa lsp_diagnostics_match_cli_type_error_contract --all-features -- --nocapture
+        run: cargo test --manifest-path native/Cargo.toml --lib lsp_diagnostics_match_cli_type_error_contract --all-features -- --nocapture
 
       - name: Run security property corpus
         run: cargo test --manifest-path native/Cargo.toml security_property --all-features
 
       - name: Run registry transport edge-case corpus
-        run: cargo test --manifest-path native/Cargo.toml --bin zepa registry_client --all-features -- --nocapture
+        run: cargo test --manifest-path native/Cargo.toml --lib registry_client --all-features -- --nocapture
 
       - name: Run filesystem confinement corpus
         run: cargo test --manifest-path native/Cargo.toml filesystem_builtins --all-features
@@ -117,7 +117,7 @@ jobs:
           cargo test --manifest-path native/Cargo.toml async_process_adapter --all-features
 
       - name: Run forced process cancellation tests
-        run: "cargo test --manifest-path native/Cargo.toml --bin zepa async_runtime::tests::async_process_cancellation_terminates_child --all-features -- --exact --nocapture"
+        run: "cargo test --manifest-path native/Cargo.toml --lib async_runtime::tests::async_process_cancellation_terminates_child --all-features -- --exact --nocapture"
 
       - name: Run authenticated registry service tests
         run: "cargo test --manifest-path native/Cargo.toml registry_service --all-features"
