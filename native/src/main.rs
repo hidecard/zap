@@ -1763,8 +1763,17 @@ fn infer_generic_substitution(
     let expected = expected.trim();
     let actual = actual.trim();
     if type_params.iter().any(|parameter| parameter == expected) {
+        // `any` is the inference result for a value with no element
+        // type yet (`option_none()` -> `option<any>`, `[]` ->
+        // `list<any>`), so it binds tentatively: a later concrete
+        // actual overwrites it, and it never displaces one.
         if let Some(bound) = bindings.get(expected) {
-            return bound == actual;
+            if bound == actual || actual == "any" {
+                return true;
+            }
+            if bound != "any" {
+                return false;
+            }
         }
         bindings.insert(expected.to_string(), actual.to_string());
         return true;
@@ -2688,6 +2697,71 @@ mod zepa_error_tests {
         let source = "fn keep_result<T>(value: result<T, text>) -> result<T, text>:\n    return value\nlet checked: result<number, text> = keep_result(ok(7))\nassert(is_ok(checked), \"generic result parameter must keep the ok wrapper\")\nassert(unwrap(checked) == 7, \"generic result parameter must keep the ok payload\")\n";
         run_checked(source, Path::new("."))
             .expect("generic result<T, text> parameter accepts ok(7)");
+    }
+
+    #[test]
+    fn generic_substitution_any_binding_is_tentative() {
+        let type_params = vec!["T".to_string()];
+        // `option_none()` infers `option<any>`: the `any` must not
+        // pin `T`, so a later concrete actual still binds.
+        let mut bindings = HashMap::new();
+        assert!(infer_generic_substitution(
+            "option<T>",
+            "option<any>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert!(infer_generic_substitution(
+            "T",
+            "number",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        // Concrete first: a later `any` keeps the concrete binding.
+        let mut bindings = HashMap::new();
+        assert!(infer_generic_substitution(
+            "T",
+            "number",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert!(infer_generic_substitution(
+            "list<T>",
+            "list<any>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        // Two different concrete actuals still conflict.
+        let mut bindings = HashMap::new();
+        assert!(infer_generic_substitution(
+            "T",
+            "number",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert!(!infer_generic_substitution(
+            "T",
+            "text",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+    }
+
+    #[test]
+    fn generic_pick_accepts_option_none_and_empty_list() {
+        // The element type comes from the concrete argument, not
+        // from `option_none()` / `[]`, in either argument order.
+        let source = "fn pick<T>(first: option<T>, second: T) -> T:\n    return second\nassert(pick(option_none(), 7) == 7, \"option_none must not pin T to any\")\nfn first_or<T>(items: list<T>, fallback: T) -> T:\n    return fallback\nassert(first_or([], 7) == 7, \"empty list must not pin T to any\")\nfn fallback_first<T>(fallback: T, items: list<T>) -> T:\n    return fallback\nassert(fallback_first(7, []) == 7, \"concrete binding must survive a later empty list\")\n";
+        run_checked(source, Path::new("."))
+            .expect("generic any bindings are tentative");
     }
 
     #[test]

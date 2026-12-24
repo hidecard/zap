@@ -343,7 +343,9 @@ pub(crate) fn annotation_matches(expected: &str, actual: &str) -> bool {
     if expected_base != actual_base {
         return false;
     }
-    if actual_base == "option" && actual_inner == "any" {
+    if (actual_base == "option" || actual_base == "list") && actual_inner == "any" {
+        // `option_none()` and `[]` carry no element type yet, so they
+        // match any element type the context fixes.
         return true;
     }
     let (Some(expected_args), Some(actual_args)) = (
@@ -502,6 +504,9 @@ mod tests {
         ));
         assert!(annotation_matches("list<any>", "list<text>"));
         assert!(!annotation_matches("list<number>", "list<text>"));
+        assert!(annotation_matches("list<number>", "list<any>"));
+        assert!(annotation_matches("option<number>", "option<any>"));
+        assert!(!annotation_matches("list<number>", "option<any>"));
     }
 
     #[test]

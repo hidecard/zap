@@ -4605,8 +4605,17 @@ fn infer_runtime_substitution(
     let expected = expected.trim();
     let actual = actual.trim();
     if type_params.iter().any(|parameter| parameter == expected) {
+        // `any` is the inference result for a value with no element
+        // type yet (`option_none()` -> `option<any>`, `[]` ->
+        // `list<any>`), so it binds tentatively: a later concrete
+        // actual overwrites it, and it never displaces one.
         if let Some(bound) = bindings.get(expected) {
-            return bound == actual;
+            if bound == actual || actual == "any" {
+                return true;
+            }
+            if bound != "any" {
+                return false;
+            }
         }
         bindings.insert(expected.to_string(), actual.to_string());
         return true;
@@ -8509,6 +8518,55 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         assert!(!infer_runtime_substitution(
             "option<T>",
             "option<number, text>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+    }
+
+    #[test]
+    fn runtime_substitution_any_binding_is_tentative() {
+        let type_params = vec!["T".to_string()];
+        // The runtime annotation of `option_none()` is
+        // `option<any>`; it must not pin `T` against a later
+        // concrete actual.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "option<T>",
+            "option<any>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert!(infer_runtime_substitution(
+            "T",
+            "number",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        // Concrete first: a later `any` keeps the concrete binding,
+        // and two concrete actuals still conflict.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "T",
+            "number",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert!(infer_runtime_substitution(
+            "list<T>",
+            "list<any>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        assert!(!infer_runtime_substitution(
+            "T",
+            "text",
             &type_params,
             &mut bindings,
             0,
