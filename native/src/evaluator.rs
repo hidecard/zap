@@ -902,12 +902,18 @@ fn direct_builtin_with_context_inner(
         }
         "keys" => {
             expect(1)?;
-            match &args[0] {
-                Value::Map(values) => Ok(Some(Value::List(
-                    values.keys().cloned().map(Value::Text).collect(),
-                ))),
-                _ => Err("keys expects a map".into()),
-            }
+            let Value::Map(values) = &args[0] else {
+                return Err("keys expects a map".into());
+            };
+            // Maps are HashMaps, so raw key iteration order varies
+            // between runs. Sort, matching `entries` below and the
+            // sorted-keys map-order contract, so `keys` (catalogued
+            // as a pure/deterministic builtin) is reproducible.
+            let mut keys = values.keys().cloned().collect::<Vec<_>>();
+            keys.sort();
+            Ok(Some(Value::List(
+                keys.into_iter().map(Value::Text).collect(),
+            )))
         }
         "entries" => {
             expect(1)?;
@@ -6613,7 +6619,7 @@ mod tests {
     #[test]
     fn collection_iteration_helpers_are_deterministic() {
         let program = parse_program(
-            "let pairs = entries({b: 2, a: 1})\nlet indexed = enumerate([\"é\", \"zap\"])\n",
+            "let pairs = entries({b: 2, a: 1})\nlet names = keys({b: 2, a: 1, c: 3})\nlet indexed = enumerate([\"é\", \"zap\"])\n",
         )
         .expect("valid collection helper program");
         let mut vars = HashMap::<String, Value>::new();
@@ -6630,6 +6636,14 @@ mod tests {
                 if entry.get("key") == Some(&Value::Text("a".into()))
                     && entry.get("value") == Some(&Value::Number(1))
         ));
+        assert_eq!(
+            vars.get("names"),
+            Some(&Value::List(vec![
+                Value::Text("a".into()),
+                Value::Text("b".into()),
+                Value::Text("c".into()),
+            ]))
+        );
         let Value::List(indexed) = vars.get("indexed").expect("enumerate result") else {
             panic!("enumerate should return a list");
         };
