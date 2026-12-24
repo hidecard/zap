@@ -572,7 +572,7 @@ run_contract_validation() {
   bash scripts/test_platform_archive.sh
   pass "platform archive determinism regression passed"
 
-  cargo test --manifest-path native/Cargo.toml --bin zepa registry_client --all-features -- --nocapture
+  cargo test --manifest-path native/Cargo.toml --lib registry_client --all-features -- --nocapture
   pass "registry transport edge-case corpus passed"
 
   bash scripts/test_benchmark_regression.sh
