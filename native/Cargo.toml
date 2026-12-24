@@ -7,14 +7,26 @@ description = "Standalone native runtime for Zepa"
 [[bin]]
 name = "zepa"
 path = "src/main.rs"
+required-features = ["host"]
+
+[lib]
+name = "zepa_native"
+path = "src/lib.rs"
+
+[features]
+default = ["host"]
+# Host-only capabilities: SQLite (rusqlite/bundled C) and HTTP/TLS (ureq).
+# The WASM playground builds with --no-default-features; host builtins
+# then fail closed instead of linking native code.
+host = ["dep:rusqlite", "dep:ureq"]
 
 [dependencies]
 base64 = "0.22"
 serde_json = "1"
 regex = "1"
 sha2 = "0.10"
-rusqlite = { version = "0.41.1", features = ["bundled"] }
-ureq = { version = "=2.12.1", default-features = false, features = ["tls"] }
+rusqlite = { version = "0.41.1", features = ["bundled"], optional = true }
+ureq = { version = "=2.12.1", default-features = false, features = ["tls"], optional = true }
 
 [dev-dependencies]
 rcgen = "=0.13.2"

@@ -57,11 +57,19 @@ fn enter_workspace(context: &mut ExecutionContext, base: &Path) -> Result<(), St
     if context.state().workspace_root().is_some() {
         return Ok(());
     }
-    let root = fs::canonicalize(base)
-        .map_err(|error| format!("workspace root is not accessible: {error}"))?;
-    if !root.is_dir() {
-        return Err("workspace root must be a directory".into());
-    }
+    #[cfg(feature = "host")]
+    let root = {
+        let root = fs::canonicalize(base)
+            .map_err(|error| format!("workspace root is not accessible: {error}"))?;
+        if !root.is_dir() {
+            return Err("workspace root must be a directory".into());
+        }
+        root
+    };
+    // Browser: no filesystem; the workspace root is a logical label only
+    // and every filesystem builtin is capability-blocked.
+    #[cfg(not(feature = "host"))]
+    let root = base.to_path_buf();
     context.state_mut().set_workspace_root(root);
     Ok(())
 }
@@ -1232,7 +1240,15 @@ fn direct_builtin_with_context_inner(
 }
 
 fn untrusted_mode() -> bool {
-    crate::env_compat::env_var("ZEPA_UNTRUSTED").as_deref() == Ok("1")
+    // Browser/WASM build: host capabilities are always disabled.
+    #[cfg(not(feature = "host"))]
+    {
+        true
+    }
+    #[cfg(feature = "host")]
+    {
+        crate::env_compat::env_var("ZEPA_UNTRUSTED").as_deref() == Ok("1")
+    }
 }
 
 fn require_capability(capability: &str) -> Result<(), String> {
@@ -1494,11 +1510,18 @@ fn direct_system_builtin_with_context(
             if !args.is_empty() {
                 return Err(format!("now expects 0 arguments, got {}", args.len()));
             }
-            let seconds = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_err(|_| "system clock is before Unix epoch".to_string())?
-                .as_secs() as i64;
-            Ok(Some(Value::Number(seconds)))
+            #[cfg(not(feature = "host"))]
+            {
+                return Err("now is not available in the browser build".into());
+            }
+            #[cfg(feature = "host")]
+            {
+                let seconds = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_err(|_| "system clock is before Unix epoch".to_string())?
+                    .as_secs() as i64;
+                Ok(Some(Value::Number(seconds)))
+            }
         }
         "sleep" => {
             if args.len() != 1 {
@@ -1515,6 +1538,9 @@ fn direct_system_builtin_with_context(
                     "sleep exceeds the {MAX_SLEEP_MILLISECONDS} millisecond limit"
                 ));
             }
+            #[cfg(not(feature = "host"))]
+            return Err("sleep is not available in the browser build".into());
+            #[cfg(feature = "host")]
             std::thread::sleep(std::time::Duration::from_millis(milliseconds as u64));
             Ok(Some(Value::None))
         }
@@ -1653,9 +1679,16 @@ fn configuration_path(name: &str) -> Result<String, String> {
 }
 
 pub(crate) fn utc_now_value() -> Result<Value, String> {
+    #[cfg(not(feature = "host"))]
+    {
+        return Err("utc_now is not available in the browser build".into());
+    }
+    #[cfg(feature = "host")]
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| format!("utc_now failed: {error}"))?;
+    #[cfg(not(feature = "host"))]
+    let elapsed = std::time::Duration::ZERO;
     let unix_seconds = i64::try_from(elapsed.as_secs())
         .map_err(|_| "utc_now timestamp exceeds integer range".to_string())?;
     let unix_millis = i64::try_from(elapsed.as_millis())
@@ -3153,6 +3186,12 @@ fn validate_network_destination_for_mode(
     resolved_network_destination_for_mode(host, port, restricted).map(|_| ())
 }
 
+#[cfg(not(feature = "host"))]
+fn http_request(_args: &[Value]) -> Result<Value, String> {
+    Err("http_request is not available in the browser build".into())
+}
+
+#[cfg(feature = "host")]
 fn http_request(args: &[Value]) -> Result<Value, String> {
     require_capability("network access")?;
     if args.len() != 2 && args.len() != 3 {
@@ -5315,11 +5354,7 @@ fn execute_ast_program_with_frame(
             Stmt::Say(value) => {
                 let rendered =
                     ast_expression_with_context(value, vars, Some(frame), funcs, context)?.show();
-                context
-                    .state_mut()
-                    .memory_budget_mut()
-                    .reserve_output(rendered.len() as u64 + 1)?;
-                println!("{rendered}");
+                context.state_mut().emit_line(&rendered)?;
                 Flow::Continue
             }
             Stmt::Raise(value) => Flow::Raise(ast_expression_with_context(
@@ -6009,11 +6044,7 @@ pub(crate) fn execute_lines_with_context(
         }
         if let Some(x) = line.strip_prefix("say ") {
             let rendered = expression_with_context(x, vars, funcs, context)?.show();
-            context
-                .state_mut()
-                .memory_budget_mut()
-                .reserve_output(rendered.len() as u64 + 1)?;
-            println!("{rendered}");
+            context.state_mut().emit_line(&rendered)?;
             i += 1;
             continue;
         }
@@ -6037,7 +6068,9 @@ pub(crate) fn execute_lines_with_context(
                     flow => return Ok(flow),
                 }
             } else {
-                println!("[Zepa native] module declared: {spec}");
+                context
+                    .state_mut()
+                    .emit_line(&format!("[Zepa native] module declared: {spec}"))?;
             }
             i += 1;
             continue;

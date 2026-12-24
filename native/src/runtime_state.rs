@@ -473,6 +473,9 @@ pub(crate) struct RuntimeState {
     /// the nearest enclosing `try`/`except` so the binding receives the
     /// original value, not its rendered text.
     pending_raise: Option<Value>,
+    /// Optional capture sink for `say` output (browser/WASM embedding).
+    /// None = print to stdout, the CLI behaviour.
+    output_sink: Option<Rc<RefCell<String>>>,
 }
 
 impl Default for RuntimeState {
@@ -497,7 +500,27 @@ impl RuntimeState {
             atomic_write_counter: AtomicU64::new(0),
             web_request_ids: AtomicU64::new(1),
             pending_raise: None,
+            output_sink: None,
         }
+    }
+
+    pub(crate) fn set_output_sink(&mut self, sink: Rc<RefCell<String>>) {
+        self.output_sink = Some(sink);
+    }
+
+    /// Emit one `say` line: reserve output budget, then capture or print.
+    pub(crate) fn emit_line(&mut self, rendered: &str) -> Result<(), String> {
+        self.memory_budget
+            .reserve_output(rendered.len() as u64 + 1)?;
+        match &self.output_sink {
+            Some(sink) => {
+                let mut buffer = sink.borrow_mut();
+                buffer.push_str(rendered);
+                buffer.push('\n');
+            }
+            None => println!("{rendered}"),
+        }
+        Ok(())
     }
 
     pub(crate) fn reset_for_run(&mut self) {
