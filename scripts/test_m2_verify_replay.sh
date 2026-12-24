@@ -69,7 +69,7 @@ manifest_sha256=$(sha256_file "$manifest")
 
 ZEPA_CORPUS_SEED="$SEED" ZEPA_CORPUS_ROUNDS="$ROUNDS" cargo test \
   --manifest-path "$MANIFEST" \
-  --bin zepa \
+  --lib \
   --all-features \
   corpus::tests::replayable_failure_corpus_is_seeded_panic_free_and_deterministic \
   -- --exact --nocapture 2>&1 | tee "$LOG" || {
