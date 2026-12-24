@@ -1,0 +1,15 @@
+name: Bug report
+description: Report a Zepa bug
+labels: [bug, needs-repro]
+body:
+  - type: input
+    id: version
+    attributes: {label: "zepa --version"}
+    validations: {required: true}
+  - type: textarea
+    id: repro
+    attributes: {label: "Minimal .zp repro", render: zepa}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: "Expected vs actual"}

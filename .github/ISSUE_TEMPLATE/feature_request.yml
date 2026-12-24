@@ -1,0 +1,10 @@
+name: Feature request
+description: Suggest a Zepa feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: "Problem / use case"}
+  - type: textarea
+    id: proposal
+    attributes: {label: "Proposal (example .zp if possible)"}
