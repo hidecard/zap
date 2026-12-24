@@ -212,3 +212,16 @@ Zepa သည် ယခု **compiler maturity phase** တွင်ရှိသည
 ## License
 
 Zepa ကို [MIT License](LICENSE) အောက်တွင် ဖြန့်ချိထားပါသည်။
+
+## SDK များ (v0.2.0, live)
+
+Official SDK များသည် `zepa` CLI ကို wrap လုပ်ထားသည် (Zepa v2.12.0 ကို အရင် install လုပ်ပါ; SDK ထဲတွင် binary မပါပါ):
+
+| Language | Install | Registry |
+| --- | --- | --- |
+| JavaScript / TypeScript | `npm install @zepalang/sdk` | [npm](https://www.npmjs.com/package/@zepalang/sdk) |
+| Python | `pip install zepa-sdk` | [PyPI](https://pypi.org/project/zepa-sdk/) |
+| Rust | `cargo add zepa-sdk` | [crates.io](https://crates.io/crates/zepa-sdk) |
+| Go | `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` | [GitHub](https://github.com/ZepaLang-Dev/zepa-sdk-go/releases/tag/v0.2.0) |
+
+Announcement: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36)။ Honest status: shipped CLI သည် Rust reference ပင် ဖြစ်သည် (`self_hosted=false`); B4 acceptance-contract certification ကို အရင် Zap အမည်ဖြင့် ရရှိခဲ့ပြီး rename နောက် full B4 evidence ကို ပြန်လည်ရယူနေဆဲဖြစ်ကာ full-green/B4 ဟု မဆိုသေးပါ။

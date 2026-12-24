@@ -158,6 +158,19 @@ Zepa follows an AI-native development roadmap: first complete compiler correctne
 | Roadmap and planning | [Roadmap](docs/ROADMAP_EN.md) · [Repository structure](docs/REPO_STRUCTURE.md) · [B4 certification plan](docs/B4_CERTIFICATION_ACTION_PLAN.md) · [Database strategy](docs/DATABASE_PROVIDER_STRATEGY_EN.md) · [Adoption tracker](docs/M7_ADOPTION_TRACKER.md) |
 | Burmese documentation navigation | [မြန်မာ documentation hub](docs/DOCUMENTATION_NAVIGATION_MM.md) |
 
+## SDKs (v0.2.0, live)
+
+Official SDKs wrap the `zepa` CLI (install Zepa v2.12.0 first; SDKs do not bundle the binary):
+
+| Language | Install | Registry |
+| --- | --- | --- |
+| JavaScript / TypeScript | `npm install @zepalang/sdk` | [npm](https://www.npmjs.com/package/@zepalang/sdk) |
+| Python | `pip install zepa-sdk` | [PyPI](https://pypi.org/project/zepa-sdk/) |
+| Rust | `cargo add zepa-sdk` | [crates.io](https://crates.io/crates/zepa-sdk) |
+| Go | `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` | [GitHub](https://github.com/ZepaLang-Dev/zepa-sdk-go/releases/tag/v0.2.0) |
+
+Announcement: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36). Honest status: shipped CLI is still the Rust reference (`self_hosted=false`); B4 acceptance-contract certification was earned under the former Zap name and post-rename full B4 evidence is still being re-earned — not claimed as full-green/B4 yet.
+
 ## AI-Native CLI Essentials
 
 ```bash
