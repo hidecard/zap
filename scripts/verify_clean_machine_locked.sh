@@ -8,7 +8,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 cargo build --manifest-path "$NATIVE_DIR/Cargo.toml" --release --locked >/dev/null
 cargo test --manifest-path "$NATIVE_DIR/Cargo.toml" cache_write_and_verification_use_checksum_path --locked >/dev/null
-cargo test --manifest-path "$NATIVE_DIR/Cargo.toml" --bin zepa lockfile_security_tests --locked >/dev/null
+cargo test --manifest-path "$NATIVE_DIR/Cargo.toml" --lib lockfile_security_tests --locked >/dev/null
 ZEPA="$NATIVE_DIR/target/release/zepa"
 PROJECT="$WORK/project"
 CLEAN="$WORK/clean"
