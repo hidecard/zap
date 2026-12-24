@@ -273,7 +273,7 @@ This matrix is the single source of truth for which implementation module owns e
 | CLI-007 | zepa lint command | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
 | CLI-008 | zepa --version output | `native/src/cli.rs` | `scripts/validate_release_version.sh` | implemented | normative | |
 | CLI-009 | CLI exit codes (0/1/2) | `native/src/cli.rs` | `native/tests/core.rs` | implemented | normative | |
-| CLI-010 | Project JSON output | `native/src/main.rs` | `native/tests/core.rs#print_project_json` | implemented | normative | |
+| CLI-010 | Project JSON output | `native/src/lib.rs` | `native/tests/core.rs#print_project_json` | implemented | normative | |
 | LSP-001 | LSP document sync (full/incremental) | `native/src/lsp.rs` | `native/tests/core.rs` | implemented | normative | |
 | LSP-002 | LSP position encoding negotiation | `native/src/lsp.rs` | `native/src/lsp.rs#negotiate_position_encoding` | implemented | normative | |
 | LSP-003 | LSP rename (file-local scope-aware) | `native/src/lsp.rs` | `native/src/lsp.rs#rename_response` | implemented | normative | |
