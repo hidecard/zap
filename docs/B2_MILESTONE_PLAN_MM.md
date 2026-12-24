@@ -3,7 +3,7 @@
 **Created:** 2026-08-31  
 **Current stage:** B1 lexer milestone reached; B2 remains candidate/provisional  
 **Target:** B2 Zepa-owned type checker and validated typed IR  
-**Source plan:** `pasted_content.txt` နှင့် `SECTION_A_NEXT10_QUEUE.md`
+**Source plan:** `pasted_content.txt`
 
 ## ရည်ရွယ်ချက်
 

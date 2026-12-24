@@ -344,6 +344,14 @@ pub(crate) fn annotation_matches(expected: &str, actual: &str) -> bool {
         return false;
     }
     if actual_base == "option" && actual_inner == "any" {
+        // `option_none()` carries no element type yet, so it matches
+        // any element type the context fixes. `list<any>` must not
+        // do the same here: a heterogeneous literal (`[1, "wrong"]`)
+        // also infers `list<any>`, and accepting it against
+        // `list<number>` would mask the element that disagrees. The
+        // empty literal `[]` is accepted at the expression site
+        // instead, where it can be told apart from a heterogeneous
+        // one (see `annotation_matches_expression` in main.rs).
         return true;
     }
     let (Some(expected_args), Some(actual_args)) = (
@@ -502,6 +510,12 @@ mod tests {
         ));
         assert!(annotation_matches("list<any>", "list<text>"));
         assert!(!annotation_matches("list<number>", "list<text>"));
+        // `list<any>` is also what a heterogeneous literal infers,
+        // so it must not match a concrete element type here; the
+        // empty literal is accepted at its expression site.
+        assert!(!annotation_matches("list<number>", "list<any>"));
+        assert!(annotation_matches("option<number>", "option<any>"));
+        assert!(!annotation_matches("list<number>", "option<any>"));
     }
 
     #[test]

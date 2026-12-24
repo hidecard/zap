@@ -1,6 +1,6 @@
 # Parser fuzz corpus
 
-Release line: v2.11.19
+Release line: v2.12.0
 
 ## 1. Contract
 For any source bytes, `zepa check --json <project>` terminates

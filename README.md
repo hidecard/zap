@@ -22,13 +22,13 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
 
 | Item | Status |
 |---|---|
-| Current release line | `v2.11.19` |
+| Current release line | `v2.12.0` |
 | Source files | `.zp`, commonly `main.zp` |
 | Project manifest | `zepa.toml` |
 | Lockfile | `zepa.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64, Windows x86_64, macOS ARM64 |
-| Bootstrap stage | **B4 certified (acceptance-contract scope)** — genuine Zepa-produced-seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324); Rust remains reference owner of complete semantics (see boundary below) |
+| Bootstrap stage | **B4 certified (acceptance-contract scope, earned under the former Zap name)** — genuine seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324); post-rename evidence is being re-earned in CI and is not claimed certified until a full post-rename run passes; Rust remains reference owner of complete semantics (`self_hosted=false`, see boundary below) |
 | Reference implementation | Rust native CLI/runtime remains the owner of complete semantics |
 | License | MIT |
 | Repository | [github.com/hidecard/zepa](https://github.com/hidecard/zepa) |
@@ -37,12 +37,14 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
 
 ## Install the AI-Native Programming Language
 
-Download the archive matching your operating system and CPU architecture from the [v2.11.19 release page](https://github.com/hidecard/zepa/releases/tag/v2.11.19), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.11.19; Intel Mac users build from source (Development below).
+> **v2.12.0 naming note:** v2.12.0 is the first **Zepa**-named release (`zepa-2.12.0-…` archives, `zepa` executable). The previous release, v2.11.19, was published under the former **Zap** name (`zap-2.11.19-…` / `zap`). Legacy `zap.toml`/`ZAP_*` remain readable as fallbacks. The VS Code extension is **ZepaLang for VS Code 0.1.1** on the Marketplace (extension ID unchanged).
+
+Download the archive matching your operating system and CPU architecture from the [v2.12.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.12.0), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.12.0; Intel Mac users build from source (Development below).
 
 ### Linux
 
 ```bash
-tar -xzf zepa-2.11.19-linux-x86_64.tar.gz
+tar -xzf zepa-2.12.0-linux-x86_64.tar.gz
 cd zepa
 bash install.sh
 zepa --version
@@ -51,7 +53,7 @@ zepa --version
 ### macOS ARM64
 
 ```bash
-tar -xzf zepa-2.11.19-macos-arm64.tar.gz
+tar -xzf zepa-2.12.0-macos-arm64.tar.gz
 cd zepa
 chmod +x install.sh
 ./install.sh
@@ -60,7 +62,7 @@ zepa --version
 
 ### Windows
 
-The expected archive is `zepa-2.11.19-windows-x86_64.zip`.
+The expected archive is `zepa-2.12.0-windows-x86_64.zip`.
 
 ```bat
 cd C:\Zepa
@@ -141,7 +143,7 @@ The language includes text, numbers, booleans, lists, maps, objects, functions, 
 
 ## AI-Native Developer Documentation
 
-Zepa follows an AI-native development roadmap: first complete compiler correctness and B4 self-hosting, then strengthen language/runtime reliability, developer tooling, machine-readable project interfaces, permission-aware agent tools, real-world application workflows, provider-neutral AI contracts, and community adoption. The roadmap does not treat scaffolding as production readiness. See the [AI-native roadmap](docs/ROADMAP_EN.md), [remaining implementation plan](TODO_REMAINING_PLAN.md), and [current status](docs/CURRENT_STATUS_EN.md).
+Zepa follows an AI-native development roadmap: first complete compiler correctness and B4 self-hosting, then strengthen language/runtime reliability, developer tooling, machine-readable project interfaces, permission-aware agent tools, real-world application workflows, provider-neutral AI contracts, and community adoption. The roadmap does not treat scaffolding as production readiness. See the [AI-native roadmap](docs/ROADMAP_EN.md) and [current status](docs/CURRENT_STATUS_EN.md).
 
 | Need | Start here |
 |---|---|
@@ -224,9 +226,13 @@ cargo test --locked --manifest-path native/Cargo.toml --test examples
 
 Before contributing, run `make doctor` to distinguish missing environment prerequisites from test failures, then run the documentation, Web scaffold, release-version, VS Code asset, and LSP parity validators described in the [documentation hub](docs/DOCUMENTATION_NAVIGATION_EN.md). The repository uses `master` as the integrated baseline; stale merged branches are pruned only after their changes are present in `master`, while active review branches remain subject to their pull requests. See the [branch hygiene and merge record](docs/BRANCH_HYGIENE_EN.md) before merging or deleting a branch.
 
+## Contributing
+
+Contributions are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), and [SUPPORT.md](SUPPORT.md). Questions and ideas go to [Discussions](https://github.com/hidecard/zepa/discussions); starter tasks are labelled [`good first issue`](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Security reports follow [SECURITY.md](SECURITY.md) — never a public issue.
+
 ## Release provenance
 
-The current source baseline is v2.11.19. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zepa/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
+The current source baseline is v2.12.0. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zepa/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
 
 ## License
 

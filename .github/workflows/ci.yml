@@ -5,17 +5,29 @@ on:
     branches:
       - master
       - main
+    tags:
+      - 'v*'
+    # Patch-apply staging commits only add a root *.patch; the bot apply
+    # commit does not trigger CI and the final head is dispatched manually.
+    paths-ignore:
+      - '*.patch'
   pull_request:
     branches:
       - master
       - main
+  # Full-evidence tier: nightly 02:00 Asia/Yangon (19:30 UTC), on v* tags,
+  # and on manual dispatch. Plain master pushes run the fast tier only:
+  # quality shards + Build x3 + C Backend Linux. No gate is deleted; the
+  # heavy evidence jobs move to the full tier (see CI tier notes).
+  schedule:
+    - cron: '30 19 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: zepa-ci-${{ github.workflow }}-${{ github.ref }}
+  group: zepa-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -105,7 +117,7 @@ jobs:
           cargo test --manifest-path native/Cargo.toml async_process_adapter --all-features
 
       - name: Run forced process cancellation tests
-        run: "cargo test --manifest-path native/Cargo.toml forced_cancellation --all-features"
+        run: "cargo test --manifest-path native/Cargo.toml --bin zepa async_runtime::tests::async_process_cancellation_terminates_child --all-features -- --exact --nocapture"
 
       - name: Run authenticated registry service tests
         run: "cargo test --manifest-path native/Cargo.toml registry_service --all-features"
@@ -1160,6 +1172,12 @@ jobs:
 
   b4-platform-evidence:
     name: B4 Platform Evidence ${{ matrix.name }}
+    # Full tier only (nightly / v* tag / manual dispatch): this job waits
+    # for C Backend, then re-runs the multi-hour B4 executable gates.
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/')
     needs: [build, c-backend]
     runs-on: ${{ matrix.os }}
     strategy:
@@ -1288,22 +1306,39 @@ jobs:
             target/b4-byte-determinism.tsv
           if-no-files-found: warn
 
+  # Job-level `if` cannot reference the matrix context, so the tier
+  # selection happens here: fast tier (master push / PR) emits only the
+  # Linux C Backend entry; full tier (nightly schedule, v* tag, manual
+  # dispatch) emits all three platforms.
+  c-backend-matrix:
+    name: C Backend matrix (tier selection)
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.select.outputs.include }}
+    steps:
+      - name: Select C Backend platforms for this tier
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          linux='{"name":"Linux x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"}'
+          windows='{"name":"Windows x86_64","os":"windows-latest","target":"x86_64-pc-windows-msvc"}'
+          macos='{"name":"macOS ARM64","os":"macos-15","target":"aarch64-apple-darwin"}'
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "${REF#refs/tags/}" != "$REF" ]; then
+            echo "include=[$linux,$windows,$macos]" >> "$GITHUB_OUTPUT"
+          else
+            echo "include=[$linux]" >> "$GITHUB_OUTPUT"
+          fi
+
   c-backend:
     name: C Backend ${{ matrix.name }}
+    needs: c-backend-matrix
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Linux x86_64
-            os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - name: Windows x86_64
-            os: windows-latest
-            target: x86_64-pc-windows-msvc
-          - name: macOS ARM64
-            os: macos-15
-            target: aarch64-apple-darwin
+        include: ${{ fromJSON(needs.c-backend-matrix.outputs.include) }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -1336,7 +1371,7 @@ jobs:
         shell: bash
         run: python3 host/zepa-bootstrap/produce_zepa_seed.py bootstrap/b4/seed_main.zp target/seeds/${{ matrix.target }}
 
-      - name: Run B4 evidence verification with Zepa-produced seed
+      - name: Generate B4 evidence report with Zepa-produced seed
         shell: bash
         run: |
           seed_path="target/seeds/${{ matrix.target }}/zepa"
@@ -1344,7 +1379,7 @@ jobs:
             seed_path="target/seeds/${{ matrix.target }}/zepa.exe"
           fi
           if [[ -x "$seed_path" ]]; then
-            bash scripts/bootstrap/verify_b4_evidence.sh --run-gates --seed-path="$seed_path"
+            bash scripts/bootstrap/verify_b4_evidence.sh --seed-path="$seed_path"
           else
             echo "ERROR: Zepa-produced seed not found at $seed_path"
             exit 1
@@ -1384,6 +1419,10 @@ jobs:
 
   b4-c-backend-cross-platform:
     name: B4 C Backend Cross-Platform Comparison
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/')
     needs: c-backend
     runs-on: ubuntu-latest
     steps:

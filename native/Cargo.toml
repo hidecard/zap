@@ -1,6 +1,6 @@
 [package]
 name = "zepa-native"
-version = "2.11.19"
+version = "2.12.0"
 edition = "2021"
 description = "Standalone native runtime for Zepa"
 

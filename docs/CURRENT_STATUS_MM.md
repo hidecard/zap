@@ -1,10 +1,10 @@
 # Zepa လက်ရှိအခြေအနေ
 
 **အခြေအနေ label:** active
-**နောက်ဆုံး publish လုပ်ထားသော release:** [v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) — **B4 certified** (native binary asset များ 2026-12-20 publish ပြီးပြီ: Linux x86_64, macOS ARM64, Windows x86_64; macOS x64 archive မပါ)
-**လက်ရှိ release line:** v2.11.19
+**နောက်ဆုံး release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — Zepa အမည်ဖြင့် ပထမဆုံး release (`zepa` binary; အဟောင်း `zap.toml`/`ZAP_*` fallback ရှိ)။ B4 acceptance-contract certification ကို Zap အမည်ဖြင့် (v2.11.19) ရရှိခဲ့ပြီး အမည်ပြောင်းပြီးနောက် macOS B4 evidence အပါအဝင် full green ပြန်မရရှိသေးပါ (CI #1173: 18 passed / 0 failed၊ macOS evidence runner-cancelled)။ Shipped CLI သည် Rust reference ဖြစ်သည် (`self_hosted=false`)။ ယခင် release v2.11.19 (Zap အမည်ပါ asset၊ 2026-12-20; macOS x64 archive မပါ)။
+**လက်ရှိ release line:** v2.12.0
 **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust က reference owner ဆက်ရှိ)
-**နောက်ဆုံး update:** 2026-12-20 (master `0b07cce`၊ v2.11.19 ကို Latest အဖြစ် publish လုပ်ပြီး B4 certified၊ genuine Zepa-produced-seed evidence platform သုံးခုလုံး အောင်မြင် CI run 50457457324၊ `04da918` တွင်လည်း evidence အပါအဝင် CI အကုန် အောင်မြင် run 50516909202)
+**နောက်ဆုံး update:** 2026-12-23 (v2.12.0 bump ကို master `6fc7485` အပေါ် ပြင်ဆင်ထားသည်; CI #1173 18 passed / 0 failed၊ macOS B4 evidence runner-cancelled၊ CI #1178 macOS job များ runner-cancelled — post-rename B4 evidence ပြန်ရရှိရန် ကျန်သေးသည်)
 
 > Zepa သည် Rust reference/native implementation ဖြစ်သည်။ `bootstrap/` အောက်ရှိ Zepa lexer၊ parser၊ type-checker နှင့် typed-IR အလုပ်များသည် provisional၊ corpus-limited ဖြစ်ဆဲဖြစ်သည်။ B4 အလုပ်များတွင် numeric/generic collection၊ string၊ option/error၊ locals၊ function frame နှင့် closure capture runtime/lowering slice များကို Zepa-owned အဖြစ် တိုးချဲ့ထားပါသည်။ `driver_compile_c_source()` လမ်းကြောင်းအသစ်သည် typed-IR promote၊ lower၊ validate နှင့် C emit ကို Zepa-owned backend ဖြင့် တိုက်ရိုက်လုပ်ဆောင်ပြီး သီးသန့် CI gate ပါဝင်လာပါသည်။ B4 သည် **acceptance-contract scope အတွင်း certified** ဖြစ်သည် — genuine Zepa-produced-seed evidence သည် Linux၊ Windows၊ macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) ၌ အောင်မြင်ခဲ့သည်။ Full production compiler ownership သည် ထို scope အပြင် ဆက်လက်မပြီးသေးဘဲ Rust က reference owner ဆက်ရှိသည်။
 

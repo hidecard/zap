@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.11.19
+**လက်ရှိ release line:** v2.12.0
 # P0 AST Foundation အခြေအနေ
 
 **စစ်ဆေးထားသော baseline:** Zepa v2.11.18

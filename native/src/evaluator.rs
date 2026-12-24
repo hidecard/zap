@@ -902,12 +902,18 @@ fn direct_builtin_with_context_inner(
         }
         "keys" => {
             expect(1)?;
-            match &args[0] {
-                Value::Map(values) => Ok(Some(Value::List(
-                    values.keys().cloned().map(Value::Text).collect(),
-                ))),
-                _ => Err("keys expects a map".into()),
-            }
+            let Value::Map(values) = &args[0] else {
+                return Err("keys expects a map".into());
+            };
+            // Maps are HashMaps, so raw key iteration order varies
+            // between runs. Sort, matching `entries` below and the
+            // sorted-keys map-order contract, so `keys` (catalogued
+            // as a pure/deterministic builtin) is reproducible.
+            let mut keys = values.keys().cloned().collect::<Vec<_>>();
+            keys.sort();
+            Ok(Some(Value::List(
+                keys.into_iter().map(Value::Text).collect(),
+            )))
         }
         "entries" => {
             expect(1)?;
@@ -3601,19 +3607,40 @@ pub(crate) fn initialize_object_fields(
     class_name: &str,
     object: &Value,
     caller_vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<(), String> {
     if let Some(parent) = class_parent(class_name, funcs) {
-        initialize_object_fields(&parent, object, caller_vars, funcs, context)?;
+        initialize_object_fields(&parent, object, caller_vars, frame, funcs, context)?;
     }
     let Value::Object { fields, .. } = object else {
         return Err("field initialization expects an object".into());
     };
     let prefix = format!("{class_name}.__field__.");
-    let field_names = funcs
+    // Field defaults must initialize in declaration order: a default
+    // may read an earlier field through `self` (`b = self.a + 1`) or
+    // have observable side effects, so HashMap key order would make
+    // construction nondeterministic. Registration records the
+    // declaration index in the metadata `body[0]` (same convention as
+    // `__parent__`); metadata without an index (legacy paths) sorts
+    // last, by name, so the order is still deterministic.
+    let mut field_names = funcs
         .keys()
         .filter_map(|key| key.strip_prefix(&prefix).map(str::to_string))
+        .map(|field| {
+            let order = funcs
+                .get(&format!("{prefix}{field}"))
+                .and_then(|metadata| metadata.body.first())
+                .and_then(|index| index.parse::<usize>().ok())
+                .unwrap_or(usize::MAX);
+            (order, field)
+        })
+        .collect::<Vec<_>>();
+    field_names.sort();
+    let field_names = field_names
+        .into_iter()
+        .map(|(_, field)| field)
         .collect::<Vec<_>>();
     for field in field_names {
         let metadata = funcs
@@ -3633,7 +3660,26 @@ pub(crate) fn initialize_object_fields(
             "__zepa_owner_class".into(),
             Value::Text(class_name.to_string()),
         );
-        let evaluated = ast_expression_with_context(value, &local, funcs, context)?;
+        // Field defaults read caller bindings (existing semantics), but
+        // must see assignments made earlier in the same expression
+        // (`[inc(), new("Box")]` where the default reads `x`), so thread
+        // the live caller frame. A child frame keeps the new object's
+        // `self`/owner ahead of any caller `self` (construction inside
+        // a method of another class).
+        let child_frame = match frame {
+            Some(frame) => {
+                let child = EnvFrame::child(Rc::clone(frame));
+                child.try_insert_local("self".into(), object.clone())?;
+                child.try_insert_local(
+                    "__zepa_owner_class".into(),
+                    Value::Text(class_name.to_string()),
+                )?;
+                Some(child)
+            }
+            None => None,
+        };
+        let evaluated =
+            ast_expression_with_context(value, &local, child_frame.as_ref(), funcs, context)?;
         fields.try_borrow_mut()?.insert(field, evaluated);
     }
     Ok(())
@@ -3672,14 +3718,36 @@ pub(crate) fn check_method_visibility(
     }
 }
 
+/// Resolve a name against the live environment frame first, falling
+/// back to the `vars` snapshot. Assignments write only the frame, so
+/// a call earlier in the same expression (`inc() + x`, where `inc`
+/// assigns `x`) must be visible to later reads in that expression;
+/// the snapshot taken at statement start would still hold the old
+/// value. `vars` remains the fallback for bindings that exist only
+/// in the snapshot (and for callers with no frame, such as field
+/// initializer defaults).
+fn live_var_value(
+    name: &str,
+    vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
+) -> Result<Option<Value>, String> {
+    if let Some(frame) = frame {
+        if let Some(value) = frame.try_get(name)? {
+            return Ok(Some(value));
+        }
+    }
+    Ok(vars.get(name).cloned())
+}
+
 fn ast_expression_with_propagation_context(
     node: &crate::ast::Spanned<Expr>,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<EvalOutcome, String> {
     if let Expr::Propagate(value) = &node.node {
-        return match ast_expression_with_context(value, vars, funcs, context)? {
+        return match ast_expression_with_context(value, vars, frame, funcs, context)? {
             Value::ResultOk(value) | Value::OptionSome(value) => Ok(EvalOutcome::Value(*value)),
             Value::ResultErr(error) => Ok(EvalOutcome::Propagate(Value::ResultErr(error))),
             Value::OptionNone => Ok(EvalOutcome::Propagate(Value::OptionNone)),
@@ -3687,7 +3755,7 @@ fn ast_expression_with_propagation_context(
         };
     }
     Ok(EvalOutcome::Value(ast_expression_with_context(
-        node, vars, funcs, context,
+        node, vars, frame, funcs, context,
     )?))
 }
 
@@ -3737,11 +3805,12 @@ fn charge_ast_accessed_value(
 fn ast_expression_with_context(
     node: &crate::ast::Spanned<Expr>,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
     let checkpoint = context.state().memory_checkpoint();
-    let result = ast_expression_with_context_inner(node, vars, funcs, context);
+    let result = ast_expression_with_context_inner(node, vars, frame, funcs, context);
     if result.is_err() {
         context.state_mut().rollback_memory(checkpoint);
     }
@@ -3751,6 +3820,7 @@ fn ast_expression_with_context(
 fn ast_expression_with_context_inner(
     node: &crate::ast::Spanned<Expr>,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
@@ -3761,9 +3831,7 @@ fn ast_expression_with_context_inner(
         }
         Expr::Literal(Literal::Bool(value)) => charge_ast_value(Value::Bool(*value), context),
         Expr::Literal(Literal::None) => charge_ast_value(Value::None, context),
-        Expr::Name(name) => vars
-            .get(name)
-            .cloned()
+        Expr::Name(name) => live_var_value(name, vars, frame)?
             .or_else(|| {
                 funcs
                     .get(name)
@@ -3772,26 +3840,26 @@ fn ast_expression_with_context_inner(
             .ok_or_else(|| format!("undefined variable: {name}")),
         Expr::List(items) => items
             .iter()
-            .map(|item| ast_expression_with_context(item, vars, funcs, context))
+            .map(|item| ast_expression_with_context(item, vars, frame, funcs, context))
             .collect::<Result<Vec<_>, _>>()
             .map(Value::List)
             .and_then(|value| charge_ast_value(value, context)),
         Expr::Map(items) => {
             let mut map = HashMap::new();
             for (key, value) in items {
-                let key = ast_expression_with_context(key, vars, funcs, context)?;
+                let key = ast_expression_with_context(key, vars, frame, funcs, context)?;
                 let Value::Text(key) = key else {
                     return Err("map keys must be text".into());
                 };
                 map.insert(
                     key,
-                    ast_expression_with_context(value, vars, funcs, context)?,
+                    ast_expression_with_context(value, vars, frame, funcs, context)?,
                 );
             }
             charge_ast_value(Value::Map(map), context)
         }
         Expr::Unary { op, value } => {
-            let value = ast_expression_with_context(value, vars, funcs, context)?;
+            let value = ast_expression_with_context(value, vars, frame, funcs, context)?;
             let result = match (op, value) {
                 (UnaryOp::Negate, Value::Number(value)) => value
                     .checked_neg()
@@ -3803,10 +3871,10 @@ fn ast_expression_with_context_inner(
             result.and_then(|value| charge_ast_value(value, context))
         }
         Expr::Binary { left, op, right } => {
-            let left = ast_expression_with_context(left, vars, funcs, context)?;
+            let left = ast_expression_with_context(left, vars, frame, funcs, context)?;
             if matches!(op, BinaryOp::And | BinaryOp::Or) {
                 let Value::Bool(left_bool) = left else {
-                    let right = ast_expression_with_context(right, vars, funcs, context)?;
+                    let right = ast_expression_with_context(right, vars, frame, funcs, context)?;
                     let token = if matches!(op, BinaryOp::And) {
                         Token::And
                     } else {
@@ -3820,7 +3888,7 @@ fn ast_expression_with_context_inner(
                 if short_circuit {
                     return charge_ast_value(Value::Bool(left_bool), context);
                 }
-                let right = ast_expression_with_context(right, vars, funcs, context)?;
+                let right = ast_expression_with_context(right, vars, frame, funcs, context)?;
                 let token = if matches!(op, BinaryOp::And) {
                     Token::And
                 } else {
@@ -3829,7 +3897,7 @@ fn ast_expression_with_context_inner(
                 return operate(Value::Bool(left_bool), token, right)
                     .and_then(|value| charge_ast_value(value, context));
             }
-            let right = ast_expression_with_context(right, vars, funcs, context)?;
+            let right = ast_expression_with_context(right, vars, frame, funcs, context)?;
             let token = match op {
                 BinaryOp::Add => Token::Plus,
                 BinaryOp::Subtract => Token::Minus,
@@ -3852,20 +3920,22 @@ fn ast_expression_with_context_inner(
             then_branch,
             else_branch,
         } => {
-            if ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
-                ast_expression_with_context(then_branch, vars, funcs, context)
+            if ast_expression_with_context(condition, vars, frame, funcs, context)?.truthy() {
+                ast_expression_with_context(then_branch, vars, frame, funcs, context)
             } else {
-                ast_expression_with_context(else_branch, vars, funcs, context)
+                ast_expression_with_context(else_branch, vars, frame, funcs, context)
             }
         }
-        Expr::Await(value) => match ast_expression_with_context(value, vars, funcs, context)? {
-            Value::Future(value) => Ok(*value),
-            Value::ScheduledFuture(id) => context
-                .state_mut()
-                .join_language_task(id, None)
-                .map_err(|error| format!("language task {id} failed: {error:?}")),
-            _ => Err("await expects a future value".into()),
-        },
+        Expr::Await(value) => {
+            match ast_expression_with_context(value, vars, frame, funcs, context)? {
+                Value::Future(value) => Ok(*value),
+                Value::ScheduledFuture(id) => context
+                    .state_mut()
+                    .join_language_task(id, None)
+                    .map_err(|error| format!("language task {id} failed: {error:?}")),
+                _ => Err("await expects a future value".into()),
+            }
+        }
         Expr::Propagate(_) => {
             Err("? propagation must be used as a complete statement expression".into())
         }
@@ -3875,11 +3945,11 @@ fn ast_expression_with_context_inner(
                 .map(|arg| match arg {
                     CallArg::Positional(value) => Ok(CallArgument {
                         name: None,
-                        value: ast_expression_with_context(value, vars, funcs, context)?,
+                        value: ast_expression_with_context(value, vars, frame, funcs, context)?,
                     }),
                     CallArg::Named { name, value } => Ok(CallArgument {
                         name: Some(name.clone()),
-                        value: ast_expression_with_context(value, vars, funcs, context)?,
+                        value: ast_expression_with_context(value, vars, frame, funcs, context)?,
                     }),
                 })
                 .collect::<Result<Vec<_>, String>>()?;
@@ -3895,6 +3965,7 @@ fn ast_expression_with_context_inner(
                         return construct_object_with_context(
                             values.into_iter().map(|argument| argument.value).collect(),
                             vars,
+                            frame,
                             funcs,
                             context,
                         );
@@ -3902,8 +3973,8 @@ fn ast_expression_with_context_inner(
                     if let Some(function) = funcs.get(name) {
                         return call_function_with_arguments(function, values, funcs, context);
                     }
-                    if let Some(Value::Callable(function)) = vars.get(name) {
-                        return call_function_with_arguments(function, values, funcs, context);
+                    if let Some(Value::Callable(function)) = live_var_value(name, vars, frame)? {
+                        return call_function_with_arguments(&function, values, funcs, context);
                     }
                     if values.iter().any(|argument| argument.name.is_some()) {
                         return Err(format!(
@@ -3942,25 +4013,24 @@ fn ast_expression_with_context_inner(
                 Expr::Member { target, member } => {
                     let (dispatch_class, receiver) = if let Expr::Name(name) = &target.node {
                         if name == "super" {
-                            let parent = match vars.get("super") {
-                                Some(Value::Text(parent)) => parent.clone(),
+                            let parent = match live_var_value("super", vars, frame)? {
+                                Some(Value::Text(parent)) => parent,
                                 _ => return Err("super is only available inside a method".into()),
                             };
-                            let receiver = vars
-                                .get("self")
-                                .cloned()
+                            let receiver = live_var_value("self", vars, frame)?
                                 .ok_or_else(|| "super requires self".to_string())?;
                             (parent, receiver)
                         } else {
                             let receiver =
-                                ast_expression_with_context(target, vars, funcs, context)?;
+                                ast_expression_with_context(target, vars, frame, funcs, context)?;
                             let Value::Object { class_name, .. } = &receiver else {
                                 return Err("methods can only be called on objects".into());
                             };
                             (class_name.clone(), receiver)
                         }
                     } else {
-                        let receiver = ast_expression_with_context(target, vars, funcs, context)?;
+                        let receiver =
+                            ast_expression_with_context(target, vars, frame, funcs, context)?;
                         let Value::Object { class_name, .. } = &receiver else {
                             return Err("methods can only be called on objects".into());
                         };
@@ -3974,7 +4044,7 @@ fn ast_expression_with_context_inner(
                     call_method_with_arguments(&function, values, receiver, funcs, context)
                 }
                 _ => {
-                    let callee = ast_expression_with_context(callee, vars, funcs, context)?;
+                    let callee = ast_expression_with_context(callee, vars, frame, funcs, context)?;
                     let Value::Callable(function) = callee else {
                         return Err(format!(
                             "value of type {} is not callable",
@@ -3986,7 +4056,7 @@ fn ast_expression_with_context_inner(
             }
         }
         Expr::Member { target, member } => {
-            let value = ast_expression_with_context(target, vars, funcs, context)?;
+            let value = ast_expression_with_context(target, vars, frame, funcs, context)?;
             let result = match value {
                 Value::Object { class_name, fields } => {
                     check_field_visibility(&class_name, member, vars, funcs)?;
@@ -4005,8 +4075,8 @@ fn ast_expression_with_context_inner(
             charge_ast_accessed_value(result, context)
         }
         Expr::Index { target, index } => {
-            let target = ast_expression_with_context(target, vars, funcs, context)?;
-            let index = ast_expression_with_context(index, vars, funcs, context)?;
+            let target = ast_expression_with_context(target, vars, frame, funcs, context)?;
+            let index = ast_expression_with_context(index, vars, frame, funcs, context)?;
             let result = match (target, index) {
                 (Value::List(values), Value::Number(index)) if index >= 0 => values
                     .get(index as usize)
@@ -4026,11 +4096,12 @@ fn ast_expression_with_context_inner(
 fn ast_default_with_context(
     source: &str,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
     let expression = crate::ast::parse_expression(source)?;
-    ast_expression_with_context(&expression, vars, funcs, context)
+    ast_expression_with_context(&expression, vars, frame, funcs, context)
 }
 
 pub(crate) fn call_function_with_context(
@@ -4123,7 +4194,7 @@ fn call_function_with_arguments(
         let mut v = if let Some(value) = named.remove(&param.name) {
             value
         } else if let Some(default) = &param.default {
-            ast_default_with_context(default, &local, funcs, context)?
+            ast_default_with_context(default, &local, ast_frame.as_ref(), funcs, context)?
         } else {
             return Err(format!("missing required argument: {}", param.name));
         };
@@ -4328,7 +4399,7 @@ fn call_method_with_arguments(
         let v = if let Some(value) = named.remove(&param.name) {
             value
         } else if let Some(default) = &param.default {
-            ast_default_with_context(default, &local, funcs, context)?
+            ast_default_with_context(default, &local, ast_frame.as_ref(), funcs, context)?
         } else {
             return Err(format!("missing required argument: {}", param.name));
         };
@@ -4605,8 +4676,17 @@ fn infer_runtime_substitution(
     let expected = expected.trim();
     let actual = actual.trim();
     if type_params.iter().any(|parameter| parameter == expected) {
+        // `any` is the inference result for a value with no element
+        // type yet (`option_none()` -> `option<any>`, `[]` ->
+        // `list<any>`), so it binds tentatively: a later concrete
+        // actual overwrites it, and it never displaces one.
         if let Some(bound) = bindings.get(expected) {
-            return bound == actual;
+            if bound == actual || actual == "any" {
+                return true;
+            }
+            if bound != "any" {
+                return false;
+            }
         }
         bindings.insert(expected.to_string(), actual.to_string());
         return true;
@@ -4629,7 +4709,13 @@ fn infer_runtime_substitution(
         (Ok(expected_args), Ok(actual_args)) => (expected_args, actual_args),
         _ => return false,
     };
-    expected_args.len() == actual_args.len()
+    // `result<T>` and `result<T, E>` describe the same wrapper at
+    // different arities (the runtime annotation of a result value is
+    // the one-argument form); bind type parameters from the arguments
+    // both forms share.
+    let arity_ok = expected_args.len() == actual_args.len()
+        || (expected_base.trim() == "result" && expected_args.len() <= 2 && actual_args.len() <= 2);
+    arity_ok
         && expected_args
             .iter()
             .zip(actual_args.iter())
@@ -4701,11 +4787,12 @@ fn coerce_annotation_value(name: &str, annotation: &str, value: Value) -> Result
 fn construct_object_with_context(
     args: Vec<Value>,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
     let checkpoint = context.state().memory_checkpoint();
-    let result = construct_object_with_context_inner(args, vars, funcs, context);
+    let result = construct_object_with_context_inner(args, vars, frame, funcs, context);
     if result.is_err() {
         context.state_mut().rollback_memory(checkpoint);
     }
@@ -4715,6 +4802,7 @@ fn construct_object_with_context(
 fn construct_object_with_context_inner(
     args: Vec<Value>,
     vars: &HashMap<String, Value>,
+    frame: Option<&Rc<EnvFrame>>,
     funcs: &HashMap<String, Rc<Function>>,
     context: &mut ExecutionContext,
 ) -> Result<Value, String> {
@@ -4743,7 +4831,7 @@ fn construct_object_with_context_inner(
         class_name.clone(),
         Some(context.state().object_store().clone()),
     );
-    initialize_object_fields(&class_name, &object, vars, funcs, context)?;
+    initialize_object_fields(&class_name, &object, vars, frame, funcs, context)?;
     if let Value::Object { fields, .. } = &object {
         fields.try_borrow_mut()?.extend(explicit_fields);
     }
@@ -4880,6 +4968,7 @@ fn register_ast_class(
             }),
         );
     }
+    let mut field_index = 0usize;
     for statement in &body.statements {
         if let Stmt::Field {
             name: field,
@@ -4902,13 +4991,19 @@ fn register_ast_class(
                     type_params: Vec::new(),
                     return_annotation: annotation.clone(),
                     is_async: false,
-                    body: Vec::new(),
+                    // Declaration index, read by
+                    // `initialize_object_fields` to initialize field
+                    // defaults in declaration order. The AST body
+                    // above is what actually evaluates; `body` lines
+                    // are never executed for field metadata.
+                    body: vec![field_index.to_string()],
                     ast_body: Some(default_body),
                     closure: EnvFrame::child(Rc::clone(frame)),
                 }),
                 funcs,
                 context,
             )?;
+            field_index += 1;
         } else if let Stmt::Function {
             name: method,
             params,
@@ -5073,31 +5168,28 @@ fn assign_to_place(
         Expr::Name(name) => frame.try_assign(name, value),
         Expr::Member { target, member } => {
             if let Expr::Name(object_name) = &target.node {
-                let class_name = match vars.get(object_name) {
-                    Some(Value::Object { class_name, .. }) => Some(class_name.clone()),
-                    Some(Value::Map(_)) => None,
-                    Some(_) => return Err("property assignment expects an object".into()),
-                    None => return Err(format!("undefined variable: {object_name}")),
-                };
-                if let Some(class_name) = class_name {
-                    check_field_visibility(&class_name, member, vars, funcs)?;
-                }
-                let object = vars
-                    .get_mut(object_name)
-                    .ok_or(format!("undefined variable: {object_name}"))?;
+                // Resolve the target against the live frame, not the
+                // statement-start `vars` snapshot: the assigned value
+                // (or an index expression) may have called a function
+                // that rebound `object_name`, and writing through the
+                // snapshot would mutate the stale object/map instead.
+                let object = live_var_value(object_name, vars, Some(frame))?
+                    .ok_or_else(|| format!("undefined variable: {object_name}"))?;
                 match object {
-                    Value::Object { fields, .. } => {
+                    Value::Object { class_name, fields } => {
+                        check_field_visibility(&class_name, member, vars, funcs)?;
                         fields.try_borrow_mut()?.insert(member.clone(), value);
                         Ok(())
                     }
-                    Value::Map(values) => {
+                    Value::Map(mut values) => {
                         values.insert(member.clone(), value);
-                        frame.try_assign(object_name, Value::Map(values.clone()))
+                        frame.try_assign(object_name, Value::Map(values))
                     }
                     _ => Err("property assignment expects an object".into()),
                 }
             } else {
-                let parent = ast_expression_with_context(target, vars, funcs, context)?;
+                let parent =
+                    ast_expression_with_context(target, vars, Some(frame), funcs, context)?;
                 let updated = match parent {
                     Value::Object { class_name, fields } => {
                         check_field_visibility(&class_name, member, vars, funcs)?;
@@ -5114,8 +5206,9 @@ fn assign_to_place(
             }
         }
         Expr::Index { target, index } => {
-            let index_value = ast_expression_with_context(index, vars, funcs, context)?;
-            let container = ast_expression_with_context(target, vars, funcs, context)?;
+            let index_value =
+                ast_expression_with_context(index, vars, Some(frame), funcs, context)?;
+            let container = ast_expression_with_context(target, vars, Some(frame), funcs, context)?;
             let updated = set_index_value(container, index_value, value)?;
             assign_to_place(target, updated, vars, funcs, context, frame)
         }
@@ -5145,45 +5238,52 @@ fn execute_ast_program_with_frame(
         sync_vars_from_frame(frame, vars)?;
         let flow = match &statement.node {
             Stmt::Expression(value) => {
-                let _ = ast_expression_with_context(value, vars, funcs, context)?;
+                let _ = ast_expression_with_context(value, vars, Some(frame), funcs, context)?;
                 Flow::Continue
             }
             Stmt::Field { .. } => {
                 return Err("field declarations are only allowed inside a class".into());
             }
             Stmt::Assignment { name, value } => {
-                let evaluated =
-                    match ast_expression_with_propagation_context(value, vars, funcs, context)? {
-                        EvalOutcome::Value(value) => value,
-                        EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
-                    };
+                let evaluated = match ast_expression_with_propagation_context(
+                    value,
+                    vars,
+                    Some(frame),
+                    funcs,
+                    context,
+                )? {
+                    EvalOutcome::Value(value) => value,
+                    EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
+                };
                 if let Some((object_name, field)) = name.split_once('.') {
-                    let class_name = match vars.get(object_name) {
-                        Some(Value::Object { class_name, .. }) => class_name.clone(),
-                        Some(_) => return Err("property assignment expects an object".into()),
-                        None => return Err(format!("undefined variable: {object_name}")),
+                    // Live-frame target, as in `assign_to_place`: the
+                    // right-hand side may have rebound `object_name`
+                    // (assignments write only the frame), so the
+                    // statement-start `vars` snapshot can name a stale
+                    // object.
+                    let object = live_var_value(object_name, vars, Some(frame))?
+                        .ok_or_else(|| format!("undefined variable: {object_name}"))?;
+                    let Value::Object { class_name, fields } = object else {
+                        return Err("property assignment expects an object".into());
                     };
                     check_field_visibility(&class_name, field, vars, funcs)?;
-                    let object = vars
-                        .get_mut(object_name)
-                        .ok_or(format!("undefined variable: {object_name}"))?;
-                    match object {
-                        Value::Object { fields, .. } => {
-                            fields.try_borrow_mut()?.insert(field.into(), evaluated);
-                        }
-                        _ => return Err("property assignment expects an object".into()),
-                    }
+                    fields.try_borrow_mut()?.insert(field.into(), evaluated);
                 } else {
                     frame.try_assign(name, evaluated)?;
                 }
                 Flow::Continue
             }
             Stmt::IndexAssignment { target, value } => {
-                let evaluated =
-                    match ast_expression_with_propagation_context(value, vars, funcs, context)? {
-                        EvalOutcome::Value(value) => value,
-                        EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
-                    };
+                let evaluated = match ast_expression_with_propagation_context(
+                    value,
+                    vars,
+                    Some(frame),
+                    funcs,
+                    context,
+                )? {
+                    EvalOutcome::Value(value) => value,
+                    EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
+                };
                 assign_to_place(target, evaluated, vars, funcs, context, frame)?;
                 Flow::Continue
             }
@@ -5193,11 +5293,16 @@ fn execute_ast_program_with_frame(
                 value,
                 exported,
             } => {
-                let evaluated =
-                    match ast_expression_with_propagation_context(value, vars, funcs, context)? {
-                        EvalOutcome::Value(value) => value,
-                        EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
-                    };
+                let evaluated = match ast_expression_with_propagation_context(
+                    value,
+                    vars,
+                    Some(frame),
+                    funcs,
+                    context,
+                )? {
+                    EvalOutcome::Value(value) => value,
+                    EvalOutcome::Propagate(value) => return Ok(Flow::Return(value)),
+                };
                 let evaluated = match annotation {
                     Some(annotation) => coerce_annotation_value(name, annotation, evaluated)?,
                     None => evaluated,
@@ -5209,7 +5314,8 @@ fn execute_ast_program_with_frame(
                 Flow::Continue
             }
             Stmt::Say(value) => {
-                let rendered = ast_expression_with_context(value, vars, funcs, context)?.show();
+                let rendered =
+                    ast_expression_with_context(value, vars, Some(frame), funcs, context)?.show();
                 context
                     .state_mut()
                     .memory_budget_mut()
@@ -5217,9 +5323,13 @@ fn execute_ast_program_with_frame(
                 println!("{rendered}");
                 Flow::Continue
             }
-            Stmt::Raise(value) => {
-                Flow::Raise(ast_expression_with_context(value, vars, funcs, context)?)
-            }
+            Stmt::Raise(value) => Flow::Raise(ast_expression_with_context(
+                value,
+                vars,
+                Some(frame),
+                funcs,
+                context,
+            )?),
             Stmt::TryCatch {
                 body,
                 binding,
@@ -5261,7 +5371,13 @@ fn execute_ast_program_with_frame(
             }
             Stmt::Return(value) => match value.as_ref() {
                 Some(value) => {
-                    match ast_expression_with_propagation_context(value, vars, funcs, context)? {
+                    match ast_expression_with_propagation_context(
+                        value,
+                        vars,
+                        Some(frame),
+                        funcs,
+                        context,
+                    )? {
                         EvalOutcome::Value(value) | EvalOutcome::Propagate(value) => {
                             Flow::Return(value)
                         }
@@ -5279,7 +5395,9 @@ fn execute_ast_program_with_frame(
                 // Guarded branches keep the option/result wrapper at
                 // runtime; typed boundaries unwrap the payload (see
                 // coerce_annotation_value).
-                if ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
+                if ast_expression_with_context(condition, vars, Some(frame), funcs, context)?
+                    .truthy()
+                {
                     execute_ast_program_with_frame(then_branch, vars, funcs, context, base, frame)?
                 } else if let Some(branch) = else_branch {
                     execute_ast_program_with_frame(branch, vars, funcs, context, base, frame)?
@@ -5290,7 +5408,13 @@ fn execute_ast_program_with_frame(
             Stmt::While { condition, body } => {
                 let mut iterations = 0;
                 loop {
-                    if !ast_expression_with_context(condition, vars, funcs, context)?.truthy() {
+                    // Assignments in the body write only the frame; sync
+                    // before re-evaluating the condition or it reads the
+                    // stale vars snapshot and runs one extra iteration.
+                    sync_vars_from_frame(frame, vars)?;
+                    if !ast_expression_with_context(condition, vars, Some(frame), funcs, context)?
+                        .truthy()
+                    {
                         break Flow::Continue;
                     }
                     match execute_ast_program_with_frame(body, vars, funcs, context, base, frame)? {
@@ -5312,7 +5436,8 @@ fn execute_ast_program_with_frame(
                 iterable,
                 body,
             } => {
-                let value = ast_expression_with_context(iterable, vars, funcs, context)?;
+                let value =
+                    ast_expression_with_context(iterable, vars, Some(frame), funcs, context)?;
                 let items = match value {
                     Value::List(items) => items,
                     _ => return Err("for expects a list".into()),
@@ -5984,9 +6109,10 @@ mod tests {
     use super::{
         configuration_path, direct_builtin, direct_external_builtin, direct_io_builtin,
         execute_ast_program, execute_ast_program_with_context, execute_lines, http_serve_once,
-        json_to_value, require_capability_for_mode, validate_network_destination_for_mode,
-        value_to_json, web_path_matches, web_route_path_is_valid, web_serve_on_listener,
-        web_validate_route_table, web_validate_routes, MAX_HTTP_REQUEST_BYTES,
+        infer_runtime_substitution, json_to_value, require_capability_for_mode,
+        validate_network_destination_for_mode, value_to_json, web_path_matches,
+        web_route_path_is_valid, web_serve_on_listener, web_validate_route_table,
+        web_validate_routes, MAX_HTTP_REQUEST_BYTES,
     };
     use crate::ast::parse_program;
     use crate::value::{MAX_RUNTIME_COLLECTION_ITEMS, MAX_RUNTIME_TEXT_BYTES};
@@ -6062,6 +6188,229 @@ mod tests {
         assert_eq!(
             vars.get("caught"),
             Some(&Value::Text("caught:boom".to_string()))
+        );
+    }
+
+    #[test]
+    fn while_condition_reads_assignments_from_previous_iteration() {
+        // Regression: the while handler re-evaluated its condition
+        // against the stale vars snapshot (body assignments write only
+        // the frame), so this loop ran a fourth iteration and total
+        // became 0 + 1 + 2 + 3 = 6 with i = 4.
+        let program = parse_program(
+            "let i = 0\nlet total = 0\nwhile i < 3:\n    total = total + i\n    i = i + 1\n",
+        )
+        .expect("valid while program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("while loop should execute");
+        assert_eq!(vars.get("i"), Some(&Value::Number(3)));
+        assert_eq!(vars.get("total"), Some(&Value::Number(3)));
+    }
+
+    #[test]
+    fn expression_reads_assignments_made_by_earlier_call_in_same_expression() {
+        // Regression: name reads inside one expression used the vars
+        // snapshot taken at statement start, while assignments write
+        // only the frame. `inc() + x` therefore read the stale x
+        // (2 + 1 = 3) instead of the value inc had just assigned
+        // (2 + 2 = 4); the list form had the same stale second read.
+        let program = parse_program(
+            "let x = 1\nfn inc():\n    x = x + 1\n    return x\nlet y = inc() + x\nlet pair = [inc(), x]\n",
+        )
+        .expect("valid mutating-call program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("mutating-call expression should execute");
+        assert_eq!(vars.get("y"), Some(&Value::Number(4)));
+        assert_eq!(
+            vars.get("pair"),
+            Some(&Value::List(vec![Value::Number(3), Value::Number(3)]))
+        );
+        assert_eq!(vars.get("x"), Some(&Value::Number(3)));
+    }
+
+    #[test]
+    fn default_argument_reads_earlier_parameter_not_caller_binding() {
+        // Guard for live-frame name resolution in default arguments:
+        // the default must see the callee frame (a = 10), not the
+        // caller's same-named binding (a = 100).
+        let program = parse_program(
+            "let a = 100\nfn add(a, b = a + 1):\n    return b\nlet result = add(10)\n",
+        )
+        .expect("valid default-argument program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("default-argument program should execute");
+        assert_eq!(vars.get("result"), Some(&Value::Number(11)));
+    }
+
+    #[test]
+    fn field_default_reads_assignments_made_by_earlier_call_in_same_expression() {
+        // Regression: field-initializer defaults evaluated against the
+        // statement-start vars snapshot with no frame, so a default
+        // reading `x` missed the assignment `inc()` had just made in
+        // the same expression (value was 1 instead of 2).
+        let program = parse_program(
+            "let x = 1\nfn inc():\n    x = x + 1\n    return x\nclass Box:\n    public let value = x\nlet pair = [inc(), new(\"Box\")]\n",
+        )
+        .expect("valid field-default program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("field-default expression should execute");
+        let Some(Value::List(pair)) = vars.get("pair") else {
+            panic!("pair should be a list");
+        };
+        assert_eq!(pair.first(), Some(&Value::Number(2)));
+        let Some(Value::Object { fields, .. }) = pair.get(1) else {
+            panic!("pair[1] should be the constructed Box");
+        };
+        assert_eq!(
+            fields.try_borrow().unwrap().get("value"),
+            Some(&Value::Number(2))
+        );
+    }
+
+    #[test]
+    fn field_default_self_is_new_object_not_caller_self() {
+        // Guard for live-frame threading into field defaults: when
+        // construction happens inside another class's method, the
+        // default's `self` must be the new object, not the caller's.
+        let program = parse_program(
+            "class Inner:\n    public let me = self\nclass Outer:\n    fn make(self):\n        return new(\"Inner\")\nlet outer = new(\"Outer\")\nlet inner = outer.make()\n",
+        )
+        .expect("valid nested-construction program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("nested construction should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("inner") else {
+            panic!("inner should be an object");
+        };
+        let me = fields
+            .try_borrow()
+            .unwrap()
+            .get("me")
+            .cloned()
+            .expect("me field should be initialized");
+        let Value::Object { class_name, .. } = me else {
+            panic!("me should be the new Inner object");
+        };
+        assert_eq!(class_name, "Inner");
+    }
+
+    #[test]
+    fn field_defaults_initialize_in_declaration_order() {
+        // Regression: field defaults iterated HashMap keys, so a
+        // default reading an earlier field through `self` (or with
+        // observable side effects) depended on hash order. Defaults
+        // must run in declaration order.
+        let program = parse_program(
+            "class Box:\n    public let a = 1\n    public let b = self.a + 1\n    public let c = self.b + 1\nlet box = new(\"Box\")\n",
+        )
+        .expect("valid field-order program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("field-order program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("a"), Some(&Value::Number(1)));
+        assert_eq!(fields.get("b"), Some(&Value::Number(2)));
+        assert_eq!(fields.get("c"), Some(&Value::Number(3)));
+    }
+
+    #[test]
+    fn field_default_side_effects_follow_declaration_order() {
+        // Same regression, side-effect form: each default calls a
+        // mutating function, so the assigned sequence pins the order
+        // even where no default reads `self`.
+        let program = parse_program(
+            "let x = 0\nfn inc():\n    x = x + 1\n    return x\nclass Seq:\n    public let first = inc()\n    public let second = inc()\n    public let third = inc()\nlet seq = new(\"Seq\")\n",
+        )
+        .expect("valid field side-effect program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("field side-effect program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("seq") else {
+            panic!("seq should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("first"), Some(&Value::Number(1)));
+        assert_eq!(fields.get("second"), Some(&Value::Number(2)));
+        assert_eq!(fields.get("third"), Some(&Value::Number(3)));
+    }
+
+    #[test]
+    fn child_field_default_reads_parent_field() {
+        // Parent fields initialize before child fields (existing
+        // recursion), so a child default may read a parent field
+        // through `self`; declaration order applies within each class.
+        let program = parse_program(
+            "class Base:\n    public let a = 10\nclass Child extends Base:\n    public let b = self.a + 1\nlet child = new(\"Child\")\n",
+        )
+        .expect("valid inheritance field program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("inheritance field program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("child") else {
+            panic!("child should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("a"), Some(&Value::Number(10)));
+        assert_eq!(fields.get("b"), Some(&Value::Number(11)));
+    }
+
+    #[test]
+    fn member_assignment_target_reads_rebinding_made_by_right_hand_side() {
+        // Regression: `box.b = swap()` resolved `box` from the
+        // statement-start vars snapshot after evaluating the right
+        // hand side, so the write landed on the object `swap` had
+        // already replaced and the live object's `b` stayed 0.
+        let program = parse_program(
+            "class Box:\n    public let a = 1\n    public let b = 0\nlet box = new(\"Box\")\nfn swap():\n    box = new(\"Box\")\n    box.a = 99\n    return 7\nbox.b = swap()\n",
+        )
+        .expect("valid member-assignment program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("member assignment should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        let fields = fields.try_borrow().unwrap();
+        assert_eq!(fields.get("a"), Some(&Value::Number(99)));
+        assert_eq!(fields.get("b"), Some(&Value::Number(7)));
+    }
+
+    #[test]
+    fn index_assignment_through_member_writes_back_to_live_object() {
+        // Same regression through `assign_to_place`: the container
+        // read for `box.items[0]` already resolved live, but the
+        // write-back to `box.items` used the stale snapshot object,
+        // so the live object's list kept the pre-assignment values.
+        let program = parse_program(
+            "class Box:\n    public let items = [1, 2]\nlet box = new(\"Box\")\nfn swap():\n    box = new(\"Box\")\n    box.items = [9, 9]\n    return 7\nbox.items[0] = swap()\n",
+        )
+        .expect("valid index-through-member program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("index assignment through member should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        assert_eq!(
+            fields.try_borrow().unwrap().get("items"),
+            Some(&Value::List(vec![Value::Number(7), Value::Number(9)]))
         );
     }
 
@@ -6308,7 +6657,7 @@ mod tests {
     #[test]
     fn collection_iteration_helpers_are_deterministic() {
         let program = parse_program(
-            "let pairs = entries({b: 2, a: 1})\nlet indexed = enumerate([\"é\", \"zap\"])\n",
+            "let pairs = entries({b: 2, a: 1})\nlet names = keys({b: 2, a: 1, c: 3})\nlet indexed = enumerate([\"é\", \"zap\"])\n",
         )
         .expect("valid collection helper program");
         let mut vars = HashMap::<String, Value>::new();
@@ -6325,6 +6674,14 @@ mod tests {
                 if entry.get("key") == Some(&Value::Text("a".into()))
                     && entry.get("value") == Some(&Value::Number(1))
         ));
+        assert_eq!(
+            vars.get("names"),
+            Some(&Value::List(vec![
+                Value::Text("a".into()),
+                Value::Text("b".into()),
+                Value::Text("c".into()),
+            ]))
+        );
         let Value::List(indexed) = vars.get("indexed").expect("enumerate result") else {
             panic!("enumerate should return a list");
         };
@@ -8447,5 +8804,91 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
                 .expect("bounded pow should succeed"),
             Some(Value::Number(1024))
         );
+    }
+
+    #[test]
+    fn runtime_substitution_bridges_result_arities() {
+        let type_params = vec!["T".to_string(), "E".to_string()];
+        // The runtime annotation of a result value is the
+        // one-argument form; a generic `result<T, E>` parameter must
+        // bind `T` from it and leave `E` unbound.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "result<T, E>",
+            "result<number>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        assert!(!bindings.contains_key("E"));
+        // Legacy one-argument expectation, two-argument actual.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "result<T>",
+            "result<number, text>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        // Other wrappers keep exact-arity matching.
+        let mut bindings = HashMap::new();
+        assert!(!infer_runtime_substitution(
+            "option<T>",
+            "option<number, text>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+    }
+
+    #[test]
+    fn runtime_substitution_any_binding_is_tentative() {
+        let type_params = vec!["T".to_string()];
+        // The runtime annotation of `option_none()` is
+        // `option<any>`; it must not pin `T` against a later
+        // concrete actual.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "option<T>",
+            "option<any>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert!(infer_runtime_substitution(
+            "T",
+            "number",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        // Concrete first: a later `any` keeps the concrete binding,
+        // and two concrete actuals still conflict.
+        let mut bindings = HashMap::new();
+        assert!(infer_runtime_substitution(
+            "T",
+            "number",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert!(infer_runtime_substitution(
+            "list<T>",
+            "list<any>",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
+        assert_eq!(bindings.get("T").map(String::as_str), Some("number"));
+        assert!(!infer_runtime_substitution(
+            "T",
+            "text",
+            &type_params,
+            &mut bindings,
+            0,
+        ));
     }
 }

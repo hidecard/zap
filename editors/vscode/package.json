@@ -2,7 +2,7 @@
   "name": "zepa-language-support",
   "displayName": "Zepa Language Support",
   "description": "Syntax and language configuration support for the Zepa programming language.",
-  "version": "2.11.19",
+  "version": "2.12.0",
   "publisher": "hidecard",
   "engines": {
     "vscode": "^1.85.0"

@@ -26,8 +26,8 @@ jobs:
             exit 0
           fi
 
-          gh api repos/hidecard/zap-docu/dispatches \
+          gh api repos/ZepaLang-Dev/Zepa-Docs/dispatches \
             --method POST \
-            --field event_type=zap-docs-updated \
+            --field event_type=zepa-docs-updated \
             --field client_payload[source_sha]="$SOURCE_SHA" \
             --field client_payload[source_ref]=master

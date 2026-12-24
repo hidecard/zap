@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.11.19
+**လက်ရှိ release line:** v2.12.0
 # Zepa Web Framework Foundation
 
 **အတည်ပြုထားသော baseline:** Zepa v2.11.18

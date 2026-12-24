@@ -5,7 +5,7 @@
 If you discover a security vulnerability in Zepa, please report it responsibly:
 
 1. **Do not** open a public issue for security vulnerabilities
-2. Email security concerns to: **security@zepa-lang.dev** (replace with actual contact)
+2. Report it through GitHub: repository **Security** tab → **Report a vulnerability** (private vulnerability reporting). If that button is not available, contact the maintainer privately through their GitHub profile — do not post details publicly.
 3. Include:
    - Description of the vulnerability
    - Steps to reproduce
@@ -38,5 +38,5 @@ If you discover a security vulnerability in Zepa, please report it responsibly:
 
 ## Supported Release Lines
 
-- Latest `v2.11.x`
-- See [releases/tag/v2.11.19](https://github.com/hidecard/zepa/releases/tag/v2.11.19) for details.
+- Latest `v2.12.x`
+- See [releases/tag/v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) for details.

@@ -31,6 +31,44 @@ Zepa ၏ version အလိုက် ပြောင်းလဲမှုမျ�
 ### Documentation
 - TODO.md P0 follow-up "temporary file cleanup via trap + CI assertion" flipped from `[ ]` to `[x]`; the matching English/Myanmar current-status pages were updated to mention the new cleanliness gate.
 
+## [2.12.0] - 2026-12-23
+
+**Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည်။ အရင် Zap ဟု ခေါ်သော language ကို
+**Zepa** ဟု အမည်ပြောင်းထားသည် (`.zp` extension မပြောင်း)။ ဤ release တွင်
+`zepa` executable နှင့် `zepa-2.12.0-…` archive များ ပါဝင်သည်။ အဟောင်း
+`zap.toml`/`zap.lock`၊ `ZAP_*` environment variable၊ `zap.*` schema id၊
+`ZAP-*` diagnostic code နှင့် `X-Zap-Package-*` header များကို fallback အဖြစ်
+ဆက်ဖတ်နိုင်ပြီး project အသစ်များတွင် `zepa.toml`/`zepa.lock` နှင့် `ZEPA_*`
+ကို သုံးသည်။
+
+### Language / runtime
+- Generic substitution တွင် `result<T>` / `result<T, E>` arity နှစ်မျိုးလုံးကို
+  ချိတ်ဆက်ပေးပြီး `ok(7)` ဖြင့် ခေါ်လျှင် `T = number` ဖြစ်စေသည်
+  (static checker နှင့် runtime)။
+- `while` condition သည် ယခင် iteration ၏ assignment များကို ဖတ်နိုင်ပြီ
+  (host stale-`vars` ပြင်ဆင်ချက်)၊ regression test ပါဝင်သည်။ Seed lowering
+  `try_depth` loop ကို guarded ပုံစံသို့ ပြောင်းထားသည်။
+- CI false-green ပြင်ဆင်ချက်များ: forced-cancellation step သည် test အတိအကျကို
+  ပြေးစေပြီ (အရင်က test 0 ခုသာ match ဖြစ်နေသည်)၊ B1 parser gate သည်
+  stale output / all-skip ဖြင့် pass မဖြစ်တော့ပါ။
+
+### Community / docs
+- Discussions၊ roadmap၊ show-and-tell နှင့် good-first issue များ ဖွင့်ထားပြီး
+  CONTRIBUTING/CODE_OF_CONDUCT ကို README မှ link ချိတ်ကာ PR template၊
+  issue config နှင့် SUPPORT.md ထည့်ထားသည်။ VS Code extension ကို
+  **ZepaLang for VS Code 0.1.1** အဖြစ် rebrand လုပ်ထားသည်
+  (Marketplace ID မပြောင်း)။
+
+### ရိုးသားစွာ ဖော်ပြချက်
+- B4 acceptance-contract certification ကို Zap အမည်ဖြင့် (v2.11.19) ရရှိခဲ့သည်။
+  အမည်ပြောင်းပြီးနောက် CI #1173 သည် 18 passed / 0 failed ဖြစ်သော်လည်း
+  macOS B4 evidence job မှာ runner မရသဖြင့် cancelled ဖြစ်ခဲ့ပြီး #1178 တွင်လည်း
+  macOS job များ runner cancellation ဖြစ်ခဲ့သည်။ ထို့ကြောင့် macOS B4 evidence
+  အပါအဝင် post-rename full green ကို **ပြန်မရရှိသေးပါ**၊ ဤနေရာတွင်
+  ရရှိပြီဟု မဆိုပါ။
+- Shipped CLI သည် Rust reference ပင် ဖြစ်သည်။ `self_hosted=false`။
+  Clean-machine install verification ကျန်သေးသည်။
+
 ## [2.11.19] - 2026-12-19
 
 ### B4 certification

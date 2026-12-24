@@ -1,4 +1,4 @@
-**Current release line:** v2.11.19
+**Current release line:** v2.12.0
 # Zepa-first Web Framework Guide
 
 **Verified baseline:** Zepa v2.11.18 on merged `master`. The original Framework work is preserved as the Web contract foundation.

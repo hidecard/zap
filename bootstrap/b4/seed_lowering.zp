@@ -2575,7 +2575,9 @@ export fn seed_lower_stmt_ctx(stmt, base, ctx):
             return []
         let loop_jump_instrs = []
         let try_depth = 0
-        while try_depth < ctx:
+        while true:
+            if try_depth >= ctx:
+                break
             loop_jump_instrs = append(loop_jump_instrs, {"op": "try_end"})
             try_depth = try_depth + 1
         if kind == "break":
