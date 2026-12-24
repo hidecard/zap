@@ -3654,32 +3654,31 @@ pub(crate) fn initialize_object_fields(
         else {
             continue;
         };
-        let mut local = caller_vars.clone();
+        // Field defaults are lexically scoped to the class definition,
+        // like methods: registration stores the defining frame in the
+        // field metadata closure. Evaluating in the caller's frame let
+        // a same-named construction-site local shadow the captured
+        // binding (a class defined where `seed = 41` constructed where
+        // `seed = 99` read 99). The defining frame is live, so earlier
+        // assignments in the same expression (`[inc(), new("Box")]`
+        // where the default reads a captured/global `x`) are still
+        // seen. A child frame keeps the new object's `self`/owner
+        // ahead of any defining-scope `self`.
+        let _ = (caller_vars, frame);
+        let mut local = metadata.closure.try_snapshot()?;
         local.insert("self".into(), object.clone());
         local.insert(
             "__zepa_owner_class".into(),
             Value::Text(class_name.to_string()),
         );
-        // Field defaults read caller bindings (existing semantics), but
-        // must see assignments made earlier in the same expression
-        // (`[inc(), new("Box")]` where the default reads `x`), so thread
-        // the live caller frame. A child frame keeps the new object's
-        // `self`/owner ahead of any caller `self` (construction inside
-        // a method of another class).
-        let child_frame = match frame {
-            Some(frame) => {
-                let child = EnvFrame::child(Rc::clone(frame));
-                child.try_insert_local("self".into(), object.clone())?;
-                child.try_insert_local(
-                    "__zepa_owner_class".into(),
-                    Value::Text(class_name.to_string()),
-                )?;
-                Some(child)
-            }
-            None => None,
-        };
+        let child_frame = EnvFrame::child(Rc::clone(&metadata.closure));
+        child_frame.try_insert_local("self".into(), object.clone())?;
+        child_frame.try_insert_local(
+            "__zepa_owner_class".into(),
+            Value::Text(class_name.to_string()),
+        )?;
         let evaluated =
-            ast_expression_with_context(value, &local, child_frame.as_ref(), funcs, context)?;
+            ast_expression_with_context(value, &local, Some(&child_frame), funcs, context)?;
         fields.try_borrow_mut()?.insert(field, evaluated);
     }
     Ok(())
@@ -6367,6 +6366,51 @@ mod tests {
         let fields = fields.try_borrow().unwrap();
         assert_eq!(fields.get("a"), Some(&Value::Number(10)));
         assert_eq!(fields.get("b"), Some(&Value::Number(11)));
+    }
+
+    #[test]
+    fn field_default_reads_defining_scope_not_construction_site() {
+        // Regression: field defaults evaluated in the caller's frame,
+        // so a construction-site local shadowed the binding captured
+        // where the class was defined (value was 99 instead of 41).
+        // Methods already used the defining closure; defaults now do.
+        let program = parse_program(
+            "fn define():\n    let seed = 41\n    class Box:\n        public let value = seed\n    return 1\nfn make():\n    let seed = 99\n    return new(\"Box\")\nlet defined = define()\nlet box = make()\n",
+        )
+        .expect("valid defining-scope field program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("defining-scope field program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        assert_eq!(
+            fields.try_borrow().unwrap().get("value"),
+            Some(&Value::Number(41))
+        );
+    }
+
+    #[test]
+    fn field_default_sees_live_defining_binding_after_reassignment() {
+        // The defining frame is live, not a registration-time copy:
+        // reassigning the captured binding before construction is
+        // visible to the default.
+        let program = parse_program(
+            "let seed = 1\nclass Box:\n    public let value = seed\nseed = 2\nlet box = new(\"Box\")\n",
+        )
+        .expect("valid live defining-binding program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("live defining-binding program should execute");
+        let Some(Value::Object { fields, .. }) = vars.get("box") else {
+            panic!("box should be an object");
+        };
+        assert_eq!(
+            fields.try_borrow().unwrap().get("value"),
+            Some(&Value::Number(2))
+        );
     }
 
     #[test]
