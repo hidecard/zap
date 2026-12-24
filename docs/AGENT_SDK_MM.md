@@ -1,5 +1,7 @@
 # Zepa Agent SDK — tool, permission, audit
 
+SDKs v0.2.0 live: `npm install @zepalang/sdk` · `pip install zepa-sdk` · `cargo add zepa-sdk` · `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` (wrap the `zepa` v2.12.0 CLI; binary not bundled).
+
 Release line: v2.12.0 (B4 acceptance-contract certified;
 `self_hosted=false`, shipped CLI က Rust reference ဖြစ်သည်)။
 

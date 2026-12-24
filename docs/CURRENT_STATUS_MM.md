@@ -110,3 +110,5 @@ B4 certification သည် bootstrap acceptance contract ကို ပိတ်�
 ## Open pull request audit (2026-12-20)
 
 - **PR #20** (Typed IR candidate semantics၊ head `37336bd`၊ 2026-09-10) နှင့် **PR #21** (B4-FULL-018၊ head `7004556`၊ 2026-09-16) တို့သည် B4 certification နှင့် လက်ရှိ `master` ထက် စောပါသည်။ ၎င်းတို့၏ merge base နှင့် diff များသည် ယနေ့ tree နှင့် ယှဉ်လျှင် ကြီးမားပြီး deletion များကာ ၎င်းတို့ဖော်ပြသော B4/typed-IR အခြေအနေကို `master` ပေါ်တွင် supersede လုပ်ပြီးဖြစ်သည်။ အကြံပြုချက်: **ဒီအတိုင်း merge မလုပ်ပါနှင့်**၊ owner အတည်ပြုပြီးနောက် superseded အဖြစ် ပိတ်ပြီး လိုအပ်ဆဲ slice ရှိပါက လက်ရှိ `master` ပေါ်တွင် သီးခြား evidence ပါသော increment အသစ်အဖြစ် ပြန်ထုတ်ပါ။
+
+**SDKs live (v0.2.0, 2026-12-24):** `npm install @zepalang/sdk` · `pip install zepa-sdk` · `cargo add zepa-sdk` · `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0`. Announcement: https://github.com/hidecard/zepa/discussions/36
