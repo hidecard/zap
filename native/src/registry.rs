@@ -674,50 +674,6 @@ pub fn version_satisfies_requirement(version: &str, requirement: &str) -> Result
     Ok(VersionRequirement::parse(requirement)?.matches(version))
 }
 
-/// Select the highest registry version satisfying a deterministic requirement.
-/// Supported forms are exact versions, partial versions (`1` or `1.2`),
-/// caret/tilde requirements, and comma-separated comparison clauses.
-pub fn find_package_requirement(
-    index: &[RegistryPackage],
-    name: &str,
-    requirement: &str,
-) -> Result<RegistryPackage, String> {
-    let requirement = VersionRequirement::parse(requirement)?;
-    let matching_yanked = index
-        .iter()
-        .filter(|package| package.name == name && package.yanked)
-        .filter_map(|package| {
-            Version::parse(&package.version)
-                .ok()
-                .filter(|version| requirement.matches(*version))
-        })
-        .count();
-    index
-        .iter()
-        .filter(|package| package.name == name && !package.yanked)
-        .filter_map(|package| {
-            Version::parse(&package.version)
-                .ok()
-                .filter(|version| requirement.matches(*version))
-                .map(|version| (version, package))
-        })
-        .max_by(
-            |(left_version, left_package), (right_version, right_package)| {
-                left_version
-                    .cmp(right_version)
-                    .then_with(|| left_package.version.cmp(&right_package.version))
-            },
-        )
-        .map(|(_, package)| package.clone())
-        .ok_or_else(|| {
-            if matching_yanked > 0 {
-                format!("all matching registry packages are yanked: {name} {requirement}")
-            } else {
-                format!("registry package does not satisfy requirement: {name} {requirement}")
-            }
-        })
-}
-
 /// Resolve registry dependency requirements recursively.
 ///
 /// Requirements for each package name are accumulated across the whole
@@ -2198,6 +2154,19 @@ mod tests {
 
     static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
+    /// Resolve a single root requirement through the production resolver.
+    fn resolve_requirement(
+        index: &[RegistryPackage],
+        name: &str,
+        requirement: &str,
+    ) -> Result<RegistryPackage, String> {
+        let roots = BTreeMap::from([(name.to_string(), requirement.to_string())]);
+        resolve_dependency_graph(index, &roots)?
+            .into_iter()
+            .next()
+            .ok_or_else(|| format!("registry package not found: {name}"))
+    }
+
     fn authenticated_tls_fixture(
         method: &'static str,
         expected_token: &'static str,
@@ -3269,7 +3238,7 @@ mod tests {
             "registry package is yanked: demo 2.0.0"
         );
         assert_eq!(
-            super::find_package_requirement(&index, "demo", ">=1.0.0")
+            resolve_requirement(&index, "demo", ">=1.0.0")
                 .unwrap()
                 .version,
             "1.0.0"
@@ -3306,7 +3275,7 @@ mod tests {
             },
         ];
         assert_eq!(
-            super::find_package_requirement(&index, "demo", "^1.2.0")
+            resolve_requirement(&index, "demo", "^1.2.0")
                 .unwrap()
                 .version,
             "1.4.2"
@@ -3343,13 +3312,13 @@ mod tests {
             },
         ];
         assert_eq!(
-            super::find_package_requirement(&index, "demo", "~1.2.0")
+            resolve_requirement(&index, "demo", "~1.2.0")
                 .unwrap()
                 .version,
             "1.2.9"
         );
         assert_eq!(
-            super::find_package_requirement(&index, "demo", ">=1.2.0,<1.3.0")
+            resolve_requirement(&index, "demo", ">=1.2.0,<1.3.0")
                 .unwrap()
                 .version,
             "1.2.9"
@@ -3484,7 +3453,7 @@ mod tests {
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
         }];
-        let error = super::find_package_requirement(&index, "demo", "^2.0.0").unwrap_err();
+        let error = resolve_requirement(&index, "demo", "^2.0.0").unwrap_err();
         assert_eq!(
             error,
             "registry package does not satisfy requirement: demo ^2.0.0"
@@ -3499,7 +3468,7 @@ mod tests {
             dependencies: BTreeMap::new(),
         }];
         assert_eq!(
-            super::find_package_requirement(&yanked_index, "demo", "^2.0.0").unwrap_err(),
+            resolve_requirement(&yanked_index, "demo", "^2.0.0").unwrap_err(),
             "all matching registry packages are yanked: demo ^2.0.0"
         );
     }
