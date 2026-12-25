@@ -63,6 +63,25 @@ make test
 
 ## Where to help
 
+
+## Your first PR
+1. Pick a [good first issue](https://github.com/hidecard/zepa/labels/good%20first%20issue) and comment "claiming this" so work is not duplicated.
+2. Fork, branch from `master`, make the smallest change that fixes the issue.
+3. Run the test command named in the issue; paste the result in the PR.
+4. User-facing changes update docs in English **and** Myanmar.
+5. Fill the PR template checklist; link the issue (`Closes #NN`).
+
+## Review SLA
+- First maintainer response within **7 days** (usually 1–2).
+- If a PR waits 30 days with no activity either side, we ping once before closing; reopening is always fine.
+- CI: fast tier on push (~1.5–2h, seed shard dominates); full B4 evidence runs nightly/tag/manual. A macOS job cancelled because no runner was acquired is infrastructure, not your code. 0-failed with cancelled/skipped is not full green.
+
+## Recognition
+Merged contributors are listed in [docs/CONTRIBUTORS.md](docs/CONTRIBUTORS.md) and credited in release notes. Showcase what you built in [Discussions #29](https://github.com/hidecard/zepa/discussions/29).
+
+## Language changes
+Syntax/semantics changes need an RFC — see [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/rfcs/0000-template.md](docs/rfcs/0000-template.md).
+
 - Starter tasks: issues labelled
   [`good first issue`](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
   and [`help wanted`](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22);
@@ -83,7 +102,7 @@ bug is a diagnostic.
 ## Proposing changes
 
 - **Language syntax/semantics, type system, runtime semantics:**
-  RFC process — start from [`RFC_TEMPLATE.md`](RFC_TEMPLATE.md)
+  RFC process — start from [`docs/rfcs/0000-template.md`](docs/rfcs/0000-template.md)
   and open a Discussion/issue to coordinate before implementing.
 - **Standard library additions:** feature request issue with domain,
   proposed API signature, error behavior, and use case.
