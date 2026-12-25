@@ -16,72 +16,30 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git apply --binary --whitespace=nowarn b4-green.patch; then
-            echo "clean apply"
-          else
-            echo "clean apply failed; resolving hunks by exact old-to-new replacement"
-            git checkout -- . 2>/dev/null || true
-            python3 - <<'PY'
-          import re,sys
-          patch=open('b4-green.patch',encoding='utf-8').read().splitlines()
-          files=[]; cur=None; hunk=None
-          for line in patch:
-              if line.startswith('diff --git '):
-                  cur={'path':None,'hunks':[]}; files.append(cur); hunk=None
-              elif cur is not None and line.startswith('+++ b/'):
-                  cur['path']=line[6:]
-              elif cur is not None and line.startswith('@@ '):
-                  hunk=[]; cur['hunks'].append(hunk)
-              elif hunk is not None and line[:1] in ' +-':
-                  hunk.append((line[0],line[1:]))
-              elif hunk is not None and line.startswith('\\'):
-                  pass
-          def find(hay,needle):
-              if not needle: return -2
-              hits=[i for i in range(len(hay)-len(needle)+1) if hay[i:i+len(needle)]==needle]
-              return hits[0] if hits else -1
-          for f in files:
-              if not f['path']: sys.exit('no path in patch')
-              raw=open(f['path'],encoding='utf-8').read()
-              lines=raw.splitlines()
-              for h in f['hunks']:
-                  done=False
-                  maxl=0
-                  while maxl<len(h) and h[maxl][0]==' ': maxl+=1
-                  maxr=0
-                  while maxr<len(h)-maxl and h[len(h)-1-maxr][0]==' ': maxr+=1
-                  for total in range(maxl+maxr+1):
-                      for tl in range(maxl+1):
-                          tr=total-tl
-                          if tr<0 or tr>maxr: continue
-                          seg=h[tl:len(h)-tr if tr else len(h)]
-                          old=[t for k,t in seg if k in ' -']
-                          new=[t for k,t in seg if k in ' +']
-                          if old==new: done=True; break
-                          idx=find(lines,old)
-                          if idx>=0:
-                              lines[idx:idx+len(old)]=new; done=True; break
-                      if done: break
-                  if done: continue
-                  groups=[]; i=0; ok=True
-                  while i<len(h):
-                      if h[i][0]==' ':
-                          i+=1; continue
-                      rem=[]; add=[]
-                      while i<len(h) and h[i][0] in '-+':
-                          (rem if h[i][0]=='-' else add).append(h[i][1]); i+=1
-                      groups.append((rem,add))
-                  for rem,add in groups:
-                      if not rem: ok=False; break
-                      idx=find(lines,rem)
-                      if idx<0: ok=False; break
-                      lines[idx:idx+len(rem)]=add
-                  if not ok:
-                      print('UNRESOLVED',f['path']); print(h); sys.exit(1)
-              open(f['path'],'w',encoding='utf-8',newline='\n').write('\n'.join(lines)+'\n')
-              print('resolved',f['path'])
+          python3 - <<'PY'
+          import re
+          lines=open('b4-green.patch',encoding='utf-8').read().splitlines()
+          out=[]; old=new=0
+          for line in lines:
+              if old>0 or new>0:
+                  if line=='':
+                      out.append(' '); old-=1; new-=1; continue
+                  k=line[0]
+                  if k==' ': old-=1; new-=1
+                  elif k=='-': old-=1
+                  elif k=='+': new-=1
+                  out.append(line); continue
+              if line.startswith('--- ') or line.startswith('+++ '):
+                  out.append(line.split(chr(9))[0]); continue
+              m=re.match(r'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@',line)
+              if m:
+                  old=int(m.group(2) or 1); new=int(m.group(4) or 1)
+              out.append(line)
+          open('/tmp/normalized.patch','w',encoding='utf-8').write(chr(10).join(out)+chr(10))
+          print('normalized: stripped timestamps, blank context lines restored')
           PY
-          fi
+          git apply --binary --whitespace=nowarn --check /tmp/normalized.patch || { echo 'CHECK FAILED - no partial push'; git apply --binary --whitespace=nowarn --reject /tmp/normalized.patch || true; find . -name '*.rej' -print -exec cat {} \; ; exit 1; }
+          git apply --binary --whitespace=nowarn /tmp/normalized.patch
           rm -f b4-green.patch .github/workflows/zepa-apply.yml
           git add -A
           git status --short
