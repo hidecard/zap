@@ -2324,7 +2324,10 @@ fn web_validate_request(args: &[Value]) -> Result<Value, String> {
             ));
         }
     }
-    let body_names = body.keys().cloned().collect::<Vec<_>>();
+    // Sort so the reported unknown field is deterministic when a
+    // body carries several undeclared fields (HashMap order varies).
+    let mut body_names = body.keys().cloned().collect::<Vec<_>>();
+    body_names.sort();
     for field in body_names {
         if !schema.contains_key(&field) {
             return Ok(web_validation_error(
@@ -4222,7 +4225,11 @@ fn call_function_with_arguments(
             positional_index += 1;
         }
     }
-    for name in named.keys() {
+    // Sort so the reported unknown argument is deterministic when a
+    // call carries several (HashMap order varies between runs).
+    let mut named_names = named.keys().collect::<Vec<_>>();
+    named_names.sort();
+    for name in named_names {
         if !f.params.iter().any(|param| param.name == *name) {
             return Err(format!("unknown named argument: {name}"));
         }
@@ -4428,7 +4435,11 @@ fn call_method_with_arguments(
             positional_index += 1;
         }
     }
-    for name in named.keys() {
+    // Sort so the reported unknown argument is deterministic when a
+    // call carries several (HashMap order varies between runs).
+    let mut named_names = named.keys().collect::<Vec<_>>();
+    named_names.sort();
+    for name in named_names {
         if !callable_params.iter().any(|param| param.name == *name) {
             return Err(format!("unknown named argument: {name}"));
         }
@@ -7050,6 +7061,26 @@ mod tests {
     }
 
     #[test]
+    fn unknown_named_argument_diagnostic_is_deterministic() {
+        // Several unknown named arguments: the reported name must be
+        // the sorted-first one, not HashMap iteration order.
+        let program = parse_program(
+            "fn add(a, b):\n    return a + b\nlet result = add(zzz = 1, aaa = 2)\n",
+        )
+        .expect("named argument program should parse");
+        let error = match execute_ast_program(
+            &program,
+            &mut HashMap::<String, Value>::new(),
+            &mut HashMap::<String, Rc<Function>>::new(),
+            Path::new("."),
+        ) {
+            Ok(_) => panic!("unknown named arguments must be rejected"),
+            Err(error) => error,
+        };
+        assert_eq!(error, "unknown named argument: aaa");
+    }
+
+    #[test]
     fn unknown_ast_calls_fail_without_legacy_reparse() {
         let program = parse_program("let result = missing_function(1)\n")
             .expect("unknown call program should parse");
@@ -7994,6 +8025,7 @@ assert(join(sorted, ",") == "1,2,4,8", "sort failed")
                         ("name".into(), Value::Text("Ada".into())),
                         ("age".into(), Value::Number(7)),
                         ("admin".into(), Value::Bool(true)),
+                        ("zzz".into(), Value::Bool(true)),
                     ]
                     .into_iter()
                     .collect(),

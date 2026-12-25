@@ -206,7 +206,7 @@ The current stable direction covers the `.zp` language core, native CLI, project
 
 ### Bootstrap and self-hosting status
 
-Zepa's B4 acceptance contract is **certified**: genuine Zepa-produced-seed evidence passed on all three platforms in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) (head `687b11e3`), covering validation parity, the Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, and byte determinism. The Rust native implementation remains the reference owner for complete semantics; certification covers the B4 acceptance contract, not a claim that the shipped Rust CLI is Zepa-owned or production Zepa-only. Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along.
+The B4 acceptance contract was **certified under the former Zap name** (see "B4 status" below): genuine seed evidence passed on all three platforms in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) (head `687b11e3`), covering validation parity, the Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, and byte determinism. The Rust native implementation remains the reference owner for complete semantics; certification covers the B4 acceptance contract, not a claim that the shipped Rust CLI is Zepa-owned or production Zepa-only. Current focus is the language itself; the Web framework is set aside until the language/bootstrap work is further along.
 
 **Proven state (2026-12-19, master `687b11e3`):**
 
@@ -221,6 +221,12 @@ B4 certification is scoped to the acceptance contract and its evidence chain; it
 Zepa is now in a **compiler maturity phase**: P0 parser completeness, complete type inference, general typed-IR production, and diagnostic parity; then P1 runtime/package reliability and reproducible builds; P2 machine-readable AI interfaces and stdlib; P3 real-world validation and community. Complete type inference, arbitrary-program parser and diagnostic parity, general typed-IR production, and package/build ownership remain future roadmap work beyond the certified B4 acceptance scope. Do not interpret certification as fully Zepa-only production ownership. The detailed boundary is maintained in the [Bootstrap Contract](docs/BOOTSTRAP_CONTRACT_EN.md), and broader product scope is tracked in the [language specification](docs/LANGUAGE_SPEC_EN.md), contracts, tests, and release notes.
 
 A complete ORM, provider-neutral production migration platform, user-defined trait syntax, production asynchronous I/O reactor, cross-file semantic rename, template compiler, and hidden app registry are not claimed as complete. Their status is tracked in the same specification and release documentation.
+
+### B4 status (single canonical statement)
+
+- **Certified (Zap era):** the B4 acceptance contract was certified under the former **Zap** name on 2026-12-19 (master `687b11e3`, CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324)) — genuine seed evidence passed on Linux, Windows, and macOS within that contract scope.
+- **Re-earn pending (Zepa):** after the 2026-12-22 rename to Zepa, no full post-rename run (including macOS B4 platform evidence) has passed yet, so B4 is **not** claimed certified under the Zepa name. Fast-tier CI passes (e.g. #1219, 14 passed / 0 failed / 2 B4 jobs skipped on master `f46b6b3`) are not B4 proof; scheduled full-evidence #1220 ended 16 passed / 0 failed with the macOS build runner-cancelled and B4 platform evidence skipped.
+- **Boundary:** certification covers the B4 acceptance contract, not production Zepa-only ownership. The shipped CLI is still the Rust reference (`self_hosted=false`); v2.12.0 is tagged at `b7cca68`.
 
 ## Development and AI-Agent Contribution Workflow
 

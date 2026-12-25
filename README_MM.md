@@ -173,7 +173,7 @@ React၊ Vue၊ Svelte သို့မဟုတ် အခြား frontend proj
 
 ### Bootstrap နှင့် self-hosting အခြေအနေ
 
-Zepa ၏ B4 acceptance contract သည် **certified** ဖြစ်ပါသည် — genuine Zepa-produced-seed evidence သည် platform သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) (head `687b11e3`) ၌ အောင်မြင်ခဲ့ပြီး validation parity, Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, byte determinism တို့ ပါဝင်သည်။ Complete semantics အတွက် Rust native implementation က reference owner အဖြစ် ဆက်ရှိပြီး certification သည် shipped Rust CLI Zepa-owned ဖြစ်သည်ဟု မဆိုလိုပါ။
+B4 acceptance contract ကို ယခင် Zap အမည်ဖြင့် **certified** ရရှိခဲ့ပါသည် (အောက်ပါ "B4 status" ကြည့်ပါ) — genuine seed evidence သည် platform သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) (head `687b11e3`) ၌ အောင်မြင်ခဲ့ပြီး validation parity, Rust-free contract, artifact manifest, full acceptance matrix, three-stage self-hosting, second-stage rebuild, clean environment, byte determinism တို့ ပါဝင်သည်။ Complete semantics အတွက် Rust native implementation က reference owner အဖြစ် ဆက်ရှိပြီး certification သည် shipped Rust CLI Zepa-owned ဖြစ်သည်ဟု မဆိုလိုပါ။
 
 **သက်သေပြပြီးအခြေအနေ (2026-12-17၊ master `22c0729a`) —**
 
@@ -187,6 +187,12 @@ B4 certification သည် acceptance contract နှင့် evidence chain �
 
 Complete ORM၊ provider-neutral production migration platform၊ user-defined trait syntax၊ production async I/O reactor၊ cross-file semantic rename၊ template compiler နှင့် hidden app registry တို့ကို complete ဟု မဆိုထားသေးပါ။
 
+
+### B4 status (single canonical statement)
+
+- **Certified (Zap era):** B4 acceptance contract ကို ယခင် **Zap** အမည်ဖြင့် 2026-12-19 တွင် certified ရရှိခဲ့သည် (master `687b11e3`, CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324)) — genuine seed evidence သည် Linux, Windows, macOS သုံးခုလုံးတွင် ထို contract scope အတွင်း အောင်မြင်ခဲ့သည်။
+- **Re-earn pending (Zepa):** 2026-12-22 Zepa အမည်ပြောင်းပြီးနောက် macOS B4 platform evidence အပါအဝင် full post-rename run မအောင်မြင်သေးသဖြင့် Zepa အမည်ဖြင့် B4 certified ဟု **မဆိုသေးပါ**။ Fast-tier CI pass (ဥပမာ #1219, master `f46b6b3` တွင် 14 passed / 0 failed / B4 job 2 ခု skipped) သည် B4 proof မဟုတ်ပါ; scheduled full-evidence #1220 သည် 16 passed / 0 failed၊ macOS build runner-cancelled၊ B4 platform evidence skipped ဖြင့် ပြီးခဲ့သည်။
+- **Boundary:** certification သည် B4 acceptance contract ကိုသာဆိုလိုပြီး production Zepa-only ownership မဟုတ်ပါ။ Shipped CLI သည် Rust reference ဆက်ဖြစ်သည် (`self_hosted=false`); v2.12.0 tag သည် `b7cca68` ဖြစ်သည်။
 
 ## Development နှင့် AI-Agent Contribution Workflow
 
@@ -231,3 +237,4 @@ Official SDK များသည် `zepa` CLI ကို wrap လုပ်ထာ�
 | Go | `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` | [GitHub](https://github.com/ZepaLang-Dev/zepa-sdk-go/releases/tag/v0.2.0) |
 
 Announcement: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36)။ Honest status: shipped CLI သည် Rust reference ပင် ဖြစ်သည် (`self_hosted=false`); B4 acceptance-contract certification ကို အရင် Zap အမည်ဖြင့် ရရှိခဲ့ပြီး rename နောက် full B4 evidence ကို ပြန်လည်ရယူနေဆဲဖြစ်ကာ full-green/B4 ဟု မဆိုသေးပါ။
+
