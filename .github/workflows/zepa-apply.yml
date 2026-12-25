@@ -14,18 +14,54 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
-      - name: Diagnose patches
+      - name: Apply patches
         run: |
-          set -uo pipefail
-          git apply --check batch.patch && echo BATCH_OK
+          set -euo pipefail
+          test -f batch.patch
+          test -f b4-wording.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git apply --check batch.patch
           git apply batch.patch
           git apply --reject b4-wording.patch || true
-          echo ===STATUS===
-          git status --short
-          echo ===REJ===
-          for f in $(find . -name '*.rej'); do echo "--- $f"; cat "$f"; done
-          echo ===EN-HEAD===
-          head -n 20 docs/CURRENT_STATUS_EN.md
-          echo ===MM-HEAD===
-          head -n 20 docs/CURRENT_STATUS_MM.md
-          exit 1
+          python3 - <<'PY'
+          import pathlib, sys
+          for rej in sorted(pathlib.Path('.').rglob('*.rej')):
+              target = pathlib.Path(str(rej)[:-4])
+              lines = target.read_text().splitlines(keepends=True)
+              rl = rej.read_text().splitlines()
+              groups = []
+              i = 0
+              while i < len(rl):
+                  if rl[i].startswith('-') and not rl[i].startswith('---'):
+                      olds, news = [], []
+                      while i < len(rl) and rl[i].startswith('-') and not rl[i].startswith('---'):
+                          olds.append(rl[i][1:]); i += 1
+                      while i < len(rl) and rl[i].startswith('+') and not rl[i].startswith('+++'):
+                          news.append(rl[i][1:]); i += 1
+                      groups.append((olds, news))
+                  else:
+                      i += 1
+              print('resolving', rej, groups and [len(g[0]) for g in groups])
+              for olds, news in groups:
+                  if len(olds) != len(news):
+                      sys.exit(f'unbalanced group in {rej}: {len(olds)} vs {len(news)}')
+                  for old, new in zip(olds, news):
+                      idx = [j for j, l in enumerate(lines) if l.rstrip('\n') == old]
+                      if len(idx) != 1:
+                          sys.exit(f'old line found {len(idx)} times in {target}: {old[:120]}')
+                      j = idx[0]
+                      lines[j] = new + ('\n' if lines[j].endswith('\n') else '')
+              target.write_text(''.join(lines))
+              rej.unlink()
+              print('resolved', target)
+          PY
+          test -z "$(find . -name '*.rej' -print -quit)"
+          rm batch.patch b4-wording.patch
+          git add -A
+          git diff --cached --stat
+          git commit -m "apply batch.patch and b4-wording.patch"
+          git push origin HEAD:master
+          git rm .github/workflows/zepa-apply.yml
+          git commit -m "remove one-time zepa patch apply workflow"
+          git push origin HEAD:master
