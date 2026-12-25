@@ -480,6 +480,11 @@ jobs:
       - name: Verify B3 package/build/test-runner foundations
         run: scripts/bootstrap/verify_b3_foundations.sh
 
+      - name: Verify package reproducibility gate
+        run: |
+          test -x "$ZEPA_BIN"
+          bash scripts/bootstrap/verify_package_reproducibility.sh
+
       - name: Verify B3 typed-IR to bytecode lowering contract
         run: bash scripts/bootstrap/verify_b3_typed_ir_bytecode_lowering_12.sh
 
