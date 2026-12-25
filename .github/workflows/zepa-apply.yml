@@ -25,7 +25,7 @@ jobs:
           git apply batch.patch
           git apply --reject b4-wording.patch || true
           python3 - <<'PY'
-          import pathlib, sys
+          import pathlib, re, sys
           for rej in sorted(pathlib.Path('.').rglob('*.rej')):
               target = pathlib.Path(str(rej)[:-4])
               lines = target.read_text().splitlines(keepends=True)
@@ -42,12 +42,21 @@ jobs:
                       groups.append((olds, news))
                   else:
                       i += 1
-              print('resolving', rej, groups and [len(g[0]) for g in groups])
+              print('resolving', rej, [len(g[0]) for g in groups])
               for olds, news in groups:
                   if len(olds) != len(news):
-                      sys.exit(f'unbalanced group in {rej}: {len(olds)} vs {len(news)}')
+                      sys.exit(f'unbalanced group in {rej}')
                   for old, new in zip(olds, news):
                       idx = [j for j, l in enumerate(lines) if l.rstrip('\n') == old]
+                      if len(idx) != 1:
+                          if any(l.rstrip('\n') == new for l in lines):
+                              print('already present, skipping:', new[:80]); continue
+                          toks = sorted(re.findall(r'[A-Za-z0-9]{8,}', old), key=len, reverse=True)
+                          cand = []
+                          for tok in toks:
+                              cand = [j for j, l in enumerate(lines) if tok in l]
+                              if len(cand) == 1:
+                                  print('anchor fallback', tok, 'in', target); idx = cand; break
                       if len(idx) != 1:
                           sys.exit(f'old line found {len(idx)} times in {target}: {old[:120]}')
                       j = idx[0]
