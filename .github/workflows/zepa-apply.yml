@@ -14,21 +14,18 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
-      - name: Apply patches
+      - name: Diagnose patches
         run: |
-          set -euo pipefail
-          test -f batch.patch
-          test -f b4-wording.patch
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git apply --check batch.patch
+          set -uo pipefail
+          git apply --check batch.patch && echo BATCH_OK
           git apply batch.patch
-          git apply --3way b4-wording.patch
-          rm batch.patch b4-wording.patch
-          git add -A
-          git diff --cached --stat
-          git commit -m "apply batch.patch and b4-wording.patch"
-          git push origin HEAD:master
-          git rm .github/workflows/zepa-apply.yml
-          git commit -m "remove one-time zepa patch apply workflow"
-          git push origin HEAD:master
+          git apply --reject b4-wording.patch || true
+          echo ===STATUS===
+          git status --short
+          echo ===REJ===
+          for f in $(find . -name '*.rej'); do echo "--- $f"; cat "$f"; done
+          echo ===EN-HEAD===
+          head -n 20 docs/CURRENT_STATUS_EN.md
+          echo ===MM-HEAD===
+          head -n 20 docs/CURRENT_STATUS_MM.md
+          exit 1
