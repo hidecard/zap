@@ -1,0 +1,1209 @@
+diff --git a/native/src/cli.rs b/native/src/cli.rs
+index b0cefea..2842589 100644
+--- a/native/src/cli.rs
++++ b/native/src/cli.rs
+@@ -47,6 +47,8 @@ Usage:
+   zepa build [dir]                       Validate and prepare a project
+   zepa build --locked [dir]              Require and validate the existing zepa.lock
+   zepa new <dir>                         Create a complete user-managed Zepa project
++  zepa new <name> --template <t>         Scaffold a bundled template (hello|cli|api|library)
++  zepa new --list [--json]               List bundled templates for `zepa new`
+   zepa dev [dir]                         Run the Zepa-native Web server entrypoint
+   zepa web check [dir]                   Validate a Zepa Web project
+   zepa web routes [dir] [--json]         Inspect the validated route table
+@@ -1058,6 +1060,9 @@ pub fn run_cli(args: &[String]) {
+         println!("{CLI_HELP}");
+         return;
+     }
++    if args.len() >= 2 && args[1] == "new" && crate::new_project::is_template_mode(&args[2..]) {
++        process::exit(crate::new_project::run_new_command(&args[2..]));
++    }
+     if args.len() == 3 && args[1] == "new" {
+         let dir = Path::new(&args[2]);
+         if let Err(error) = create_web_project(dir) {
+diff --git a/native/src/lib.rs b/native/src/lib.rs
+index e2a629d..861b98e 100644
+--- a/native/src/lib.rs
++++ b/native/src/lib.rs
+@@ -32,6 +32,8 @@ use parser::{
+ };
+ #[cfg(feature = "host")]
+ mod cli;
++#[cfg(feature = "host")]
++mod new_project;
+ 
+ mod evaluator;
+ #[cfg(feature = "host")]
+diff --git a/native/src/new_project.rs b/native/src/new_project.rs
+new file mode 100644
+index 0000000..09f6f00
+--- /dev/null
++++ b/native/src/new_project.rs
+@@ -0,0 +1,554 @@
++//! `zepa new <name> --template <template>` — bundled-template scaffolding.
++//!
++//! Host-only (filesystem). Templates are embedded with `include_str!` from
++//! `native/templates/<template>/`, copied from Zepa Studio
++//! (ZepaLang-Dev/zepa-studio `templates/`). Behaviour contract:
++//! docs/ZEPA_NEW_SPEC.md in Zepa Studio — slug names, overwrite refusal,
++//! exit codes 0/1/2, stable error codes, one JSON document in `--json` mode.
++//!
++//! Compatibility: bare `zepa new <dir>` keeps its legacy meaning (complete
++//! Web project, see `cli::create_web_project`). Template mode is entered
++//! only when a new-style flag is present (`--template`, `--path`, `--list`,
++//! `--json`, `--help`); in template mode the default template is `hello`.
++
++use std::fs;
++use std::path::{Path, PathBuf};
++
++#[derive(Debug)]
++pub struct Template {
++    pub name: &'static str,
++    pub description: &'static str,
++    pub files: &'static [(&'static str, &'static str)],
++}
++
++macro_rules! template_files {
++    ($name:literal) => {
++        &[
++            (
++                "README.md",
++                include_str!(concat!("../templates/", $name, "/README.md")),
++            ),
++            (
++                "src/main.zp",
++                include_str!(concat!("../templates/", $name, "/src/main.zp")),
++            ),
++            (
++                "tests/main_test.zp",
++                include_str!(concat!("../templates/", $name, "/tests/main_test.zp")),
++            ),
++            (
++                "zepa.toml",
++                include_str!(concat!("../templates/", $name, "/zepa.toml")),
++            ),
++        ]
++    };
++}
++
++pub const TEMPLATES: &[Template] = &[
++    Template {
++        name: "hello",
++        description: "Minimal hello-world program",
++        files: template_files!("hello"),
++    },
++    Template {
++        name: "cli",
++        description: "Deterministic command-line task list",
++        files: template_files!("cli"),
++    },
++    Template {
++        name: "api",
++        description: "JSON API route handler (host adapter required to serve)",
++        files: template_files!("api"),
++    },
++    Template {
++        name: "library",
++        description: "Reusable functions with a demo",
++        files: template_files!("library"),
++    },
++];
++
++pub const MAX_NAME_LENGTH: usize = 64;
++
++#[derive(Debug)]
++pub struct ScaffoldError {
++    pub code: &'static str,
++    pub message: String,
++    /// 1 = refused/failed, 2 = usage error.
++    pub exit_code: i32,
++}
++
++impl ScaffoldError {
++    fn refused(code: &'static str, message: String) -> Self {
++        ScaffoldError {
++            code,
++            message,
++            exit_code: 1,
++        }
++    }
++    fn usage(message: String) -> Self {
++        ScaffoldError {
++            code: "USAGE",
++            message,
++            exit_code: 2,
++        }
++    }
++}
++
++/// Slug rule shared with Studio's tools/zepa-new.mjs:
++/// `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 1..=64 chars. Single-letter and
++/// all-digit names are allowed.
++pub fn validate_name(name: &str) -> Result<(), ScaffoldError> {
++    let valid = !name.is_empty()
++        && name.len() <= MAX_NAME_LENGTH
++        && name.split('-').all(|part| {
++            !part.is_empty()
++                && part
++                    .bytes()
++                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
++        });
++    if valid {
++        Ok(())
++    } else {
++        Err(ScaffoldError::refused(
++            "INVALID_NAME",
++            format!(
++                "Invalid project name \"{name}\". Names are lowercase slugs: letters, digits and single hyphens, 1-{MAX_NAME_LENGTH} characters (for example \"my-app\")."
++            ),
++        ))
++    }
++}
++
++pub fn find_template(name: &str) -> Result<&'static Template, ScaffoldError> {
++    if let Some(rest) = name.strip_prefix("registry:") {
++        return Err(ScaffoldError::refused(
++            "UNKNOWN_TEMPLATE",
++            format!(
++                "Registry templates are not available yet (\"registry:{rest}\"). Bundled templates: {}.",
++                template_names()
++            ),
++        ));
++    }
++    TEMPLATES.iter().find(|t| t.name == name).ok_or_else(|| {
++        ScaffoldError::refused(
++            "UNKNOWN_TEMPLATE",
++            format!(
++                "Unknown template \"{name}\". Available templates: {}.",
++                template_names()
++            ),
++        )
++    })
++}
++
++fn template_names() -> String {
++    TEMPLATES
++        .iter()
++        .map(|t| t.name)
++        .collect::<Vec<_>>()
++        .join(", ")
++}
++
++#[derive(Debug, PartialEq)]
++pub enum NewAction {
++    Help,
++    List {
++        json: bool,
++    },
++    Create {
++        name: String,
++        template: String,
++        path: Option<PathBuf>,
++        json: bool,
++    },
++}
++
++/// True when args after `new` use template mode (vs legacy bare `<dir>`).
++pub fn is_template_mode(args: &[String]) -> bool {
++    // Any flag-like argument enters template mode, so an unknown flag is a
++    // usage error instead of a legacy directory literally named "--bogus".
++    args.iter().any(|a| a.starts_with('-'))
++}
++
++/// Parse args after `zepa new` in template mode.
++pub fn parse_new_args(args: &[String]) -> Result<NewAction, ScaffoldError> {
++    let mut name: Option<String> = None;
++    let mut template: Option<String> = None;
++    let mut path: Option<PathBuf> = None;
++    let mut json = false;
++    let mut list = false;
++    let mut i = 0;
++    while i < args.len() {
++        let arg = &args[i];
++        let (flag, inline_value) = match arg.split_once('=') {
++            Some((f, v)) if f.starts_with("--") => (f, Some(v.to_string())),
++            _ => (arg.as_str(), None),
++        };
++        match flag {
++            "--help" | "-h" => return Ok(NewAction::Help),
++            "--list" => list = true,
++            "--json" => json = true,
++            "--template" | "--path" => {
++                let value = match inline_value {
++                    Some(v) if !v.is_empty() => v,
++                    _ => {
++                        i += 1;
++                        args.get(i).cloned().ok_or_else(|| {
++                            ScaffoldError::usage(format!("{flag} requires a value"))
++                        })?
++                    }
++                };
++                if flag == "--template" {
++                    template = Some(value);
++                } else {
++                    path = Some(PathBuf::from(value));
++                }
++            }
++            value if value.starts_with('-') => {
++                return Err(ScaffoldError::usage(format!(
++                    "unknown option for `zepa new`: {value}"
++                )));
++            }
++            value => {
++                if name.is_some() {
++                    return Err(ScaffoldError::usage(
++                        "`zepa new` accepts exactly one project name".into(),
++                    ));
++                }
++                name = Some(value.to_string());
++            }
++        }
++        i += 1;
++    }
++    if list {
++        if name.is_some() || template.is_some() || path.is_some() {
++            return Err(ScaffoldError::usage(
++                "`zepa new --list` takes no name, template or path".into(),
++            ));
++        }
++        return Ok(NewAction::List { json });
++    }
++    let name = name.ok_or_else(|| {
++        ScaffoldError::usage(
++            "usage: zepa new <name> [--template hello|cli|api|library] [--path <dir>] [--json]"
++                .into(),
++        )
++    })?;
++    Ok(NewAction::Create {
++        name,
++        template: template.unwrap_or_else(|| "hello".to_string()),
++        path,
++        json,
++    })
++}
++
++#[derive(Debug)]
++pub struct ScaffoldReport {
++    pub name: String,
++    pub template: &'static str,
++    pub path: PathBuf,
++    pub files: Vec<&'static str>,
++}
++
++/// Scaffold `template` into `target` (default `./<name>`), substituting
++/// `{{name}}`. Refuses existing files and non-empty directories; an
++/// existing empty directory is used. On I/O failure mid-write, files this
++/// call created are removed best-effort.
++pub fn scaffold(
++    name: &str,
++    template_name: &str,
++    target: Option<&Path>,
++) -> Result<ScaffoldReport, ScaffoldError> {
++    validate_name(name)?;
++    let template = find_template(template_name)?;
++    let target = target
++        .map(Path::to_path_buf)
++        .unwrap_or_else(|| PathBuf::from(name));
++    if target.is_file() {
++        return Err(ScaffoldError::refused(
++            "TARGET_EXISTS",
++            format!(
++                "Target \"{}\" already exists and is a file. Refusing to overwrite it.",
++                target.display()
++            ),
++        ));
++    }
++    if target.is_dir() {
++        let mut entries = fs::read_dir(&target).map_err(|e| io_error(&target, &e))?;
++        if entries.next().is_some() {
++            return Err(ScaffoldError::refused(
++                "TARGET_NOT_EMPTY",
++                format!(
++                    "Target directory \"{}\" already exists and is not empty. Refusing to overwrite existing files.",
++                    target.display()
++                ),
++            ));
++        }
++    }
++    fs::create_dir_all(&target).map_err(|e| io_error(&target, &e))?;
++    let mut created: Vec<PathBuf> = Vec::new();
++    let mut files = Vec::new();
++    for (relative, content) in template.files {
++        let dest = target.join(relative);
++        let result = (|| -> Result<(), ScaffoldError> {
++            if let Some(parent) = dest.parent() {
++                fs::create_dir_all(parent).map_err(|e| io_error(parent, &e))?;
++            }
++            fs::write(&dest, content.replace("{{name}}", name)).map_err(|e| io_error(&dest, &e))
++        })();
++        if let Err(error) = result {
++            for path in &created {
++                let _ = fs::remove_file(path);
++            }
++            return Err(error);
++        }
++        created.push(dest);
++        files.push(*relative);
++    }
++    Ok(ScaffoldReport {
++        name: name.to_string(),
++        template: template.name,
++        path: target,
++        files,
++    })
++}
++
++fn io_error(path: &Path, error: &std::io::Error) -> ScaffoldError {
++    ScaffoldError::refused(
++        "IO_ERROR",
++        format!("cannot write {}: {error}", path.display()),
++    )
++}
++
++fn json_escape(value: &str) -> String {
++    let mut out = String::with_capacity(value.len());
++    for ch in value.chars() {
++        match ch {
++            '"' => out.push_str("\\\""),
++            '\\' => out.push_str("\\\\"),
++            '\n' => out.push_str("\\n"),
++            '\r' => out.push_str("\\r"),
++            '\t' => out.push_str("\\t"),
++            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
++            c => out.push(c),
++        }
++    }
++    out
++}
++
++pub const NEW_HELP: &str = "\
++Create a new Zepa project from a bundled template.
++
++Usage:
++  zepa new <dir>                         Create a complete Zepa Web project (legacy)
++  zepa new <name> [--template <t>] [--path <dir>] [--json]
++                                         Scaffold a bundled template (default: hello)
++  zepa new --list [--json]               List bundled templates
++  zepa new --help                        Show this help
++
++Templates: hello, cli, api, library
++Names are lowercase slugs (letters, digits, single hyphens, 1-64 chars).
++Existing non-empty targets are never overwritten.";
++
++/// Run template-mode `zepa new`; returns the process exit code.
++pub fn run_new_command(args: &[String]) -> i32 {
++    let json_requested = args.iter().any(|a| a == "--json");
++    match parse_new_args(args) {
++        Ok(NewAction::Help) => {
++            println!("{NEW_HELP}");
++            0
++        }
++        Ok(NewAction::List { json }) => {
++            if json {
++                let items: Vec<String> = TEMPLATES
++                    .iter()
++                    .map(|t| {
++                        format!(
++                            "{{\"name\":\"{}\",\"description\":\"{}\"}}",
++                            t.name,
++                            json_escape(t.description)
++                        )
++                    })
++                    .collect();
++                println!(
++                    "{{\"ok\":true,\"schema\":\"zepa.new\",\"schema_version\":1,\"command\":\"new\",\"templates\":[{}]}}",
++                    items.join(",")
++                );
++            } else {
++                println!("Available templates:");
++                for t in TEMPLATES {
++                    println!("  {:<8} {}", t.name, t.description);
++                }
++            }
++            0
++        }
++        Ok(NewAction::Create {
++            name,
++            template,
++            path,
++            json,
++        }) => match scaffold(&name, &template, path.as_deref()) {
++            Ok(report) => {
++                let path_text = report.path.display().to_string();
++                if json {
++                    let files: Vec<String> =
++                        report.files.iter().map(|f| format!("\"{f}\"")).collect();
++                    println!(
++                        "{{\"ok\":true,\"schema\":\"zepa.new\",\"schema_version\":1,\"command\":\"new\",\"template\":\"{}\",\"name\":\"{}\",\"path\":\"{}\",\"files\":[{}],\"next_steps\":[\"cd {}\",\"zepa run src/main.zp\",\"zepa run tests/main_test.zp\"]}}",
++                        report.template,
++                        json_escape(&report.name),
++                        json_escape(&path_text),
++                        files.join(","),
++                        json_escape(&path_text)
++                    );
++                } else {
++                    println!(
++                        "Created {} from the \"{}\" template:",
++                        report.name, report.template
++                    );
++                    for file in &report.files {
++                        println!("  {file}");
++                    }
++                    println!("\nNext steps:");
++                    println!("  cd {path_text}");
++                    println!("  zepa run src/main.zp");
++                    println!("  zepa run tests/main_test.zp");
++                }
++                0
++            }
++            Err(error) => report_error(&error, json),
++        },
++        Err(error) => report_error(&error, json_requested),
++    }
++}
++
++fn report_error(error: &ScaffoldError, json: bool) -> i32 {
++    if json {
++        println!(
++            "{{\"ok\":false,\"schema\":\"zepa.new\",\"schema_version\":1,\"command\":\"new\",\"error\":{{\"code\":\"{}\",\"message\":\"{}\"}}}}",
++            error.code,
++            json_escape(&error.message)
++        );
++    } else {
++        eprintln!("Zepa new error: {}", error.message);
++    }
++    error.exit_code
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn temp_dir(tag: &str) -> PathBuf {
++        let dir =
++            std::env::temp_dir().join(format!("zepa-new-test-{}-{}", std::process::id(), tag));
++        let _ = fs::remove_dir_all(&dir);
++        fs::create_dir_all(&dir).unwrap();
++        dir
++    }
++
++    #[test]
++    fn slug_validation_matches_stopgap() {
++        for ok in ["a", "123", "my-app", "app2", &"a".repeat(64)] {
++            assert!(validate_name(ok).is_ok(), "{ok}");
++        }
++        for bad in [
++            "",
++            "My-App",
++            "-app",
++            "app-",
++            "a--b",
++            "my_app",
++            "my app",
++            &"a".repeat(65),
++        ] {
++            let err = validate_name(bad).unwrap_err();
++            assert_eq!(err.code, "INVALID_NAME", "{bad}");
++            assert_eq!(err.exit_code, 1);
++        }
++    }
++
++    #[test]
++    fn unknown_and_registry_templates_refused() {
++        assert_eq!(find_template("nope").unwrap_err().code, "UNKNOWN_TEMPLATE");
++        let err = find_template("registry:me/tpl").unwrap_err();
++        assert_eq!(err.code, "UNKNOWN_TEMPLATE");
++        assert!(err.message.contains("not available yet"));
++    }
++
++    #[test]
++    fn parse_defaults_and_flags() {
++        let args: Vec<String> = ["my-app", "--json"].iter().map(|s| s.to_string()).collect();
++        assert!(is_template_mode(&args));
++        assert_eq!(
++            parse_new_args(&args).unwrap(),
++            NewAction::Create {
++                name: "my-app".into(),
++                template: "hello".into(),
++                path: None,
++                json: true
++            }
++        );
++        let args: Vec<String> = ["x", "--template=cli", "--path", "svc/x"]
++            .iter()
++            .map(|s| s.to_string())
++            .collect();
++        assert_eq!(
++            parse_new_args(&args).unwrap(),
++            NewAction::Create {
++                name: "x".into(),
++                template: "cli".into(),
++                path: Some(PathBuf::from("svc/x")),
++                json: false
++            }
++        );
++        assert!(!is_template_mode(&["some-dir".to_string()]));
++        assert_eq!(
++            parse_new_args(&["--template".into()])
++                .unwrap_err()
++                .exit_code,
++            2
++        );
++        assert_eq!(
++            parse_new_args(&["--bogus".into()]).unwrap_err().code,
++            "USAGE"
++        );
++    }
++
++    #[test]
++    fn scaffolds_every_template_with_substitution() {
++        for template in TEMPLATES {
++            let base = temp_dir(template.name);
++            let target = base.join("demo-app");
++            let report = scaffold("demo-app", template.name, Some(&target)).unwrap();
++            assert_eq!(report.files.len(), 4);
++            for file in &report.files {
++                let text = fs::read_to_string(target.join(file)).unwrap();
++                assert!(!text.contains("{{name}}"), "{} {file}", template.name);
++            }
++            let manifest = fs::read_to_string(target.join("zepa.toml")).unwrap();
++            assert!(
++                manifest.contains("name = \"demo-app\""),
++                "{}",
++                template.name
++            );
++            let _ = fs::remove_dir_all(&base);
++        }
++    }
++
++    #[test]
++    fn refuses_non_empty_and_file_targets() {
++        let base = temp_dir("refuse");
++        let target = base.join("demo-app");
++        scaffold("demo-app", "hello", Some(&target)).unwrap();
++        let err = scaffold("demo-app", "hello", Some(&target)).unwrap_err();
++        assert_eq!(err.code, "TARGET_NOT_EMPTY");
++        let file = base.join("a-file");
++        fs::write(&file, "x").unwrap();
++        let err = scaffold("demo-app", "hello", Some(&file)).unwrap_err();
++        assert_eq!(err.code, "TARGET_EXISTS");
++        // Existing empty directory is accepted.
++        let empty = base.join("empty");
++        fs::create_dir_all(&empty).unwrap();
++        assert!(scaffold("demo-app", "hello", Some(&empty)).is_ok());
++        let _ = fs::remove_dir_all(&base);
++    }
++}
+diff --git a/native/templates/api/README.md b/native/templates/api/README.md
+new file mode 100644
+index 0000000..01e6bf3
+--- /dev/null
++++ b/native/templates/api/README.md
+@@ -0,0 +1,64 @@
++# {{name}}
++
++A Zepa JSON API route handler, generated from the Zepa Studio `api`
++template. `src/main.zp` defines a pure function:
++
++```text
++route(method, path, body) -> {"status": ..., "content_type": ..., "body": ...}
++```
++
++Routes:
++
++| Method | Path      | Result                                  |
++| ------ | --------- | --------------------------------------- |
++| GET    | `/health` | 200, JSON body naming the service       |
++| POST   | `/echo`   | 200, JSON body echoing the request body |
++| GET    | `/tasks`  | 200, JSON body listing three tasks      |
++| other  | known     | 405                                     |
++| any    | unknown   | 404                                     |
++
++## What this template does not do
++
++It does not open a socket, listen on a port, or serve HTTP. There is a
++host adapter boundary: something outside this template (a future Zepa
++host/runtime feature or your own embedding code) must accept real HTTP
++requests, call `route(method, path, body)`, and send the returned map
++back as the response. Running the template only exercises `route()`
++in-process and checks the results with `assert`.
++
++## Run
++
++```sh
++zepa run src/main.zp
++```
++
++Expected output (the final line is the JSON encoding of the health
++response map; its exact spacing and key order are the runtime's):
++
++```text
++{{name}} API routes (in-process demo)
++GET /health ->
++200
++POST /echo ->
++200
++GET /tasks ->
++200
++GET /echo ->
++405
++GET /missing ->
++404
++All route checks passed!
++{"status":200,"content_type":"application/json","body":"{\"ok\":true,\"service\":\"{{name}}\"}"}
++```
++
++## Test
++
++```sh
++zepa run tests/main_test.zp
++```
++
++Expected output:
++
++```text
++All tests passed!
++```
+diff --git a/native/templates/api/src/main.zp b/native/templates/api/src/main.zp
+new file mode 100644
+index 0000000..10012bf
+--- /dev/null
++++ b/native/templates/api/src/main.zp
+@@ -0,0 +1,60 @@
++# {{name}} - a JSON API route handler.
++#
++# route(method, path, body) is a pure function: it takes a request
++# described as plain values and returns a response map with "status",
++# "content_type", and a JSON-encoded "body". It does not open a socket
++# or listen on a port. A host adapter (outside this template) would be
++# responsible for turning real HTTP requests into route() calls and
++# sending the returned map back as a response. See README.md.
++
++fn ok(body):
++    return {"status": 200, "content_type": "application/json", "body": json(body)}
++
++fn route(method, path, body):
++    if path == "/health":
++        if method == "GET":
++            return ok({"ok": true, "service": "{{name}}"})
++        else:
++            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
++    if path == "/echo":
++        if method == "POST":
++            return ok(body)
++        else:
++            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
++    if path == "/tasks":
++        if method == "GET":
++            return ok({"tasks": ["write", "test", "ship"]})
++        else:
++            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
++    return {"status": 404, "content_type": "application/json", "body": json({"error": "not found"})}
++
++# In-process demo: call route() directly and check the results.
++let health = route("GET", "/health", {})
++assert(health["status"] == 200, "GET /health should return 200")
++assert(health["content_type"] == "application/json", "health should return JSON")
++
++let echo = route("POST", "/echo", {"message": "hello"})
++assert(echo["status"] == 200, "POST /echo should return 200")
++
++let tasks = route("GET", "/tasks", {})
++assert(tasks["status"] == 200, "GET /tasks should return 200")
++
++let wrong_method = route("GET", "/echo", {})
++assert(wrong_method["status"] == 405, "GET /echo should return 405")
++
++let missing = route("GET", "/missing", {})
++assert(missing["status"] == 404, "unknown paths should return 404")
++
++say "{{name}} API routes (in-process demo)"
++say "GET /health ->"
++say health["status"]
++say "POST /echo ->"
++say echo["status"]
++say "GET /tasks ->"
++say tasks["status"]
++say "GET /echo ->"
++say wrong_method["status"]
++say "GET /missing ->"
++say missing["status"]
++say "All route checks passed!"
++say json(health)
+diff --git a/native/templates/api/tests/main_test.zp b/native/templates/api/tests/main_test.zp
+new file mode 100644
+index 0000000..c9ca158
+--- /dev/null
++++ b/native/templates/api/tests/main_test.zp
+@@ -0,0 +1,54 @@
++# Tests for {{name}}.
++# This file is self-contained: it re-declares the functions under test
++# instead of importing src/main.zp.
++
++fn ok(body):
++    return {"status": 200, "content_type": "application/json", "body": json(body)}
++
++fn route(method, path, body):
++    if path == "/health":
++        if method == "GET":
++            return ok({"ok": true, "service": "{{name}}"})
++        else:
++            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
++    if path == "/echo":
++        if method == "POST":
++            return ok(body)
++        else:
++            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
++    if path == "/tasks":
++        if method == "GET":
++            return ok({"tasks": ["write", "test", "ship"]})
++        else:
++            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
++    return {"status": 404, "content_type": "application/json", "body": json({"error": "not found"})}
++
++fn test_health():
++    let res = route("GET", "/health", {})
++    assert(res["status"] == 200, "GET /health should return 200")
++    assert(res["content_type"] == "application/json", "health should return JSON")
++
++fn test_echo():
++    let res = route("POST", "/echo", {"message": "hello"})
++    assert(res["status"] == 200, "POST /echo should return 200")
++
++fn test_tasks():
++    let res = route("GET", "/tasks", {})
++    assert(res["status"] == 200, "GET /tasks should return 200")
++
++fn test_method_not_allowed():
++    let echo = route("GET", "/echo", {})
++    assert(echo["status"] == 405, "GET /echo should return 405")
++    let health = route("POST", "/health", {})
++    assert(health["status"] == 405, "POST /health should return 405")
++
++fn test_not_found():
++    let res = route("GET", "/missing", {})
++    assert(res["status"] == 404, "unknown paths should return 404")
++
++test_health()
++test_echo()
++test_tasks()
++test_method_not_allowed()
++test_not_found()
++say "All tests passed!"
+diff --git a/native/templates/api/zepa.toml b/native/templates/api/zepa.toml
+new file mode 100644
+index 0000000..157a7ad
+--- /dev/null
++++ b/native/templates/api/zepa.toml
+@@ -0,0 +1,8 @@
++[package]
++name = "{{name}}"
++version = "0.1.0"
++main = "src/main.zp"
++# Optional Studio template metadata; not a required zepa.toml field.
++description = "A Zepa JSON API route handler (host adapter required to serve)."
++
++[dependencies]
+diff --git a/native/templates/cli/README.md b/native/templates/cli/README.md
+new file mode 100644
+index 0000000..6e371f6
+--- /dev/null
++++ b/native/templates/cli/README.md
+@@ -0,0 +1,43 @@
++# {{name}}
++
++A deterministic Zepa command-line task list, generated from the Zepa
++Studio `cli` template. It builds a fixed list of tasks (maps in a list),
++prints each one with a `[x]` / `[ ]` status label, and counts how many
++are done.
++
++The tasks are hard-coded in `src/main.zp`. This template makes no claim
++about reading command-line arguments, environment variables, or files:
++argv handling for Zepa programs is CLI-side roadmap work. When the CLI
++exposes it, `make_task`, `status_label`, and `count_done` are the pieces
++you would wire up to real input.
++
++## Run
++
++```sh
++zepa run src/main.zp
++```
++
++Expected output:
++
++```text
++{{name}} task list
++[x] Write Zepa code
++[ ] Add more tasks
++[x] Run it with zepa
++Tasks done:
++2
++Tasks total:
++3
++```
++
++## Test
++
++```sh
++zepa run tests/main_test.zp
++```
++
++Expected output:
++
++```text
++All tests passed!
++```
+diff --git a/native/templates/cli/src/main.zp b/native/templates/cli/src/main.zp
+new file mode 100644
+index 0000000..75a8721
+--- /dev/null
++++ b/native/templates/cli/src/main.zp
+@@ -0,0 +1,33 @@
++# {{name}} - a deterministic command-line task list.
++#
++# The tasks are fixed in this file on purpose: the template only uses
++# verified Zepa syntax (lists, maps, functions, loops). Reading command
++# line arguments, environment variables, or files is not part of this
++# template; argv handling is CLI-side roadmap work (see README.md).
++
++fn make_task(title, done):
++    return {"title": title, "done": done}
++
++fn status_label(task):
++    if task["done"]:
++        return "[x]"
++    else:
++        return "[ ]"
++
++fn count_done(tasks):
++    let done = 0
++    for task in tasks:
++        if task["done"]:
++            done = done + 1
++    return done
++
++let tasks = [make_task("Write Zepa code", true), make_task("Add more tasks", false), make_task("Run it with zepa", true)]
++
++say "{{name}} task list"
++for task in tasks:
++    say status_label(task) + " " + task["title"]
++
++say "Tasks done:"
++say count_done(tasks)
++say "Tasks total:"
++say len(tasks)
+diff --git a/native/templates/cli/tests/main_test.zp b/native/templates/cli/tests/main_test.zp
+new file mode 100644
+index 0000000..818aeeb
+--- /dev/null
++++ b/native/templates/cli/tests/main_test.zp
+@@ -0,0 +1,38 @@
++# Tests for {{name}}.
++# This file is self-contained: it re-declares the functions under test
++# instead of importing src/main.zp.
++
++fn make_task(title, done):
++    return {"title": title, "done": done}
++
++fn status_label(task):
++    if task["done"]:
++        return "[x]"
++    else:
++        return "[ ]"
++
++fn count_done(tasks):
++    let done = 0
++    for task in tasks:
++        if task["done"]:
++            done = done + 1
++    return done
++
++fn test_make_task():
++    let task = make_task("Write tests", false)
++    assert(task["title"] == "Write tests", "task should keep its title")
++    assert(task["done"] == false, "task should keep its done flag")
++
++fn test_status_label():
++    assert(status_label(make_task("A", true)) == "[x]", "done task should be checked")
++    assert(status_label(make_task("B", false)) == "[ ]", "open task should be unchecked")
++
++fn test_count_done():
++    let tasks = [make_task("A", true), make_task("B", false), make_task("C", true)]
++    assert(count_done(tasks) == 2, "two of three tasks are done")
++    assert(len(tasks) == 3, "there are three tasks")
++
++test_make_task()
++test_status_label()
++test_count_done()
++say "All tests passed!"
+diff --git a/native/templates/cli/zepa.toml b/native/templates/cli/zepa.toml
+new file mode 100644
+index 0000000..45aa8fc
+--- /dev/null
++++ b/native/templates/cli/zepa.toml
+@@ -0,0 +1,8 @@
++[package]
++name = "{{name}}"
++version = "0.1.0"
++main = "src/main.zp"
++# Optional Studio template metadata; not a required zepa.toml field.
++description = "A deterministic Zepa command-line task list."
++
++[dependencies]
+diff --git a/native/templates/hello/README.md b/native/templates/hello/README.md
+new file mode 100644
+index 0000000..8e308cd
+--- /dev/null
++++ b/native/templates/hello/README.md
+@@ -0,0 +1,29 @@
++# {{name}}
++
++A minimal Zepa hello-world program, generated from the Zepa Studio
++`hello` template. It defines one small function and prints a greeting.
++
++## Run
++
++```sh
++zepa run src/main.zp
++```
++
++Expected output:
++
++```text
++Hello from {{name}}!
++Welcome to Zepa.
++```
++
++## Test
++
++```sh
++zepa run tests/main_test.zp
++```
++
++Expected output:
++
++```text
++All tests passed!
++```
+diff --git a/native/templates/hello/src/main.zp b/native/templates/hello/src/main.zp
+new file mode 100644
+index 0000000..2be7e8d
+--- /dev/null
++++ b/native/templates/hello/src/main.zp
+@@ -0,0 +1,7 @@
++# {{name}} - a minimal Zepa hello-world program.
++
++fn greeting(name):
++    return "Hello from " + name + "!"
++
++say greeting("{{name}}")
++say "Welcome to Zepa."
+diff --git a/native/templates/hello/tests/main_test.zp b/native/templates/hello/tests/main_test.zp
+new file mode 100644
+index 0000000..54e7a52
+--- /dev/null
++++ b/native/templates/hello/tests/main_test.zp
+@@ -0,0 +1,13 @@
++# Tests for {{name}}.
++# This file is self-contained: it re-declares the function under test
++# instead of importing src/main.zp.
++
++fn greeting(name):
++    return "Hello from " + name + "!"
++
++fn test_greeting():
++    assert(greeting("Zepa") == "Hello from Zepa!", "greeting should include the name")
++    assert(greeting("{{name}}") == "Hello from {{name}}!", "greeting should use the project name")
++
++test_greeting()
++say "All tests passed!"
+diff --git a/native/templates/hello/zepa.toml b/native/templates/hello/zepa.toml
+new file mode 100644
+index 0000000..56cb4c4
+--- /dev/null
++++ b/native/templates/hello/zepa.toml
+@@ -0,0 +1,8 @@
++[package]
++name = "{{name}}"
++version = "0.1.0"
++main = "src/main.zp"
++# Optional Studio template metadata; not a required zepa.toml field.
++description = "A minimal Zepa hello-world program."
++
++[dependencies]
+diff --git a/native/templates/library/README.md b/native/templates/library/README.md
+new file mode 100644
+index 0000000..454fc1b
+--- /dev/null
++++ b/native/templates/library/README.md
+@@ -0,0 +1,49 @@
++# {{name}}
++
++A small Zepa library, generated from the Zepa Studio `library`
++template. `src/main.zp` defines reusable functions (`add`, `clamp`,
++`is_even`, `greet`, `sum_list`) followed by a short demo that calls
++them.
++
++## About exports
++
++This template deliberately uses no `export` keyword and makes no claim
++about import/export syntax. The functions are plain top-level `fn`
++definitions and the demo at the bottom of `src/main.zp` runs whenever
++the file is executed. When you embed these functions in a larger
++program, delete or comment out the demo section; how other files load
++this one depends on the module support in your Zepa version, which this
++template does not assume.
++
++## Run
++
++```sh
++zepa run src/main.zp
++```
++
++Expected output:
++
++```text
++Hello, {{name}}!
++add(2, 3) =
++5
++clamp(15, 0, 10) =
++10
++clamp(-4, 0, 10) =
++0
++4 is even
++sum_list([1, 2, 3, 4]) =
++10
++```
++
++## Test
++
++```sh
++zepa run tests/main_test.zp
++```
++
++Expected output:
++
++```text
++All tests passed!
++```
+diff --git a/native/templates/library/src/main.zp b/native/templates/library/src/main.zp
+new file mode 100644
+index 0000000..b8aa4fe
+--- /dev/null
++++ b/native/templates/library/src/main.zp
+@@ -0,0 +1,43 @@
++# {{name}} - a small library of reusable functions.
++#
++# The library functions are defined first. The demo calls at the bottom
++# run when this file is executed directly; delete or comment them out
++# when you embed these functions in a larger program. This template
++# deliberately uses no export keyword - see README.md.
++
++fn add(a: number, b: number) -> number:
++    return a + b
++
++fn clamp(value, low, high):
++    if value < low:
++        return low
++    if value > high:
++        return high
++    return value
++
++fn is_even(n):
++    return n % 2 == 0
++
++fn greet(name):
++    return "Hello, " + name + "!"
++
++fn sum_list(numbers):
++    let total = 0
++    for n in numbers:
++        total = total + n
++    return total
++
++# Demo (runs on `zepa run src/main.zp`).
++say greet("{{name}}")
++say "add(2, 3) ="
++say add(2, 3)
++say "clamp(15, 0, 10) ="
++say clamp(15, 0, 10)
++say "clamp(-4, 0, 10) ="
++say clamp(-4, 0, 10)
++if is_even(4):
++    say "4 is even"
++else:
++    say "4 is odd"
++say "sum_list([1, 2, 3, 4]) ="
++say sum_list([1, 2, 3, 4])
+diff --git a/native/templates/library/tests/main_test.zp b/native/templates/library/tests/main_test.zp
+new file mode 100644
+index 0000000..bb08f22
+--- /dev/null
++++ b/native/templates/library/tests/main_test.zp
+@@ -0,0 +1,52 @@
++# Tests for {{name}}.
++# This file is self-contained: it re-declares the functions under test
++# instead of importing src/main.zp.
++
++fn add(a: number, b: number) -> number:
++    return a + b
++
++fn clamp(value, low, high):
++    if value < low:
++        return low
++    if value > high:
++        return high
++    return value
++
++fn is_even(n):
++    return n % 2 == 0
++
++fn greet(name):
++    return "Hello, " + name + "!"
++
++fn sum_list(numbers):
++    let total = 0
++    for n in numbers:
++        total = total + n
++    return total
++
++fn test_add():
++    assert(add(2, 3) == 5, "add(2, 3) should be 5")
++    assert(add(-1, 1) == 0, "add(-1, 1) should be 0")
++
++fn test_clamp():
++    assert(clamp(15, 0, 10) == 10, "clamp should cap at the high bound")
++    assert(clamp(-4, 0, 10) == 0, "clamp should floor at the low bound")
++    assert(clamp(7, 0, 10) == 7, "clamp should keep values in range")
++
++fn test_is_even():
++    assert(is_even(4) == true, "4 is even")
++    assert(is_even(7) == false, "7 is odd")
++
++fn test_greet():
++    assert(greet("Zepa") == "Hello, Zepa!", "greet should include the name")
++
++fn test_sum_list():
++    assert(sum_list([1, 2, 3, 4]) == 10, "sum of 1..4 should be 10")
++    assert(sum_list([]) == 0, "sum of an empty list should be 0")
++
++test_add()
++test_clamp()
++test_is_even()
++test_greet()
++test_sum_list()
++say "All tests passed!"
+diff --git a/native/templates/library/zepa.toml b/native/templates/library/zepa.toml
+new file mode 100644
+index 0000000..f9a69db
+--- /dev/null
++++ b/native/templates/library/zepa.toml
+@@ -0,0 +1,8 @@
++[package]
++name = "{{name}}"
++version = "0.1.0"
++main = "src/main.zp"
++# Optional Studio template metadata; not a required zepa.toml field.
++description = "A small Zepa library of reusable functions with a demo."
++
++[dependencies]
