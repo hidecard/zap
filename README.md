@@ -2,11 +2,11 @@
 
 ![Zepa AI-Native Programming Language banner](assets/branding/zap-banner.png)
 
-[![Zepa CI](https://github.com/hidecard/zepa/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zepa/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/hidecard/zepa?display_name=tag&sort=semver&color=2ea44f)](https://github.com/hidecard/zepa/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](https://github.com/hidecard/zepa/actions)
-[![Source: .zp](https://img.shields.io/badge/source-.zp-8A2BE2.svg)](README.md)
+[![CI](https://github.com/hidecard/zepa/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zepa/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/hidecard/zepa)](https://github.com/hidecard/zepa/releases/latest) [![License](https://img.shields.io/github/license/hidecard/zepa)](LICENSE) [![Docs](https://img.shields.io/badge/docs-EN%20%2F%20MM-blue)](https://zepalang-dev.github.io/Zepa-Docs/) [![Studio](https://img.shields.io/badge/try-Zepa%20Studio-purple)](https://zepalang-dev.github.io/zepa-studio/) [![npm](https://img.shields.io/npm/v/%40zepalang%2Fsdk?label=%40zepalang%2Fsdk)](https://www.npmjs.com/package/@zepalang/sdk) [![PyPI](https://img.shields.io/pypi/v/zepa-sdk)](https://pypi.org/project/zepa-sdk/) [![crates.io](https://img.shields.io/crates/v/zepa-sdk)](https://crates.io/crates/zepa-sdk) [![VS Code](https://img.shields.io/visual-studio-marketplace/v/ArkarYan.zaplang-support)](https://marketplace.visualstudio.com/items?itemName=ArkarYan.zaplang-support)  **Community:** [Contributors](docs/CONTRIBUTORS.md) · [Roadmap](docs/ROADMAP.md)
+
+
+
+
 
 **Documentation:** [English](README.md) · [မြန်မာ](README_MM.md) · [Documentation hub](docs/DOCUMENTATION_NAVIGATION_EN.md) · [Language Guide](docs/LEARN_ZEPA_EN.md)
 
@@ -28,7 +28,7 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
 | Lockfile | `zepa.lock` |
 | Runtime | Standalone native executable |
 | Platforms | Linux x86_64, Windows x86_64, macOS ARM64 |
-| Bootstrap stage | **B4 certified (acceptance-contract scope, earned under the former Zap name)** — genuine seed evidence passed on Linux, Windows, and macOS in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324); post-rename evidence is being re-earned in CI and is not claimed certified until a full post-rename run passes; Rust remains reference owner of complete semantics (`self_hosted=false`, see boundary below) |
+| Bootstrap stage | **B4 certified (acceptance-contract scope)** — first earned under the former Zap name (CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324)), re-earned under the Zepa name 2026-12-25: full-evidence CI #1231 on master `32e80f9` passed 20/20 jobs (0 failed / 0 cancelled / 0 skipped), including B4 Platform Evidence on Linux, Windows, and macOS plus the cross-platform comparison; Rust remains reference owner of complete semantics (`self_hosted=false`, see boundary below) |
 | Reference implementation | Rust native CLI/runtime remains the owner of complete semantics |
 | License | MIT |
 | Repository | [github.com/hidecard/zepa](https://github.com/hidecard/zepa) |
@@ -169,7 +169,7 @@ Official SDKs wrap the `zepa` CLI (install Zepa v2.12.0 first; SDKs do not bundl
 | Rust | `cargo add zepa-sdk` | [crates.io](https://crates.io/crates/zepa-sdk) |
 | Go | `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` | [GitHub](https://github.com/ZepaLang-Dev/zepa-sdk-go/releases/tag/v0.2.0) |
 
-Announcement: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36). Honest status: shipped CLI is still the Rust reference (`self_hosted=false`); B4 acceptance-contract certification was earned under the former Zap name and post-rename full B4 evidence is still being re-earned — not claimed as full-green/B4 yet.
+Announcements: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36) · [B4 full green under the Zepa name](https://github.com/hidecard/zepa/discussions/47). Honest status: shipped CLI is still the Rust reference (`self_hosted=false`); B4 acceptance-contract certification, first earned under the former Zap name, was re-earned under the Zepa name in full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25).
 
 ## AI-Native CLI Essentials
 
@@ -225,7 +225,7 @@ A complete ORM, provider-neutral production migration platform, user-defined tra
 ### B4 status (single canonical statement)
 
 - **Certified (Zap era):** the B4 acceptance contract was certified under the former **Zap** name on 2026-12-19 (master `687b11e3`, CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324)) — genuine seed evidence passed on Linux, Windows, and macOS within that contract scope.
-- **Re-earn pending (Zepa):** after the 2026-12-22 rename to Zepa, no full post-rename run (including macOS B4 platform evidence) has passed yet, so B4 is **not** claimed certified under the Zepa name. Fast-tier CI passes (e.g. #1219, 14 passed / 0 failed / 2 B4 jobs skipped on master `f46b6b3`) are not B4 proof; scheduled full-evidence #1220 ended 16 passed / 0 failed with the macOS build runner-cancelled and B4 platform evidence skipped.
+- **Re-earned (Zepa):** after the 2026-12-22 rename to Zepa, full-evidence CI #1231 on master `32e80f9` (2026-12-25) passed **20/20 jobs — 0 failed / 0 cancelled / 0 skipped** — including B4 Platform Evidence on Linux (2h59m), Windows (4h14m), and macOS (3h37m) and the B4 cross-platform comparison, so B4 is claimed certified under the Zepa name within the same acceptance-contract scope. Fast-tier CI passes alone (B4 jobs skipped) are still not B4 proof.
 - **Boundary:** certification covers the B4 acceptance contract, not production Zepa-only ownership. The shipped CLI is still the Rust reference (`self_hosted=false`); v2.12.0 is tagged at `b7cca68`.
 
 ## Development and AI-Agent Contribution Workflow
