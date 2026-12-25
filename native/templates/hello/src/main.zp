@@ -1,0 +1,7 @@
+# {{name}} - a minimal Zepa hello-world program.
+
+fn greeting(name):
+    return "Hello from " + name + "!"
+
+say greeting("{{name}}")
+say "Welcome to Zepa."

@@ -1,0 +1,8 @@
+[package]
+name = "{{name}}"
+version = "0.1.0"
+main = "src/main.zp"
+# Optional Studio template metadata; not a required zepa.toml field.
+description = "A small Zepa library of reusable functions with a demo."
+
+[dependencies]

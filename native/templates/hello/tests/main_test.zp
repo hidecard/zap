@@ -1,0 +1,13 @@
+# Tests for {{name}}.
+# This file is self-contained: it re-declares the function under test
+# instead of importing src/main.zp.
+
+fn greeting(name):
+    return "Hello from " + name + "!"
+
+fn test_greeting():
+    assert(greeting("Zepa") == "Hello from Zepa!", "greeting should include the name")
+    assert(greeting("{{name}}") == "Hello from {{name}}!", "greeting should use the project name")
+
+test_greeting()
+say "All tests passed!"

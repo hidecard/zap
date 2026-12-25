@@ -1,0 +1,33 @@
+# {{name}} - a deterministic command-line task list.
+#
+# The tasks are fixed in this file on purpose: the template only uses
+# verified Zepa syntax (lists, maps, functions, loops). Reading command
+# line arguments, environment variables, or files is not part of this
+# template; argv handling is CLI-side roadmap work (see README.md).
+
+fn make_task(title, done):
+    return {"title": title, "done": done}
+
+fn status_label(task):
+    if task["done"]:
+        return "[x]"
+    else:
+        return "[ ]"
+
+fn count_done(tasks):
+    let done = 0
+    for task in tasks:
+        if task["done"]:
+            done = done + 1
+    return done
+
+let tasks = [make_task("Write Zepa code", true), make_task("Add more tasks", false), make_task("Run it with zepa", true)]
+
+say "{{name}} task list"
+for task in tasks:
+    say status_label(task) + " " + task["title"]
+
+say "Tasks done:"
+say count_done(tasks)
+say "Tasks total:"
+say len(tasks)

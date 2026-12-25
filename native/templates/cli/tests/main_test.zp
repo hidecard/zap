@@ -1,0 +1,38 @@
+# Tests for {{name}}.
+# This file is self-contained: it re-declares the functions under test
+# instead of importing src/main.zp.
+
+fn make_task(title, done):
+    return {"title": title, "done": done}
+
+fn status_label(task):
+    if task["done"]:
+        return "[x]"
+    else:
+        return "[ ]"
+
+fn count_done(tasks):
+    let done = 0
+    for task in tasks:
+        if task["done"]:
+            done = done + 1
+    return done
+
+fn test_make_task():
+    let task = make_task("Write tests", false)
+    assert(task["title"] == "Write tests", "task should keep its title")
+    assert(task["done"] == false, "task should keep its done flag")
+
+fn test_status_label():
+    assert(status_label(make_task("A", true)) == "[x]", "done task should be checked")
+    assert(status_label(make_task("B", false)) == "[ ]", "open task should be unchecked")
+
+fn test_count_done():
+    let tasks = [make_task("A", true), make_task("B", false), make_task("C", true)]
+    assert(count_done(tasks) == 2, "two of three tasks are done")
+    assert(len(tasks) == 3, "there are three tasks")
+
+test_make_task()
+test_status_label()
+test_count_done()
+say "All tests passed!"

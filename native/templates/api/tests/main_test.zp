@@ -1,0 +1,54 @@
+# Tests for {{name}}.
+# This file is self-contained: it re-declares the functions under test
+# instead of importing src/main.zp.
+
+fn ok(body):
+    return {"status": 200, "content_type": "application/json", "body": json(body)}
+
+fn route(method, path, body):
+    if path == "/health":
+        if method == "GET":
+            return ok({"ok": true, "service": "{{name}}"})
+        else:
+            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
+    if path == "/echo":
+        if method == "POST":
+            return ok(body)
+        else:
+            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
+    if path == "/tasks":
+        if method == "GET":
+            return ok({"tasks": ["write", "test", "ship"]})
+        else:
+            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
+    return {"status": 404, "content_type": "application/json", "body": json({"error": "not found"})}
+
+fn test_health():
+    let res = route("GET", "/health", {})
+    assert(res["status"] == 200, "GET /health should return 200")
+    assert(res["content_type"] == "application/json", "health should return JSON")
+
+fn test_echo():
+    let res = route("POST", "/echo", {"message": "hello"})
+    assert(res["status"] == 200, "POST /echo should return 200")
+
+fn test_tasks():
+    let res = route("GET", "/tasks", {})
+    assert(res["status"] == 200, "GET /tasks should return 200")
+
+fn test_method_not_allowed():
+    let echo = route("GET", "/echo", {})
+    assert(echo["status"] == 405, "GET /echo should return 405")
+    let health = route("POST", "/health", {})
+    assert(health["status"] == 405, "POST /health should return 405")
+
+fn test_not_found():
+    let res = route("GET", "/missing", {})
+    assert(res["status"] == 404, "unknown paths should return 404")
+
+test_health()
+test_echo()
+test_tasks()
+test_method_not_allowed()
+test_not_found()
+say "All tests passed!"

@@ -1,0 +1,60 @@
+# {{name}} - a JSON API route handler.
+#
+# route(method, path, body) is a pure function: it takes a request
+# described as plain values and returns a response map with "status",
+# "content_type", and a JSON-encoded "body". It does not open a socket
+# or listen on a port. A host adapter (outside this template) would be
+# responsible for turning real HTTP requests into route() calls and
+# sending the returned map back as a response. See README.md.
+
+fn ok(body):
+    return {"status": 200, "content_type": "application/json", "body": json(body)}
+
+fn route(method, path, body):
+    if path == "/health":
+        if method == "GET":
+            return ok({"ok": true, "service": "{{name}}"})
+        else:
+            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
+    if path == "/echo":
+        if method == "POST":
+            return ok(body)
+        else:
+            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
+    if path == "/tasks":
+        if method == "GET":
+            return ok({"tasks": ["write", "test", "ship"]})
+        else:
+            return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
+    return {"status": 404, "content_type": "application/json", "body": json({"error": "not found"})}
+
+# In-process demo: call route() directly and check the results.
+let health = route("GET", "/health", {})
+assert(health["status"] == 200, "GET /health should return 200")
+assert(health["content_type"] == "application/json", "health should return JSON")
+
+let echo = route("POST", "/echo", {"message": "hello"})
+assert(echo["status"] == 200, "POST /echo should return 200")
+
+let tasks = route("GET", "/tasks", {})
+assert(tasks["status"] == 200, "GET /tasks should return 200")
+
+let wrong_method = route("GET", "/echo", {})
+assert(wrong_method["status"] == 405, "GET /echo should return 405")
+
+let missing = route("GET", "/missing", {})
+assert(missing["status"] == 404, "unknown paths should return 404")
+
+say "{{name}} API routes (in-process demo)"
+say "GET /health ->"
+say health["status"]
+say "POST /echo ->"
+say echo["status"]
+say "GET /tasks ->"
+say tasks["status"]
+say "GET /echo ->"
+say wrong_method["status"]
+say "GET /missing ->"
+say missing["status"]
+say "All route checks passed!"
+say json(health)

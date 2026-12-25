@@ -47,6 +47,8 @@ Usage:
   zepa build [dir]                       Validate and prepare a project
   zepa build --locked [dir]              Require and validate the existing zepa.lock
   zepa new <dir>                         Create a complete user-managed Zepa project
+  zepa new <name> --template <t>         Scaffold a bundled template (hello|cli|api|library)
+  zepa new --list [--json]               List bundled templates for `zepa new`
   zepa dev [dir]                         Run the Zepa-native Web server entrypoint
   zepa web check [dir]                   Validate a Zepa Web project
   zepa web routes [dir] [--json]         Inspect the validated route table
@@ -1057,6 +1059,9 @@ pub fn run_cli(args: &[String]) {
     if args.len() == 2 && (args[1] == "--help" || args[1] == "-h") {
         println!("{CLI_HELP}");
         return;
+    }
+    if args.len() >= 2 && args[1] == "new" && crate::new_project::is_template_mode(&args[2..]) {
+        process::exit(crate::new_project::run_new_command(&args[2..]));
     }
     if args.len() == 3 && args[1] == "new" {
         let dir = Path::new(&args[2]);

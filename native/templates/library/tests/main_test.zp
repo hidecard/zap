@@ -1,0 +1,52 @@
+# Tests for {{name}}.
+# This file is self-contained: it re-declares the functions under test
+# instead of importing src/main.zp.
+
+fn add(a: number, b: number) -> number:
+    return a + b
+
+fn clamp(value, low, high):
+    if value < low:
+        return low
+    if value > high:
+        return high
+    return value
+
+fn is_even(n):
+    return n % 2 == 0
+
+fn greet(name):
+    return "Hello, " + name + "!"
+
+fn sum_list(numbers):
+    let total = 0
+    for n in numbers:
+        total = total + n
+    return total
+
+fn test_add():
+    assert(add(2, 3) == 5, "add(2, 3) should be 5")
+    assert(add(-1, 1) == 0, "add(-1, 1) should be 0")
+
+fn test_clamp():
+    assert(clamp(15, 0, 10) == 10, "clamp should cap at the high bound")
+    assert(clamp(-4, 0, 10) == 0, "clamp should floor at the low bound")
+    assert(clamp(7, 0, 10) == 7, "clamp should keep values in range")
+
+fn test_is_even():
+    assert(is_even(4) == true, "4 is even")
+    assert(is_even(7) == false, "7 is odd")
+
+fn test_greet():
+    assert(greet("Zepa") == "Hello, Zepa!", "greet should include the name")
+
+fn test_sum_list():
+    assert(sum_list([1, 2, 3, 4]) == 10, "sum of 1..4 should be 10")
+    assert(sum_list([]) == 0, "sum of an empty list should be 0")
+
+test_add()
+test_clamp()
+test_is_even()
+test_greet()
+test_sum_list()
+say "All tests passed!"

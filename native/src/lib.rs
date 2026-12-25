@@ -32,6 +32,8 @@ use parser::{
 };
 #[cfg(feature = "host")]
 mod cli;
+#[cfg(feature = "host")]
+mod new_project;
 
 mod evaluator;
 #[cfg(feature = "host")]
