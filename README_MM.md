@@ -2,11 +2,11 @@
 
 ![Zepa AI-Native Programming Language banner](assets/branding/zap-banner.png)
 
-[![Zepa CI](https://github.com/hidecard/zepa/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zepa/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/hidecard/zepa?display_name=tag&sort=semver&color=2ea44f)](https://github.com/hidecard/zepa/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](https://github.com/hidecard/zepa/actions)
-[![Source: .zp](https://img.shields.io/badge/source-.zp-8A2BE2.svg)](README.md)
+[![CI](https://github.com/hidecard/zepa/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/zepa/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/hidecard/zepa)](https://github.com/hidecard/zepa/releases/latest) [![License](https://img.shields.io/github/license/hidecard/zepa)](LICENSE) [![Docs](https://img.shields.io/badge/docs-EN%20%2F%20MM-blue)](https://zepalang-dev.github.io/Zepa-Docs/) [![Studio](https://img.shields.io/badge/try-Zepa%20Studio-purple)](https://zepalang-dev.github.io/zepa-studio/) [![npm](https://img.shields.io/npm/v/%40zepalang%2Fsdk?label=%40zepalang%2Fsdk)](https://www.npmjs.com/package/@zepalang/sdk) [![PyPI](https://img.shields.io/pypi/v/zepa-sdk)](https://pypi.org/project/zepa-sdk/) [![crates.io](https://img.shields.io/crates/v/zepa-sdk)](https://crates.io/crates/zepa-sdk) [![VS Code](https://img.shields.io/visual-studio-marketplace/v/ArkarYan.zaplang-support)](https://marketplace.visualstudio.com/items?itemName=ArkarYan.zaplang-support) **Community:** [Contributors](docs/CONTRIBUTORS.md) · [Roadmap](docs/ROADMAP.md)
+
+
+
+
 
 **ဘာသာစကားရွေးချယ်ရန်:** [English README](README.md) · [မြန်မာ README](README_MM.md) · [မြန်မာ Documentation hub](docs/DOCUMENTATION_NAVIGATION_MM.md) · [Zepa Language Guide](docs/LEARN_ZEPA_MM.md) · [Rust independence အသေးစိတ် TODO](docs/RUST_INDEPENDENCE_ROADMAP_MM.md)
 
@@ -191,7 +191,7 @@ Complete ORM၊ provider-neutral production migration platform၊ user-defined t
 ### B4 status (single canonical statement)
 
 - **Certified (Zap era):** B4 acceptance contract ကို ယခင် **Zap** အမည်ဖြင့် 2026-12-19 တွင် certified ရရှိခဲ့သည် (master `687b11e3`, CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324)) — genuine seed evidence သည် Linux, Windows, macOS သုံးခုလုံးတွင် ထို contract scope အတွင်း အောင်မြင်ခဲ့သည်။
-- **Re-earn pending (Zepa):** 2026-12-22 Zepa အမည်ပြောင်းပြီးနောက် macOS B4 platform evidence အပါအဝင် full post-rename run မအောင်မြင်သေးသဖြင့် Zepa အမည်ဖြင့် B4 certified ဟု **မဆိုသေးပါ**။ Fast-tier CI pass (ဥပမာ #1219, master `f46b6b3` တွင် 14 passed / 0 failed / B4 job 2 ခု skipped) သည် B4 proof မဟုတ်ပါ; scheduled full-evidence #1220 သည် 16 passed / 0 failed၊ macOS build runner-cancelled၊ B4 platform evidence skipped ဖြင့် ပြီးခဲ့သည်။
+- **Re-earned (Zepa):** 2026-12-22 Zepa အမည်ပြောင်းပြီးနောက် 2026-12-25 တွင် master `32e80f9` ပေါ် full-evidence CI #1231 သည် **20/20 job အောင် — 0 failed / 0 cancelled / 0 skipped** — B4 Platform Evidence Linux (2h59m)၊ Windows (4h14m)၊ macOS (3h37m) နှင့် cross-platform comparison အပါအဝင် အောင်မြင်သဖြင့် တူညီသော acceptance-contract scope အတွင်း Zepa အမည်ဖြင့် B4 certified ဟု ဆိုပါသည်။ Fast-tier CI pass သက်သက် (B4 job skipped) သည် B4 proof မဟုတ်သေးပါ။
 - **Boundary:** certification သည် B4 acceptance contract ကိုသာဆိုလိုပြီး production Zepa-only ownership မဟုတ်ပါ။ Shipped CLI သည် Rust reference ဆက်ဖြစ်သည် (`self_hosted=false`); v2.12.0 tag သည် `b7cca68` ဖြစ်သည်။
 
 ## Development နှင့် AI-Agent Contribution Workflow
