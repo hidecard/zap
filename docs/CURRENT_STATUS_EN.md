@@ -3,7 +3,7 @@
 **Status label:** active
 **Latest release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20 on master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
 **Current release line:** v2.12.0
-**Bootstrap stage:** B4 certified (acceptance-contract scope; Rust remains reference owner)
+**Bootstrap stage:** B4 certified (acceptance-contract scope; re-earned under Zepa name, CI #1231 20/20; Rust remains reference owner)
 **Last updated:** 2026-12-25 (master `32e80f9`; full-evidence CI #1231 20/20 — B4 re-earned under Zepa name; genuine Zap-era evidence: CI run 50457457324)
 **Roadmap phase:** Phase 0 — self-hosting and B4 certification; later AI-native phases remain planned and are not represented as completed product capability.
 
