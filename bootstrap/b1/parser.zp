@@ -3627,7 +3627,82 @@ export fn legacy_parse_result(source, source_name):
 
 
 
+export fn nesting_diagnostic(tokens, source_name):
+
+    # Parity with the Rust reference parser (MAX_NESTING_DEPTH = 64 in
+    # native/src/ast.rs): unbounded bracket/unary nesting recurses one
+    # owned-parser frame per level, so reject it as a diagnostic here
+    # instead of overflowing the seed/host stack during self-hosting.
+
+    let depth = 0
+
+    let unary_chain = 0
+
+    let previous_kind = "start"
+
+    for token in tokens:
+
+        let kind = token["kind"]
+
+        let is_unary = false
+
+        if kind == "minus":
+
+            if previous_kind == "start" or previous_kind == "left_paren" or previous_kind == "left_bracket" or previous_kind == "left_brace" or previous_kind == "equal" or previous_kind == "comma" or previous_kind == "colon" or previous_kind == "plus" or previous_kind == "minus" or previous_kind == "star" or previous_kind == "slash" or previous_kind == "percent" or previous_kind == "and" or previous_kind == "or":
+
+                is_unary = true
+
+        if kind == "name":
+
+            if token["value"] == "not":
+
+                is_unary = true
+
+        if is_unary:
+
+            unary_chain = unary_chain + 1
+
+        else:
+
+            if kind != "left_paren" and kind != "left_bracket" and kind != "left_brace":
+
+                unary_chain = 0
+
+        if kind == "left_paren" or kind == "left_bracket" or kind == "left_brace":
+
+            depth = depth + 1
+
+        if kind == "right_paren" or kind == "right_bracket" or kind == "right_brace":
+
+            if depth > 0:
+
+                depth = depth - 1
+
+        if depth > 64 or unary_chain > 64:
+
+            let span_value = token["span"]
+
+            let line = span_value["line"]
+
+            let column = span_value["column"]
+
+            let message = "expression nesting too deep at " + str(line) + ":" + str(column)
+
+            return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "reduce expression nesting below 64 levels", "line": line, "message": message, "severity": "error", "source_name": source_name}
+
+        previous_kind = kind
+
+    return none
+
+
+
 export fn parse_or_diagnostics(source, tokens, source_name):
+
+    let nesting = nesting_diagnostic(tokens, source_name)
+
+    if nesting != none:
+
+        return json({"diagnostics": [nesting], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let delimiter = delimiter_diagnostics(tokens, source_name)
 
