@@ -23,8 +23,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git apply --check batch.patch
           git apply batch.patch
-          git apply --check b4-wording.patch
-          git apply b4-wording.patch
+          git apply --3way b4-wording.patch
           rm batch.patch b4-wording.patch
           git add -A
           git diff --cached --stat
