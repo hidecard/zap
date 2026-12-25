@@ -7064,10 +7064,9 @@ mod tests {
     fn unknown_named_argument_diagnostic_is_deterministic() {
         // Several unknown named arguments: the reported name must be
         // the sorted-first one, not HashMap iteration order.
-        let program = parse_program(
-            "fn add(a, b):\n    return a + b\nlet result = add(zzz = 1, aaa = 2)\n",
-        )
-        .expect("named argument program should parse");
+        let program =
+            parse_program("fn add(a, b):\n    return a + b\nlet result = add(zzz = 1, aaa = 2)\n")
+                        .expect("named argument program should parse");
         let error = match execute_ast_program(
             &program,
             &mut HashMap::<String, Value>::new(),
