@@ -4,7 +4,7 @@
 # described as plain values and returns a response map with "status",
 # "content_type", and a JSON-encoded "body". It does not open a socket
 # or listen on a port. A host adapter (outside this template) would be
-# responsible for turning real HTTP requests into route() calls and
+# responsible for turning real HTTP requests into route calls and
 # sending the returned map back as a response. See README.md.
 
 fn ok(body):
@@ -28,7 +28,7 @@ fn route(method, path, body):
             return {"status": 405, "content_type": "application/json", "body": json({"error": "method not allowed"})}
     return {"status": 404, "content_type": "application/json", "body": json({"error": "not found"})}
 
-# In-process demo: call route() directly and check the results.
+# In-process demo: call route directly and check the results.
 let health = route("GET", "/health", {})
 assert(health["status"] == 200, "GET /health should return 200")
 assert(health["content_type"] == "application/json", "health should return JSON")

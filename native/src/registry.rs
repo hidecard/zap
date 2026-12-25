@@ -720,65 +720,245 @@ pub fn find_package_requirement(
 
 /// Resolve registry dependency requirements recursively.
 ///
-/// Dependencies are visited in lexical order, each requirement selects the
-/// highest compatible version, and a package name may resolve to only one
-/// version in the graph. Cycles and incompatible repeated requirements produce
-/// deterministic diagnostics.
+/// Requirements for each package name are accumulated across the whole
+/// graph before a version is chosen, and selection backtracks: when the
+/// highest candidate for a name makes a later requirement unsatisfiable,
+/// the next candidate is tried, so a requirement set with any valid
+/// one-version-per-name solution resolves. Candidates are tried highest
+/// first and names are visited in lexical order, so the result is
+/// deterministic and independent of index entry order. Yanked releases
+/// are never selected. Cycles and genuinely incompatible requirements
+/// produce deterministic diagnostics.
 pub fn resolve_dependency_graph(
     index: &[RegistryPackage],
     roots: &BTreeMap<String, String>,
 ) -> Result<Vec<RegistryPackage>, String> {
-    let mut selected = BTreeMap::new();
-    let mut active = Vec::new();
+    let mut constraints: BTreeMap<String, Vec<VersionRequirement>> = BTreeMap::new();
     for (name, requirement) in roots {
-        resolve_dependency(index, name, requirement, &mut selected, &mut active)?;
+        constraints
+            .entry(name.clone())
+            .or_default()
+            .push(VersionRequirement::parse(requirement)?);
     }
+    let mut budget = RESOLVER_SEARCH_BUDGET;
+    let selected = search_dependency_graph(
+        index,
+        &constraints,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        &mut budget,
+    )?;
     Ok(selected.into_values().collect())
 }
 
-fn resolve_dependency(
+/// Upper bound on backtracking search nodes. A hostile or pathological
+/// index must fail with a deterministic diagnostic instead of searching
+/// forever; real graphs resolve in a handful of nodes.
+const RESOLVER_SEARCH_BUDGET: usize = 100_000;
+
+fn search_dependency_graph(
+    index: &[RegistryPackage],
+    constraints: &BTreeMap<String, Vec<VersionRequirement>>,
+    selected: &BTreeMap<String, RegistryPackage>,
+    edges: &BTreeMap<String, Vec<String>>,
+    budget: &mut usize,
+) -> Result<BTreeMap<String, RegistryPackage>, String> {
+    if *budget == 0 {
+        return Err(
+            "registry dependency resolution exceeded the search budget;              simplify the requirement graph"
+                .to_string(),
+        );
+    }
+    *budget -= 1;
+    let Some(name) = constraints
+        .keys()
+        .find(|name| !selected.contains_key(*name))
+    else {
+        return Ok(selected.clone());
+    };
+    let name = name.clone();
+    let requirements = &constraints[&name];
+    let mut candidates: Vec<(Version, &RegistryPackage)> = index
+        .iter()
+        .filter(|package| package.name == name && !package.yanked)
+        .filter_map(|package| {
+            Version::parse(&package.version)
+                .ok()
+                .filter(|version| {
+                    requirements
+                        .iter()
+                        .all(|requirement| requirement.matches(*version))
+                })
+                .map(|version| (version, package))
+        })
+        .collect();
+    candidates.sort_by(|(left_version, left), (right_version, right)| {
+        right_version
+            .cmp(left_version)
+            .then_with(|| right.version.cmp(&left.version))
+    });
+    if candidates.is_empty() {
+        return Err(no_candidate_diagnostic(index, &name, requirements));
+    }
+    let mut first_error: Option<String> = None;
+    for (_, candidate) in candidates {
+        let mut next_constraints = constraints.clone();
+        let mut next_selected = selected.clone();
+        let mut next_edges = edges.clone();
+        next_selected.insert(name.clone(), candidate.clone());
+        let mut branch_error: Option<String> = None;
+        for (dependency_name, dependency_requirement) in &candidate.dependencies {
+            let parsed = VersionRequirement::parse(dependency_requirement)?;
+            if let Some(existing) = next_selected.get(dependency_name) {
+                let version = Version::parse(&existing.version)?;
+                if !parsed.matches(version) {
+                    branch_error = Some(format!(
+                        "registry dependency version conflict for {dependency_name}: selected {} does not satisfy {dependency_requirement}",
+                        existing.version
+                    ));
+                    break;
+                }
+            }
+            if let Some(cycle) = dependency_cycle(&next_edges, &name, dependency_name) {
+                branch_error = Some(format!(
+                    "registry dependency cycle detected: {}",
+                    cycle.join(" -> ")
+                ));
+                break;
+            }
+            next_edges
+                .entry(name.clone())
+                .or_default()
+                .push(dependency_name.clone());
+            let entry = next_constraints.entry(dependency_name.clone()).or_default();
+            if !entry.iter().any(|known| known.display == parsed.display) {
+                entry.push(parsed);
+            }
+        }
+        let result = match branch_error {
+            Some(error) => Err(error),
+            None => search_dependency_graph(
+                index,
+                &next_constraints,
+                &next_selected,
+                &next_edges,
+                budget,
+            ),
+        };
+        match result {
+            Ok(resolved) => return Ok(resolved),
+            Err(error) => {
+                if first_error.is_none() {
+                    first_error = Some(error);
+                }
+            }
+        }
+    }
+    Err(first_error
+        .unwrap_or_else(|| format!("registry package does not satisfy requirement: {name}")))
+}
+
+/// If adding edge `from -> to` closes a cycle, return the cycle path
+/// (`to -> ... -> from -> to`); otherwise `None`.
+fn dependency_cycle(
+    edges: &BTreeMap<String, Vec<String>>,
+    from: &str,
+    to: &str,
+) -> Option<Vec<String>> {
+    if from == to {
+        return Some(vec![from.to_string(), to.to_string()]);
+    }
+    // Depth-first search for a path from `to` back to `from`.
+    fn reach(
+        edges: &BTreeMap<String, Vec<String>>,
+        current: &str,
+        target: &str,
+        path: &mut Vec<String>,
+        seen: &mut std::collections::BTreeSet<String>,
+    ) -> bool {
+        if current == target {
+            return true;
+        }
+        if !seen.insert(current.to_string()) {
+            return false;
+        }
+        if let Some(next) = edges.get(current) {
+            for name in next {
+                path.push(name.clone());
+                if reach(edges, name, target, path, seen) {
+                    return true;
+                }
+                path.pop();
+            }
+        }
+        false
+    }
+    let mut path = vec![to.to_string()];
+    let mut seen = std::collections::BTreeSet::new();
+    if reach(edges, to, from, &mut path, &mut seen) {
+        path.push(to.to_string());
+        Some(path)
+    } else {
+        None
+    }
+}
+
+/// Diagnostic when no non-yanked candidate satisfies every accumulated
+/// requirement for `name`. Preserves the historical conflict wording:
+/// the highest version satisfying all but the last requirement is named
+/// against that last requirement.
+fn no_candidate_diagnostic(
     index: &[RegistryPackage],
     name: &str,
-    requirement: &str,
-    selected: &mut BTreeMap<String, RegistryPackage>,
-    active: &mut Vec<String>,
-) -> Result<(), String> {
-    let parsed_requirement = VersionRequirement::parse(requirement)?;
-    if let Some(position) = active.iter().position(|entry| entry == name) {
-        let mut cycle = active[position..].to_vec();
-        cycle.push(name.to_string());
-        return Err(format!(
-            "registry dependency cycle detected: {}",
-            cycle.join(" -> ")
-        ));
+    requirements: &[VersionRequirement],
+) -> String {
+    let joined = requirements
+        .iter()
+        .map(|requirement| requirement.display.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let matching_yanked = index
+        .iter()
+        .filter(|package| package.name == name && package.yanked)
+        .filter_map(|package| Version::parse(&package.version).ok())
+        .any(|version| {
+            requirements
+                .iter()
+                .all(|requirement| requirement.matches(version))
+        });
+    if matching_yanked {
+        return format!("all matching registry packages are yanked: {name} {joined}");
     }
-    if let Some(package) = selected.get(name) {
-        let version = Version::parse(&package.version)?;
-        if parsed_requirement.matches(version) {
-            return Ok(());
+    if requirements.len() > 1 {
+        let (last, earlier) = requirements.split_last().unwrap();
+        let highest_earlier = index
+            .iter()
+            .filter(|package| package.name == name && !package.yanked)
+            .filter_map(|package| {
+                Version::parse(&package.version)
+                    .ok()
+                    .filter(|version| {
+                        earlier
+                            .iter()
+                            .all(|requirement| requirement.matches(*version))
+                    })
+                    .map(|version| (version, package))
+            })
+            .max_by(|(left_version, left), (right_version, right)| {
+                left_version
+                    .cmp(right_version)
+                    .then_with(|| left.version.cmp(&right.version))
+            });
+        if let Some((version, package)) = highest_earlier {
+            if !last.matches(version) {
+                return format!(
+                    "registry dependency version conflict for {name}: selected {} does not satisfy {}",
+                    package.version, last.display
+                );
+            }
         }
-        return Err(format!(
-            "registry dependency version conflict for {name}: selected {} does not satisfy {requirement}",
-            package.version
-        ));
     }
-    let package = find_package_requirement(index, name, requirement)?;
-    selected.insert(name.to_string(), package.clone());
-    active.push(name.to_string());
-    for (dependency_name, dependency_requirement) in &package.dependencies {
-        if let Err(error) = resolve_dependency(
-            index,
-            dependency_name,
-            dependency_requirement,
-            selected,
-            active,
-        ) {
-            active.pop();
-            return Err(error);
-        }
-    }
-    active.pop();
-    Ok(())
+    format!("registry package does not satisfy requirement: {name} {joined}")
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -2988,6 +3168,79 @@ mod tests {
             conflict_error,
             "registry dependency version conflict for shared: selected 1.5.0 does not satisfy ^2.0.0"
         );
+    }
+
+    #[test]
+    fn recursive_resolution_backtracks_to_satisfy_later_requirements() {
+        // leaf ^1.0.0 alone would select 1.1.0, but pinned requires
+        // leaf <1.1.0; the only valid solution is leaf 1.0.0.
+        let checksum = sha256_hex(b"package");
+        let package =
+            |name: &str, version: &str, dependencies: BTreeMap<String, String>| RegistryPackage {
+                name: name.into(),
+                version: version.into(),
+                source: format!("{name}-{version}.pkg"),
+                checksum: checksum.clone(),
+                yanked: false,
+                dependencies,
+            };
+        let mut pinned_dependencies = BTreeMap::new();
+        pinned_dependencies.insert("leaf".to_string(), ">=1.0.0, <1.1.0".to_string());
+        let index = vec![
+            package("leaf", "1.0.0", BTreeMap::new()),
+            package("leaf", "1.1.0", BTreeMap::new()),
+            package("pinned", "1.0.0", pinned_dependencies),
+        ];
+        let mut roots = BTreeMap::new();
+        roots.insert("leaf".to_string(), "^1.0.0".to_string());
+        roots.insert("pinned".to_string(), "1.0.0".to_string());
+        let resolved = resolve_dependency_graph(&index, &roots).unwrap();
+        let versions: BTreeMap<&str, &str> = resolved
+            .iter()
+            .map(|package| (package.name.as_str(), package.version.as_str()))
+            .collect();
+        assert_eq!(versions["leaf"], "1.0.0");
+        assert_eq!(versions["pinned"], "1.0.0");
+        // Index entry order must not change the result.
+        let reversed: Vec<_> = index.iter().rev().cloned().collect();
+        assert_eq!(
+            resolve_dependency_graph(&reversed, &roots).unwrap(),
+            resolved
+        );
+    }
+
+    #[test]
+    fn recursive_resolution_backtracks_over_transitive_versions() {
+        // app 2.0.0 needs leaf ^2.0.0, which does not exist; app 1.0.0
+        // needs leaf ^1.0.0 and must be selected instead of failing.
+        let checksum = sha256_hex(b"package");
+        let package =
+            |name: &str, version: &str, dependencies: BTreeMap<String, String>| RegistryPackage {
+                name: name.into(),
+                version: version.into(),
+                source: format!("{name}-{version}.pkg"),
+                checksum: checksum.clone(),
+                yanked: false,
+                dependencies,
+            };
+        let mut app2_dependencies = BTreeMap::new();
+        app2_dependencies.insert("leaf".to_string(), "^2.0.0".to_string());
+        let mut app1_dependencies = BTreeMap::new();
+        app1_dependencies.insert("leaf".to_string(), "^1.0.0".to_string());
+        let index = vec![
+            package("app", "2.0.0", app2_dependencies),
+            package("app", "1.0.0", app1_dependencies),
+            package("leaf", "1.5.0", BTreeMap::new()),
+        ];
+        let mut roots = BTreeMap::new();
+        roots.insert("app".to_string(), ">=1.0.0".to_string());
+        let resolved = resolve_dependency_graph(&index, &roots).unwrap();
+        let versions: BTreeMap<&str, &str> = resolved
+            .iter()
+            .map(|package| (package.name.as_str(), package.version.as_str()))
+            .collect();
+        assert_eq!(versions["app"], "1.0.0");
+        assert_eq!(versions["leaf"], "1.5.0");
     }
 
     #[test]

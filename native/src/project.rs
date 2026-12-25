@@ -1558,6 +1558,29 @@ fn validate_locked_cache(
     Ok(true)
 }
 
+/// Parse `ZEPA_OFFLINE` (legacy `ZAP_OFFLINE` fallback via env_compat).
+///
+/// `1`/`true`/`yes`/`on` enable cache-only offline mode;
+/// `0`/`false`/`no`/`off` (and unset/empty) mean online. Any other
+/// value is a deterministic error instead of silently meaning offline,
+/// which is what the old presence check did to `ZEPA_OFFLINE=0`.
+fn offline_mode() -> Result<bool, String> {
+    let Ok(value) = crate::env_compat::env_var("ZEPA_OFFLINE") else {
+        return Ok(false);
+    };
+    parse_offline_value(&value)
+}
+
+fn parse_offline_value(value: &str) -> Result<bool, String> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "" | "0" | "false" | "no" | "off" => Ok(false),
+        "1" | "true" | "yes" | "on" => Ok(true),
+        _ => Err(format!(
+            "ZEPA_OFFLINE: invalid boolean value `{value}`; use 1/true/yes/on or 0/false/no/off"
+        )),
+    }
+}
+
 fn resolve_registry_dependencies(
     project_dir: &Path,
     dependencies: &BTreeMap<String, DependencySpec>,
@@ -1596,7 +1619,7 @@ fn resolve_registry_dependencies(
         read_index_source_with_credentials(&index_source, &credentials)?
     };
     let index_path = PathBuf::from(&index_source);
-    let offline = crate::env_compat::env_var_os("ZEPA_OFFLINE").is_some();
+    let offline = offline_mode()?;
     let trusted_policy = crate::registry::load_effective_trusted_registry_policy()?;
     let roots = dependencies
         .iter()
@@ -2100,6 +2123,21 @@ mod lockfile_security_tests {
     };
     use crate::registry::sha256_hex;
     use std::{collections::BTreeMap, fs};
+
+    #[test]
+    fn offline_value_parsing_treats_zero_as_online() {
+        for value in ["", "0", "false", "FALSE", "no", "off", " 0 "] {
+            assert_eq!(super::parse_offline_value(value), Ok(false), "{value:?}");
+        }
+        for value in ["1", "true", "TRUE", "yes", "on", " 1 "] {
+            assert_eq!(super::parse_offline_value(value), Ok(true), "{value:?}");
+        }
+        let error = super::parse_offline_value("maybe").unwrap_err();
+        assert!(
+            error.contains("ZEPA_OFFLINE: invalid boolean value `maybe`"),
+            "{error}"
+        );
+    }
 
     #[test]
     fn qualified_bootstrap_imports_resolve_from_nested_modules() {

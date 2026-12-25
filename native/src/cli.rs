@@ -20,8 +20,8 @@ Usage:
   zepa fmt [--check] [--json] <file.zp>  Format a source file (--check: no write)
   zepa lint [--json] <file.zp>           Check formatting and style
   zepa doctor [--json] [dir]             Check runtime and project environment
-  zepa check [dir]                       Validate a Zepa project
-  zepa check [--json] [dir|file.zp]      Validate with JSON diagnostics (schema v1)
+  zepa check [--json] [dir|file.zp]      Validate a Zepa project or source file
+                                         (--json: JSON diagnostics, schema v1)
   zepa test [dir]                        Run *_test.zp files
   zepa lock [dir]                        Generate zepa.lock
   zepa lock-migrate [dir]                Upgrade a legacy registry lockfile to v2
@@ -1229,8 +1229,16 @@ pub fn run_cli(args: &[String]) {
             print_project_json(dir);
             return;
         }
-        match validate_project(dir) {
-            Ok(info) => println!("valid Zepa project: {info}"),
+        // A file path validates that source file, matching the
+        // documented `check [--json] [dir|file.zp]` and the --json
+        // form; only a directory is treated as a project.
+        let checked = if dir.is_file() {
+            validate_source_file(dir).map(|info| format!("source: {info}"))
+        } else {
+            validate_project(dir).map(|info| format!("project: {info}"))
+        };
+        match checked {
+            Ok(info) => println!("valid Zepa {info}"),
             Err(e) => {
                 eprintln!("Zepa check error: {e}");
                 process::exit(EXIT_PROGRAM_FAILURE);

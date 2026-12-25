@@ -2184,6 +2184,57 @@ fn narrowed_branch_types(condition: &str, vars: &HashMap<String, String>) -> Vec
     Vec::new()
 }
 
+/// The code portion of a line: everything before a `#` comment that
+/// starts outside a string literal. The lexer already discards
+/// comments, but the line-based static checker below scans raw text,
+/// so without this a comment mentioning `route()` was type-checked
+/// as a real zero-argument call. A `#` inside a string is data and
+/// does not start a comment.
+fn code_before_comment(line: &str) -> &str {
+    let mut in_string = false;
+    let mut escaped = false;
+    for (index, ch) in line.char_indices() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+        } else if ch == '"' {
+            in_string = true;
+        } else if ch == '#' {
+            return &line[..index];
+        }
+    }
+    line
+}
+
+/// True when the byte at `index` sits inside a string literal, so a
+/// `(` there is text, not a call.
+fn inside_string_literal(line: &str, index: usize) -> bool {
+    let mut in_string = false;
+    let mut escaped = false;
+    for (position, ch) in line.char_indices() {
+        if position >= index {
+            break;
+        }
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+        } else if ch == '"' {
+            in_string = true;
+        }
+    }
+    in_string
+}
+
 fn validate_function_calls(
     source: &str,
     file: &Path,
@@ -2217,7 +2268,10 @@ fn validate_function_calls(
     let mut vars: HashMap<String, String> = HashMap::new();
     let mut branch_scopes: Vec<(usize, HashMap<String, String>)> = Vec::new();
     let mut pending_else: Option<(usize, String)> = None;
-    for (line_index, line) in source.lines().enumerate() {
+    for (line_index, raw_line) in source.lines().enumerate() {
+        // Comments are not code: never type-check `fnname()` mentions
+        // inside them (full-line or trailing).
+        let line = code_before_comment(raw_line);
         let indent = line.chars().take_while(|ch| *ch == ' ').count();
         while branch_scopes
             .last()
@@ -2364,6 +2418,10 @@ fn validate_function_calls(
                 break;
             };
             let open = search_from + relative;
+            if inside_string_literal(line, open) {
+                search_from = open + 1;
+                continue;
+            }
             let prefix = &line[..open];
             let name_start = prefix
                 .char_indices()
@@ -2480,18 +2538,23 @@ fn lint_source(source: &str) -> Vec<String> {
     }
     issues
 }
+
+/// Validate one source file (`zepa check file.zp`, with or without
+/// `--json`): same chain as validate_project / source_diagnostics —
+/// signatures, returns, calls, then parse last via parse_diagnostic
+/// so code/kind/line match project check.
+pub(crate) fn validate_source_file(path: &Path) -> Result<String, String> {
+    let source = read_limited_text(path, "source read")?;
+    validate_function_signatures(&source, path)?;
+    validate_function_returns(&source, path)?;
+    validate_function_calls(&source, path, &HashMap::new())?;
+    ast::parse_program(&source).map_err(|error| parse_diagnostic(path, &error))?;
+    Ok(path.display().to_string())
+}
+
 fn print_project_json(dir: &Path) {
     let result = if dir.is_file() {
-        // Single-file check (--json only): same chain as validate_project /
-        // source_diagnostics — signatures, returns, calls, then parse last
-        // via parse_diagnostic so code/kind/line match project check.
-        read_limited_text(dir, "source read").and_then(|source| {
-            validate_function_signatures(&source, dir)?;
-            validate_function_returns(&source, dir)?;
-            validate_function_calls(&source, dir, &HashMap::new())?;
-            ast::parse_program(&source).map_err(|error| parse_diagnostic(dir, &error))?;
-            Ok(dir.display().to_string())
-        })
+        validate_source_file(dir)
     } else {
         validate_project(dir)
     };
@@ -2707,6 +2770,41 @@ mod zepa_error_tests {
         let source = "class User:\n    fn greet(self):\n        return \"hi\"\nlet user = new(\"User\")\nsay user.greet()\n";
         validate_function_calls(source, Path::new("main.zp"), &HashMap::new())
             .expect("receiver supplies self implicitly");
+    }
+
+    #[test]
+    fn comment_and_string_call_mentions_are_not_type_checked() {
+        // Regression (api template, 2026-12-25): a comment mentioning
+        // `route()` was scanned as a real zero-argument call and
+        // failed `zepa check`. Full-line and trailing comments, and
+        // string literals, are not calls.
+        let source = "# turning requests into route() calls\nfn route(method, path, body):\n    return 200\nlet health = route(\"GET\", \"/health\", {}) # call route() directly\nsay \"route() in a string\"\nsay \"# not a comment\"\n";
+        validate_function_calls(source, Path::new("main.zp"), &HashMap::new())
+            .expect("comment/string mentions are not calls");
+        // A real bad call after a `#` inside a string still errors:
+        // the string `#` must not hide the rest of the line.
+        let bad = "fn route(method, path, body):\n    return 200\nlet label = \"#\" + route()\n";
+        let error = validate_function_calls(bad, Path::new("main.zp"), &HashMap::new())
+            .expect_err("real zero-argument call must still fail");
+        assert!(error.contains("expects 3 to 3 arguments, got 0"), "{error}");
+    }
+
+    #[test]
+    fn validate_source_file_accepts_single_file_check() {
+        // `zepa check file.zp` without --json must validate the file
+        // itself, not look for a project manifest beside it.
+        let path = std::env::temp_dir().join("zepa_check_single_file_test.zp");
+        std::fs::write(
+            &path,
+            "# route() mention\nfn route(a, b, c):\n    return a\nsay route(1, 2, 3)\n",
+        )
+        .unwrap();
+        let result = validate_source_file(&path);
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(
+            result.expect("valid single file"),
+            path.display().to_string()
+        );
     }
 
     #[test]

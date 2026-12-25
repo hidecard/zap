@@ -48,7 +48,7 @@ GET /echo ->
 GET /missing ->
 404
 All route checks passed!
-{"status":200,"content_type":"application/json","body":"{\"ok\":true,\"service\":\"{{name}}\"}"}
+{"body":"{\"ok\":true,\"service\":\"{{name}}\"}","content_type":"application/json","status":200}
 ```
 
 ## Test
