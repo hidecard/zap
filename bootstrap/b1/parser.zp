@@ -3629,8 +3629,8 @@ export fn legacy_parse_result(source, source_name):
 
 export fn nesting_diagnostic(tokens, source_name):
 
-    # Parity with the Rust reference parser (MAX_NESTING_DEPTH = 64 in
-    # native/src/ast.rs): unbounded bracket/unary nesting recurses one
+    # Parity with the reference parser (MAX_NESTING_DEPTH = 64):
+    # unbounded bracket/unary nesting recurses one
     # owned-parser frame per level, so reject it as a diagnostic here
     # instead of overflowing the seed/host stack during self-hosting.
 
