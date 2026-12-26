@@ -1,0 +1,23 @@
+name: Zepa Apply
+on:
+  push:
+    branches: [master]
+    paths: [batch.patch]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply batch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git apply --index batch.patch
+          git rm --cached -q batch.patch 2>/dev/null || true
+          git rm -q .github/workflows/zepa-apply.yml
+          for f in *.patch; do [ -e "$f" ] && git rm -q --cached "$f" 2>/dev/null || true; [ -e "$f" ] && rm -f "$f"; done
+          git add -A
+          git commit -m "fix(parser): async/await owned parity + delimiter EOF span"
+          git push origin HEAD:master
