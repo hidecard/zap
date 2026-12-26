@@ -133,6 +133,7 @@ zepa run hello.zp
 | Normative language behavior | [မြန်မာ specification](docs/LANGUAGE_SPEC_MM.md) · [English specification](docs/LANGUAGE_SPEC_EN.md) |
 | Standard library | [မြန်မာ index](docs/STDLIB_INDEX_MM.md) · [English index](docs/STDLIB_INDEX_EN.md) |
 | Package/lockfile workflow | [မြန်မာ package guide](docs/PACKAGE.md) · [English package guide](docs/PACKAGE_EN.md) |
+| မေးလေ့ရှိသောမေးခွန်းများ (`.zp`၊ `self_hosted=false`၊ B4) | [မြန်မာ FAQ](docs/FAQ_MM.md) · [English FAQ](docs/FAQ_EN.md) |
 | Web နှင့် frontend | [မြန်မာ Web guide](docs/ZEPA_WEB_NATIVE_MM.md) · [မြန်မာ frontend guide](docs/FRONTEND_INTEGRATION_MM.md) |
 | Runtime၊ memory၊ async | [Runtime state](docs/RUNTIME_STATE_MM.md) · [Memory contract](docs/MEMORY_BUDGET_OBJECT_STORE_MM.md) · [Async boundary](docs/ASYNC_BOUNDARIES_MM.md) |
 | Host နှင့် deployment | [Host guide](docs/ZEPA_HOST_MM.md) · [Deployment guide](docs/DEPLOYMENT_MM.md) |
