@@ -1,10 +1,10 @@
 # Zepa Current Status
 
 **Status label:** active
-**Release prepared:** v2.13.0 (pending master CI verdict + tag; latest published [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20 on master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
+**Latest release:** [v2.13.0](https://github.com/hidecard/zepa/releases/tag/v2.13.0) (published 2026-12-26, tag on master `f18556d`; CI #1285 15 passed / 0 failed / 1 macOS-runner-cancelled / 2 B4 skipped — not full green; previous [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) was the first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20 on master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
 **Current release line:** v2.13.0
 **Bootstrap stage:** B4 certified (acceptance-contract scope; re-earned under Zepa name, CI #1231 20/20; Rust remains reference owner)
-**Last updated:** 2026-12-26 (master `3efc789`; package registry live with test/json/log/sqlite/jwt 0.1.0 (sqlite/jwt need v2.13.0); B4 re-earned under Zepa name 2026-12-25, full-evidence CI #1231 20/20 on `32e80f9`; genuine Zap-era evidence: CI run 50457457324)
+**Last updated:** 2026-12-26 (master `f18556d`, v2.13.0 released; package registry live with test/json/log/sqlite/jwt 0.1.0 (usable with the v2.13.0 binary; env/datetime/csv/http/markdown prepared, registry push pending); B4 re-earned under Zepa name 2026-12-25, full-evidence CI #1231 20/20 on `32e80f9`; genuine Zap-era evidence: CI run 50457457324)
 **Roadmap phase:** Phase 0 — self-hosting and B4 certification; later AI-native phases remain planned and are not represented as completed product capability.
 
 > Zepa is a Rust reference/native implementation. The Zepa lexer, parser, type-checker, and typed-IR work under `bootstrap/` remains provisional and corpus-limited. Recent B4 work has migrated bounded Zepa-owned runtime/lowering slices for numeric and generic collections, strings, options/errors, locals, function frames, and closure captures. A new `driver_compile_c_source()` path now promotes, lowers, validates, and emits C through the Zepa-owned backend, with a dedicated CI gate. B4 was **certified within its acceptance-contract scope** (see "B4 status" below): first earned under the former Zap name in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324), re-earned under the Zepa name in full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25) with genuine seed evidence on Linux, Windows, and macOS. Full production compiler ownership beyond that scope remains incomplete and Rust remains reference owner.
@@ -23,14 +23,13 @@ The attached AI-native roadmap is adopted as the repository-level sequence: Phas
   SHA-256-checksummed `.pkg` artifacts, `zepa >=2.12.0`.
 - **Signing pending:** index is checksum-verified only; maintainer
   `index.json.asc` signing is not done, so signature verification is not claimed.
-- **CLI commands in v2.13.0 (not in v2.12.0):** `zepa search`/`info`/`add`
+- **CLI commands in released v2.13.0:** `zepa search`/`info`/`add`
   (resolve + lock + install, permission prompt)/`remove`/`clean`/
   `publish --dry-run` plus `.pkg` extraction and import resolution landed
   on master (mega-batch, locally verified cargo test 402 passed / clippy
-  clean / `zepa add json` import e2e); they ship in the next release and
-  are **not in released v2.12.0**.
-  Resolver backtracking and `ZEPA_OFFLINE` parsing fixes are on master
-  (`ff1aaa2`) but likewise not in the v2.12.0 binary.
+  clean / `zepa add json` import e2e); they shipped in v2.13.0 (2026-12-26).
+  Resolver backtracking and `ZEPA_OFFLINE` parsing fixes (`ff1aaa2`) also
+  shipped in v2.13.0.
 - **Typed IR (next-14, in v2.13.0):** reference typed-IR `inferred_type` now
   resolves homogeneous `list<T>`/`map<text,T>` (heterogeneous stays
   `list<any>`/`map<text,any>`), earlier declarations, function return

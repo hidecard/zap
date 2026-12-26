@@ -1,10 +1,10 @@
 # Zepa လက်ရှိအခြေအနေ
 
 **အခြေအနေ label:** active
-**Release prepared:** v2.13.0 (pending master CI verdict + tag; latest published [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20, master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
+**နောက်ဆုံး release:** [v2.13.0](https://github.com/hidecard/zepa/releases/tag/v2.13.0) (2026-12-26 publish, tag master `f18556d`; CI #1285 15 pass / 0 fail / macOS runner cancelled ၁ / B4 skipped ၂ — full green မဟုတ်; ယခင် [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) သည် Zepa အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည် (`zepa` binary; အဟောင်း `zap.toml`/`ZAP_*` fallback)။ B4 acceptance-contract certification ကို Zepa အမည်ဖြင့် 2026-12-25 ပြန်ရပြီး (full-evidence CI #1231, 20/20, master `32e80f9`)။ Shipped CLI သည် Rust reference ဖြစ်သည် (`self_hosted=false`)။ ယခင် v2.11.19 သည် Zap အမည်ဖြင့် (2026-12-20; macOS x64 archive မပါ)။
 **လက်ရှိ release line:** v2.13.0
 **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust က reference owner ဆက်ရှိ)
-**နောက်ဆုံး update:** 2026-12-26 (master `3efc789`; package registry live — test/json/log/sqlite/jwt 0.1.0 (sqlite/jwt အတွက် v2.13.0 လို); B4 ကို Zepa အမည်ဖြင့် 2026-12-25 ပြန်ရပြီး, full-evidence CI #1231 20/20 on `32e80f9`)
+**နောက်ဆုံး update:** 2026-12-26 (master `f18556d`, v2.13.0 ထွက်ပြီး; package registry live — test/json/log/sqlite/jwt 0.1.0 (v2.13.0 binary ဖြင့် သုံးနိုင်; env/datetime/csv/http/markdown ပြင်ပြီး registry push ကျန်); B4 ကို Zepa အမည်ဖြင့် 2026-12-25 ပြန်ရပြီး, full-evidence CI #1231 20/20 on `32e80f9`)
 
 > Zepa သည် Rust reference/native implementation ဖြစ်သည်။ `bootstrap/` အောက်ရှိ Zepa lexer၊ parser၊ type-checker နှင့် typed-IR အလုပ်များသည် provisional၊ corpus-limited ဖြစ်ဆဲဖြစ်သည်။ B4 အလုပ်များတွင် numeric/generic collection၊ string၊ option/error၊ locals၊ function frame နှင့် closure capture runtime/lowering slice များကို Zepa-owned အဖြစ် တိုးချဲ့ထားပါသည်။ `driver_compile_c_source()` လမ်းကြောင်းအသစ်သည် typed-IR promote၊ lower၊ validate နှင့် C emit ကို Zepa-owned backend ဖြင့် တိုက်ရိုက်လုပ်ဆောင်ပြီး သီးသန့် CI gate ပါဝင်လာပါသည်။ B4 ကို **acceptance-contract scope အတွင်း ယခင် certified** — re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20, master `32e80f9`) ရရှိခဲ့သည် (အောက်ပါ "B4 status" ကြည့်ပါ) — genuine seed evidence သည် Linux၊ Windows၊ macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) ၌ အောင်မြင်ခဲ့သည်။ Full production compiler ownership သည် ထို scope အပြင် ဆက်လက်မပြီးသေးဘဲ Rust က reference owner ဆက်ရှိသည်။
 
@@ -20,13 +20,11 @@
   SHA-256 checksum ပါ `.pkg` artifact၊ `zepa >=2.12.0`။
 - **Signing ကျန်သေး:** index သည် checksum-verified သာ ဖြစ်သည်။ Maintainer
   `index.json.asc` signing မပြီးသေးသောကြောင့် signature verification ဟု မဆိုပါ။
-- **CLI command မထွက်သေး:** `zepa search`/`info`/`add`
+- **CLI command v2.13.0 တွင် ပါပြီး:** `zepa search`/`info`/`add`
   (resolve + lock + install, permission prompt)/`remove`/`clean`/
-  `publish --dry-run` နှင့် `.pkg` extraction၊ import resolution တို့ကို batch
-  (A registry → B extract → C commands) အဖြစ် ပြင်ထားပြီး လက်ရှိ
-  full-evidence CI verdict ပြီးမှ land မည်။ **Released v2.12.0 တွင် မပါသေးပါ။**
-  Resolver backtracking နှင့် `ZEPA_OFFLINE` parsing fix များသည် master
-  (`ff1aaa2`) တွင် ရှိသော်လည်း v2.12.0 binary တွင် မပါသေးပါ။
+  `publish --dry-run` နှင့် `.pkg` extraction၊ import resolution တို့
+  **v2.13.0 (2026-12-26) တွင် ပါပြီး ဖြစ်သည်။** Resolver backtracking နှင့်
+  `ZEPA_OFFLINE` parsing fix (`ff1aaa2`) လည်း v2.13.0 တွင် ပါပြီး။
 - **Typed IR (next-14, v2.13.0 တွင် ပါ):** reference typed-IR `inferred_type` သည်
   homogeneous `list<T>`/`map<text,T>` (heterogeneous ဆို `list<any>`/
   `map<text,any>`)၊ ရှေ့ declaration၊ function return type၊ indexing၊

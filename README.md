@@ -170,7 +170,7 @@ Official SDKs wrap the `zepa` CLI (install Zepa v2.13.0 first; SDKs do not bundl
 | Rust | `cargo add zepa-sdk` | [crates.io](https://crates.io/crates/zepa-sdk) |
 | Go | `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` | [GitHub](https://github.com/ZepaLang-Dev/zepa-sdk-go/releases/tag/v0.2.0) |
 
-Announcements: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36) · [B4 full green under the Zepa name](https://github.com/hidecard/zepa/discussions/47). Honest status: shipped CLI is still the Rust reference (`self_hosted=false`); B4 acceptance-contract certification, first earned under the former Zap name, was re-earned under the Zepa name in full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25).
+Announcements: [Zepa v2.13.0 released](https://github.com/hidecard/zepa/releases/tag/v2.13.0) · [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36) · [B4 full green under the Zepa name](https://github.com/hidecard/zepa/discussions/47). Honest status: shipped CLI is still the Rust reference (`self_hosted=false`); B4 acceptance-contract certification, first earned under the former Zap name, was re-earned under the Zepa name in full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25).
 
 ## Package registry (live, 2026-12-26)
 
@@ -192,16 +192,14 @@ Honest status: the index is checksum-verified; maintainer signing
 (`index.json.asc`) is still pending, so signature verification is not claimed
 yet. CLI package commands (`zepa search` / `info` / `add` with resolve + lock +
 install and a permission prompt / `remove` / `clean` / `publish --dry-run`,
-plus `.pkg` extraction and import resolution) are on master (locally verified: cargo test 402 passed, clippy clean,
-`zepa add json` + import end-to-end) but are **not in the released
-v2.12.0 binary yet** — they ship in the next release; from v2.12.0 the
-registry is browsable only.
+plus `.pkg` extraction and import resolution) shipped in **v2.13.0**
+(2026-12-26) — `zepa add json` works with the released binary.
 Good-first issues [#37–#46](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 and the new batch [#49–#58](https://github.com/hidecard/zepa/issues/49) are open
 for contributors; roadmap updates are in
 [Discussion #28](https://github.com/hidecard/zepa/discussions/28).
 
-Mega-batch 2 (on master after landing): type-inference fixes (parameter scope, map inference, sound `or` narrowing), diagnostics parity (real `at L:C` spans in CLI JSON/LSP), and guest crypto (`sha256`, `hmac_sha256`, `base64url_*`, `constant_time_equals`) + SQLite (`db_open`/`db_exec`/`db_query`/`db_close`, capability-gated and workspace-confined) builtins. Locally verified: cargo test 402 passed, clippy clean. Not in released v2.12.0.
+Mega-batch 2 (shipped in v2.13.0): type-inference fixes (parameter scope, map inference, sound `or` narrowing), diagnostics parity (real `at L:C` spans in CLI JSON/LSP), and guest crypto (`sha256`, `hmac_sha256`, `base64url_*`, `constant_time_equals`) + SQLite (`db_open`/`db_exec`/`db_query`/`db_close`, capability-gated and workspace-confined) builtins. Shipped in v2.13.0 together with registry CLI, elif, and try/except runtime-error catching.
 
 ## AI-Native CLI Essentials
 

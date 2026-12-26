@@ -237,7 +237,7 @@ Official SDK များသည် `zepa` CLI ကို wrap လုပ်ထာ�
 | Rust | `cargo add zepa-sdk` | [crates.io](https://crates.io/crates/zepa-sdk) |
 | Go | `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` | [GitHub](https://github.com/ZepaLang-Dev/zepa-sdk-go/releases/tag/v0.2.0) |
 
-Announcement: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36) · [B4 full green under the Zepa name](https://github.com/hidecard/zepa/discussions/47)။ Honest status: shipped CLI သည် Rust reference ပင် ဖြစ်သည် (`self_hosted=false`); B4 acceptance-contract certification ကို အရင် Zap အမည်ဖြင့် ရရှိခဲ့ပြီး Zepa အမည်ဖြင့် full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25) တွင် ပြန်ရပြီးဖြစ်သည်။
+Announcement: [Zepa v2.13.0 released](https://github.com/hidecard/zepa/releases/tag/v2.13.0) · [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36) · [B4 full green under the Zepa name](https://github.com/hidecard/zepa/discussions/47)။ Honest status: shipped CLI သည် Rust reference ပင် ဖြစ်သည် (`self_hosted=false`); B4 acceptance-contract certification ကို အရင် Zap အမည်ဖြင့် ရရှိခဲ့ပြီး Zepa အမည်ဖြင့် full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25) တွင် ပြန်ရပြီးဖြစ်သည်။
 
 ## Package registry (live, 2026-12-26)
 
@@ -260,13 +260,11 @@ Honest status: index သည် checksum-verified ဖြစ်သည်။ Mainta
 (`index.json.asc`) ကျန်သေးသောကြောင့် signature verification ဟု မဆိုသေးပါ။
 CLI package command များ (`zepa search` / `info` / `add` resolve + lock +
 install + permission prompt / `remove` / `clean` / `publish --dry-run`၊
-`.pkg` extraction နှင့် import resolution အပါအဝင်) ကို batch အဖြစ်
-ပြင်ဆင်ထားသော်လည်း **released v2.12.0 binary တွင် မပါသေးပါ** — land ပြီး
-release မထွက်မချင်း registry ကို ကြည့်နိုင်သော်လည်း v2.12.0 ဖြင့်
-`zepa add json` မရသေးပါ။ Good-first issue
+`.pkg` extraction နှင့် import resolution အပါအဝင်) **v2.13.0 တွင် ပါပြီး**
+(2026-12-26) — released binary ဖြင့် `zepa add json` ရပါသည်။ Good-first issue
 [#37–#46](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 နှင့် batch အသစ် [#49–#58](https://github.com/hidecard/zepa/issues/49)
 contributor များအတွက် ဖွင့်ထားပြီး roadmap update ကို
 [Discussion #28](https://github.com/hidecard/zepa/discussions/28) တွင် ကြည့်နိုင်ပါသည်။
 
-Mega-batch 2 (master တင်ပြီးမှ): type-inference fix များ၊ diagnostics parity (CLI JSON/LSP တွင် `at L:C` အစစ်)၊ guest crypto (`sha256`၊ `hmac_sha256`၊ `base64url_*`၊ `constant_time_equals`) + SQLite (`db_open`/`db_exec`/`db_query`/`db_close`၊ capability-gated၊ workspace-confined) builtin များ။ Local verify: cargo test 402 passed၊ clippy clean။ Released v2.12.0 တွင် မပါသေး။
+Mega-batch 2 (v2.13.0 တွင် ပါပြီး): type-inference fix များ၊ diagnostics parity (CLI JSON/LSP တွင် `at L:C` အစစ်)၊ guest crypto (`sha256`၊ `hmac_sha256`၊ `base64url_*`၊ `constant_time_equals`) + SQLite (`db_open`/`db_exec`/`db_query`/`db_close`၊ capability-gated၊ workspace-confined) builtin များ။ Registry CLI, elif, try/except runtime-error catch နှင့်အတူ v2.13.0 တွင် ပါပြီး။
