@@ -84,6 +84,31 @@ The browser boundary is deliberately ordinary. A project can serve HTML, CSS, Ja
 
 The `web_static` builtin confines assets to the project root, rejects traversal and unsupported extensions, and returns binary assets through a bounded response representation. `web_static_spa(asset, root, fallback)` serves a requested asset or the validated entry document for client-side routes. The final `*name` route wildcard supports nested paths such as `/assets/chunks/app.js`; route ordering must keep API and asset paths before the SPA fallback. Cache fingerprinting, server-side rendering, and a production static-file CDN remain deployment concerns.
 
+## Single-file JSON API example
+
+[`examples/http_json_hello.zp`](../examples/http_json_hello.zp) is the smallest JSON API: two `GET` routes (`/hello` and `/hello/:name`) whose handlers return `status`, `content_type`, and a JSON `body`. Without a port, `zepa run examples/http_json_hello.zp` calls the handlers directly and opens no socket. With `ZEPA_HELLO_PORT`, the same routes are served on `127.0.0.1` by the native `web_serve` development server (loopback only, no project scaffold needed; not a production server):
+
+```bash
+ZEPA_HELLO_PORT=3000 zepa run examples/http_json_hello.zp
+curl -i http://127.0.0.1:3000/hello/Mingalar
+```
+
+Real response (v2.12.0):
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Content-Length: 52
+Connection: close
+X-Content-Type-Options: nosniff
+Cache-Control: no-store
+X-Request-Id: zepa-2
+
+{"message":"Hello, Mingalar!","request_id":"zepa-2"}
+```
+
+Unknown paths return `404 not_found` and other methods on a known path return `405 method_not_allowed`, both as JSON. Set `ZEPA_HELLO_MAX_REQUESTS` to stop the server after that many requests.
+
 ## Current route declaration contract
 
 The current language parser does not yet implement a first-class `route GET "/..." fn(req)` statement. The scaffold therefore uses an ordinary exported Zepa function that returns a route table:
