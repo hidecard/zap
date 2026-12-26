@@ -2,6 +2,8 @@
 
 SDKs v0.2.0 live: `npm install @zepalang/sdk` · `pip install zepa-sdk` · `cargo add zepa-sdk` · `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` (wrap the `zepa` v2.12.0 CLI; binary not bundled).
 
+Error handling (exit code, `--json` envelope, binary မရှိခြင်း): [SDK_ERROR_HANDLING_MM.md](SDK_ERROR_HANDLING_MM.md)။
+
 Release line: v2.12.0 (B4 acceptance-contract certified;
 `self_hosted=false`, shipped CLI က Rust reference ဖြစ်သည်)။
 
