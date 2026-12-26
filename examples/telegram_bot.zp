@@ -1,0 +1,128 @@
+# Telegram bot skeleton — long polling, replies to /start, echoes other text.
+#
+# Setup
+#   1. In Telegram, open @BotFather, send /newbot, pick a name and a username.
+#      BotFather replies with a token like 123456789:AA... (keep it secret).
+#   2. Put the token in an environment variable (never in this file, never
+#      in git):
+#        export TELEGRAM_BOT_TOKEN='123456789:AA...'          # Linux/macOS
+#        $env:TELEGRAM_BOT_TOKEN = '123456789:AA...'          # PowerShell
+#   3. Run:  zepa examples/telegram_bot.zp
+#      Open your bot in Telegram, send /start, then any text. Ctrl+C stops it.
+#      Optional: TELEGRAM_BOT_MAX_POLLS=3 stops after 3 polls (0 = forever).
+#      Optional: TELEGRAM_API_BASE=http://127.0.0.1:8081 for a self-hosted
+#      Bot API server or a local mock (default https://api.telegram.org).
+#
+# Without TELEGRAM_BOT_TOKEN the program runs its offline self-checks, prints
+# these setup hints, and exits successfully (CI runs every examples/*.zp).
+#
+# Current limitations
+#   - Text messages only; photos, stickers, edits, callbacks are skipped.
+#   - http_request cannot set headers, so calls use GET with a URL-encoded
+#     query string (Telegram accepts this) instead of a JSON POST body.
+#   - The HTTP client read timeout is 10 s, so the long-poll timeout is 5 s.
+#   - Single-threaded: one update is handled at a time, no webhooks.
+#   - A failed HTTP call (network error, or a non-2xx status such as 401 for
+#     a wrong token or 409 when a webhook is set) is a runtime error that
+#     try/catch cannot catch: the program stops, and the error message
+#     contains the request URL, which contains the token. Do not paste such
+#     output publicly; revoke the token in @BotFather if it leaks.
+
+let POLL_TIMEOUT_SECONDS = 5
+let START_REPLY = "Hi! I am a Zepa echo bot. Send me any text and I will send it back."
+
+fn is_start_command(text):
+    return text == "/start" or starts_with(text, "/start ") or starts_with(text, "/start@")
+
+fn reply_for(text):
+    if is_start_command(text):
+        return START_REPLY
+    return text
+
+# Turn a decoded getUpdates payload into replies plus the next offset.
+fn plan_replies(payload, offset):
+    let replies = []
+    let next_offset = offset
+    for update in get(payload, "result", []):
+        let update_id = get(update, "update_id", 0)
+        if update_id + 1 > next_offset:
+            next_offset = update_id + 1
+        let message = get(update, "message", {})
+        let text = get(message, "text", none)
+        if type(text) != "text":
+            continue
+        let chat = get(message, "chat", {})
+        replies = replies + [{"chat_id": get(chat, "id", 0), "text": reply_for(text)}]
+    return {"replies": replies, "offset": next_offset}
+
+# Offline self-checks of the pure logic above (no network, no token).
+let sample_updates = [
+    "{\"update_id\":10,\"message\":{\"chat\":{\"id\":42},\"text\":\"/start\"}}",
+    "{\"update_id\":11,\"message\":{\"chat\":{\"id\":42},\"text\":\"hello zepa\"}}",
+    "{\"update_id\":12,\"message\":{\"chat\":{\"id\":42},\"sticker\":{}}}"
+]
+let sample = from_json("{\"ok\":true,\"result\":[" + join(sample_updates, ",") + "]}")
+let planned = plan_replies(sample, 0)
+assert(planned["offset"] == 13, "offset must move past the last update")
+assert(len(planned["replies"]) == 2, "non-text updates must be skipped")
+assert(planned["replies"][0]["text"] == START_REPLY, "/start must get the welcome text")
+assert(planned["replies"][1]["text"] == "hello zepa", "other text must be echoed")
+assert(planned["replies"][1]["chat_id"] == 42, "reply must go to the sender chat")
+assert(reply_for("/start@my_zepa_bot") == START_REPLY, "/start@bot must count as /start")
+assert(reply_for("/started") == "/started", "/started is not /start")
+
+# A token looks like 123456789:AAx..., so it must not contain URL syntax.
+fn token_looks_valid(token):
+    if len(split(token, ":")) != 2:
+        return false
+    for bad in ["/", "?", "#", "&", "%", " "]:
+        if contains(token, bad):
+            return false
+    return true
+
+assert(token_looks_valid("123456789:AAbc-_xyz") == true, "well-formed token must pass")
+assert(token_looks_valid("123/../x:y") == false, "URL syntax in a token must be rejected")
+assert(token_looks_valid("no-colon") == false, "token without ':' must be rejected")
+
+fn telegram_call(api_base, token, method, query):
+    let response = http_get(api_base + "/bot" + token + "/" + method + "?" + query)
+    return from_json(response["body"])
+
+fn run_bot(api_base, token, max_polls):
+    if token_looks_valid(token) == false:
+        say "TELEGRAM_BOT_TOKEN does not look like a BotFather token (123456789:AA...)."
+        return none
+    let me = telegram_call(api_base, token, "getMe", "")
+    if get(me, "ok", false) != true:
+        say "Could not reach Telegram: " + get(me, "description", "unknown error")
+        say "Check TELEGRAM_BOT_TOKEN and your network connection."
+        return none
+    say "Bot @" + me["result"]["username"] + " is running. Press Ctrl+C to stop."
+    let offset = 0
+    let polls = 0
+    while max_polls == 0 or polls < max_polls:
+        polls = polls + 1
+        let poll_query = "timeout=" + str(POLL_TIMEOUT_SECONDS) + "&offset=" + str(offset)
+        let updates = telegram_call(api_base, token, "getUpdates", poll_query)
+        if get(updates, "ok", false) != true:
+            say "getUpdates failed: " + get(updates, "description", "unknown error")
+            sleep(3000)
+            continue
+        let planned = plan_replies(updates, offset)
+        offset = planned["offset"]
+        for reply in planned["replies"]:
+            let send_query = "chat_id=" + str(reply["chat_id"]) + "&text=" + url_encode(reply["text"])
+            let sent = telegram_call(api_base, token, "sendMessage", send_query)
+            if get(sent, "ok", false) == true:
+                say "replied to chat " + str(reply["chat_id"])
+            else:
+                say "sendMessage failed: " + get(sent, "description", "unknown error")
+    say "Stopped after " + str(polls) + " polls."
+
+let token = trim(env_get("TELEGRAM_BOT_TOKEN", ""))
+if token == "":
+    say "telegram_bot: offline self-checks passed."
+    say "Set TELEGRAM_BOT_TOKEN (see the setup steps at the top of examples/telegram_bot.zp) to run the bot."
+else:
+    let api_base = env_get("TELEGRAM_API_BASE", "https://api.telegram.org")
+    run_bot(api_base, token, from_json_typed(env_get("TELEGRAM_BOT_MAX_POLLS", "0"), "number"))
