@@ -609,7 +609,7 @@ generic_class_deferred=$(run_check generic_class_deferred 2>/tmp/zepa-a3-generic
 generic_class_status=$?
 set -e
 [[ "$generic_class_status" -ne 0 ]] || { printf 'generic class deferred fixture unexpectedly passed\n' >&2; exit 1; }
-python3 scripts/bootstrap/jq_check.py '.ok == false and .code == "ZEPA-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 1 and (.message | contains("unexpected token after expression"))' <<<"$generic_class_deferred" >/dev/null
+python3 scripts/bootstrap/jq_check.py '.ok == false and .code == "ZEPA-SYNTAX-001" and .kind == "SyntaxError" and .severity == "error" and .line == 1 and .column == 6 and (.message | contains("unexpected token after expression"))' <<<"$generic_class_deferred" >/dev/null
 printf 'A3 deferred class probe passed: generic class header rejected by zepa check like the runtime\n'
 set +e
 run_zepa run "$root/generic_class_deferred/main.zp" >/tmp/zepa-a3-generic-class-runtime-output 2>/tmp/zepa-a3-generic-class-runtime-error

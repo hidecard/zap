@@ -117,10 +117,22 @@ run local-missing-rejected 1 "local path does not exist" -- clean_env "$ZEPA_BIN
 # ---------- registry tier (file-backed, no network) ----------
 REG="$TMP/registry"; mkdir -p "$REG"
 python3 - "$REG" <<'PY'
-import hashlib, json, pathlib, sys
+import hashlib, io, json, pathlib, sys, tarfile
 reg = pathlib.Path(sys.argv[1])
 def pkg(name, version, deps=None, yanked=False):
-    body = f"{name}-{version}\n".encode()
+    # A valid .pkg is an uncompressed ustar archive, entries under
+    # <name>-<version>/; install extracts and verifies it.
+    payload = f"{name}-{version}\n".encode()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        info = tarfile.TarInfo(f"{name}-{version}/src/main.zp")
+        info.size = len(payload)
+        info.mode = 0o644
+        info.mtime = 0
+        info.uid = info.gid = 0
+        info.uname = info.gname = ""
+        tar.addfile(info, io.BytesIO(payload))
+    body = buf.getvalue()
     (reg / f"{name}-{version}.pkg").write_bytes(body)
     e = {"name": name, "version": version,
          "source": f"file://{name}-{version}.pkg",

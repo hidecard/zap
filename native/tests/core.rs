@@ -16,6 +16,37 @@ fn binary() -> String {
     env!("CARGO_BIN_EXE_zepa").to_string()
 }
 
+/// A valid `.pkg` is an uncompressed ustar archive with every entry
+/// under `<name>-<version>/` (install extracts and verifies it), so
+/// registry fixtures must be real archives, not plain bytes. Mirrors
+/// the deterministic pack format: mode 0644, uid/gid/mtime zero.
+fn make_pkg(name: &str, version: &str, payload: &[u8]) -> Vec<u8> {
+    let entry = format!("{name}-{version}/src/main.zp");
+    let mut header = [0u8; 512];
+    header[..entry.len()].copy_from_slice(entry.as_bytes());
+    let mut write_octal = |offset: usize, width: usize, value: u64| {
+        let text = format!("{:0width$o}", value, width = width - 1);
+        header[offset..offset + width - 1].copy_from_slice(text.as_bytes());
+    };
+    write_octal(100, 8, 0o644);
+    write_octal(108, 8, 0);
+    write_octal(116, 8, 0);
+    write_octal(124, 12, payload.len() as u64);
+    write_octal(136, 12, 0);
+    header[148..156].copy_from_slice(b"        ");
+    header[156] = b'0';
+    header[257..263].copy_from_slice(b"ustar\0");
+    header[263..265].copy_from_slice(b"00");
+    let checksum: u32 = header.iter().map(|byte| u32::from(*byte)).sum();
+    header[148..154].copy_from_slice(format!("{checksum:06o}").as_bytes());
+    header[155] = b' ';
+    let mut archive = header.to_vec();
+    archive.extend_from_slice(payload);
+    let padding = (512 - payload.len() % 512) % 512;
+    archive.resize(archive.len() + padding + 1024, 0);
+    archive
+}
+
 #[test]
 fn runs_arithmetic_and_lists() {
     let file = std::env::temp_dir().join("zepa_core_test.zp");
@@ -4975,8 +5006,9 @@ fn validates_registry_index_and_caches_verified_package() {
     let root = std::env::temp_dir().join(format!("zepa_registry_cli_{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let source = root.join("demo.pkg");
-    std::fs::write(&source, b"demo package bytes").unwrap();
-    let checksum = sha256_hex(b"demo package bytes");
+    let package = make_pkg("demo", "1.0.0", b"demo package bytes");
+    std::fs::write(&source, &package).unwrap();
+    let checksum = sha256_hex(&package);
     let index = root.join("index.json");
     std::fs::write(
         &index,
@@ -5074,8 +5106,9 @@ fn install_uses_registry_cache_and_supports_offline_reuse() {
     );
 
     let source = root.join("demo.pkg");
-    std::fs::write(source, b"registry package").unwrap();
-    let checksum = sha256_hex(b"registry package");
+    let package = make_pkg("demo", "1.0.0", b"registry package");
+    std::fs::write(source, &package).unwrap();
+    let checksum = sha256_hex(&package);
     let index = root.join("index.json");
     std::fs::write(
         &index,
@@ -5101,6 +5134,11 @@ fn install_uses_registry_cache_and_supports_offline_reuse() {
         .join("1.0.0")
         .join(format!("{checksum}.pkg"))
         .is_file());
+    // Install extracts the verified archive, top folder stripped.
+    assert_eq!(
+        std::fs::read(root.join(".zepa/packages/demo-1.0.0/src/main.zp")).unwrap(),
+        b"registry package"
+    );
 
     let offline = Command::new(binary())
         .args(["install", root.to_str().unwrap()])
@@ -5138,11 +5176,12 @@ fn create_nested_offline_fixture(
     )
     .unwrap();
     std::fs::write(root.join("main.zp"), "say 1\n").unwrap();
-    std::fs::write(root.join("appdep.pkg"), b"appdep package").unwrap();
-    std::fs::write(root.join("leaf.pkg"), b"leaf package").unwrap();
-    let checksum = sha256_hex;
-    let appdep_checksum = checksum(b"appdep package");
-    let leaf_checksum = checksum(b"leaf package");
+    let appdep_package = make_pkg("appdep", "1.0.0", b"appdep package");
+    let leaf_package = make_pkg("leaf", "1.0.0", b"leaf package");
+    std::fs::write(root.join("appdep.pkg"), &appdep_package).unwrap();
+    std::fs::write(root.join("leaf.pkg"), &leaf_package).unwrap();
+    let appdep_checksum = sha256_hex(&appdep_package);
+    let leaf_checksum = sha256_hex(&leaf_package);
     let index = root.join("index.json");
     std::fs::write(
         &index,
@@ -5212,6 +5251,109 @@ fn offline_install_rejects_cached_transitive_checksum_mismatch() {
 }
 
 #[test]
+fn install_rejects_tampered_archive_before_extraction() {
+    // A non-ustar archive is rejected even when the index checksum
+    // matches its (tampered) bytes, and nothing is extracted.
+    let root = std::env::temp_dir().join(format!("zepa_tampered_archive_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(
+        root.join("zepa.toml"),
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nmain = \"main.zp\"\n\n[dependencies]\ndemo = \"1.0.0\"\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("main.zp"), "say 1\n").unwrap();
+    std::fs::write(root.join("demo.pkg"), b"tampered tar").unwrap();
+    let checksum = sha256_hex(b"tampered tar");
+    let index = root.join("index.json");
+    std::fs::write(
+        &index,
+        format!(
+            r#"{{"packages":[{{"name":"demo","version":"1.0.0","source":"file://demo.pkg","checksum":"{checksum}"}}]}}"#
+        ),
+    )
+    .unwrap();
+    let cache = root.join("cache");
+    let lock = Command::new(binary())
+        .args(["lock", root.to_str().unwrap()])
+        .env("ZEPA_REGISTRY_INDEX", &index)
+        .env("ZEPA_CACHE_DIR", &cache)
+        .output()
+        .unwrap();
+    assert!(
+        lock.status.success(),
+        "{}",
+        String::from_utf8_lossy(&lock.stderr)
+    );
+    let install = Command::new(binary())
+        .args(["install", root.to_str().unwrap()])
+        .env("ZEPA_REGISTRY_INDEX", &index)
+        .env("ZEPA_CACHE_DIR", &cache)
+        .env("ZEPA_OFFLINE", "1")
+        .output()
+        .unwrap();
+    assert!(!install.status.success());
+    assert!(String::from_utf8_lossy(&install.stderr).contains("archive is not a ustar file"));
+    assert!(!root.join(".zepa/packages/demo-1.0.0").exists());
+
+    // A cache entry tampered after a good install (valid ustar,
+    // wrong bytes) is rejected on checksum and the previously
+    // extracted package is left untouched.
+    let package = make_pkg("demo", "1.0.0", b"original payload");
+    std::fs::write(root.join("demo.pkg"), &package).unwrap();
+    let checksum = sha256_hex(&package);
+    std::fs::write(
+        &index,
+        format!(
+            r#"{{"packages":[{{"name":"demo","version":"1.0.0","source":"file://demo.pkg","checksum":"{checksum}"}}]}}"#
+        ),
+    )
+    .unwrap();
+    let lock = Command::new(binary())
+        .args(["lock", root.to_str().unwrap()])
+        .env("ZEPA_REGISTRY_INDEX", &index)
+        .env("ZEPA_CACHE_DIR", &cache)
+        .output()
+        .unwrap();
+    assert!(
+        lock.status.success(),
+        "{}",
+        String::from_utf8_lossy(&lock.stderr)
+    );
+    let install = Command::new(binary())
+        .args(["install", root.to_str().unwrap()])
+        .env("ZEPA_REGISTRY_INDEX", &index)
+        .env("ZEPA_CACHE_DIR", &cache)
+        .env("ZEPA_OFFLINE", "1")
+        .output()
+        .unwrap();
+    assert!(
+        install.status.success(),
+        "{}",
+        String::from_utf8_lossy(&install.stderr)
+    );
+    std::fs::write(
+        cache.join("demo/1.0.0").join(format!("{checksum}.pkg")),
+        make_pkg("demo", "1.0.0", b"tampered payload"),
+    )
+    .unwrap();
+    let reinstall = Command::new(binary())
+        .args(["install", root.to_str().unwrap()])
+        .env("ZEPA_REGISTRY_INDEX", &index)
+        .env("ZEPA_CACHE_DIR", &cache)
+        .env("ZEPA_OFFLINE", "1")
+        .output()
+        .unwrap();
+    assert!(!reinstall.status.success());
+    assert!(String::from_utf8_lossy(&reinstall.stderr).contains("checksum mismatch"));
+    assert_eq!(
+        std::fs::read(root.join(".zepa/packages/demo-1.0.0/src/main.zp")).unwrap(),
+        b"original payload"
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn offline_install_rejects_incomplete_v2_lockfile_deterministically() {
     let (root, index, cache, _, _) = create_nested_offline_fixture("lockfile");
     let lock_path = root.join("zepa.lock");
@@ -5250,16 +5392,17 @@ fn install_reports_complete_transitive_resolved_graph() {
     )
     .unwrap();
     std::fs::write(root.join("main.zp"), "say 1\n").unwrap();
-    std::fs::write(root.join("appdep.pkg"), b"appdep package").unwrap();
-    std::fs::write(root.join("leaf.pkg"), b"leaf package").unwrap();
-    let checksum = sha256_hex;
+    let appdep_package = make_pkg("appdep", "1.0.0", b"appdep package");
+    let leaf_package = make_pkg("leaf", "1.0.0", b"leaf package");
+    std::fs::write(root.join("appdep.pkg"), &appdep_package).unwrap();
+    std::fs::write(root.join("leaf.pkg"), &leaf_package).unwrap();
     let index = root.join("index.json");
     std::fs::write(
         &index,
         format!(
             r#"{{"packages":[{{"name":"appdep","version":"1.0.0","source":"file://appdep.pkg","checksum":"{}","dependencies":{{"leaf":"1.0.0"}}}},{{"name":"leaf","version":"1.0.0","source":"file://leaf.pkg","checksum":"{}"}}]}}"#,
-            checksum(b"appdep package"),
-            checksum(b"leaf package")
+            sha256_hex(&appdep_package),
+            sha256_hex(&leaf_package)
         ),
     )
     .unwrap();
@@ -5305,8 +5448,9 @@ fn registry_gc_dry_run_is_safe_and_deletion_is_deterministic() {
     )
     .unwrap();
     std::fs::write(root.join("main.zp"), "say 1\n").unwrap();
-    std::fs::write(root.join("demo.pkg"), b"kept package").unwrap();
-    let checksum = sha256_hex(b"kept package");
+    let package = make_pkg("demo", "1.0.0", b"kept package");
+    std::fs::write(root.join("demo.pkg"), &package).unwrap();
+    let checksum = sha256_hex(&package);
     let index = root.join("index.json");
     std::fs::write(
         &index,
@@ -5381,8 +5525,9 @@ fn lockfile_records_resolved_registry_checksums() {
     )
     .unwrap();
     std::fs::write(root.join("main.zp"), "say 1\n").unwrap();
-    std::fs::write(root.join("demo.pkg"), b"locked registry package").unwrap();
-    let checksum = sha256_hex(b"locked registry package");
+    let package = make_pkg("demo", "1.0.0", b"locked registry package");
+    std::fs::write(root.join("demo.pkg"), &package).unwrap();
+    let checksum = sha256_hex(&package);
     let index = root.join("index.json");
     std::fs::write(
         &index,
