@@ -1,0 +1,122 @@
+# CSV reader + summary stats
+#
+# Reads examples/sample.csv, treats the first line as the header, and prints
+# the row count plus min / max / average for every numeric column.
+#
+# Malformed rows policy: a data row is SKIPPED and REPORTED (with its line
+# number and the reason) when
+#   - it does not have the same number of fields as the header, or
+#   - a numeric column (see below) holds a non-integer value.
+# Skipped rows are not counted and do not affect any statistic.
+#
+# A column is numeric when more than half of the rows with the right field
+# count hold an integer there (optional leading "-", then digits).
+#
+# Zepa numbers are integers, so the average is printed as the integer
+# quotient followed by the exact sum/count it came from, e.g.
+# "avg 78 (626/8)", so it is easy to check by hand.
+#
+# Run (from the repository root):
+#   zepa run examples/csv_stats.zp
+
+# File paths resolve relative to this script's directory.
+let path = "sample.csv"
+
+fn is_integer(value):
+    let text = trim(value)
+    if len(text) == 0:
+        return false
+    let start = 0
+    if char_at(text, 0) == "-":
+        if len(text) == 1:
+            return false
+        start = 1
+    for i in range(start, len(text)):
+        let c = codepoints(char_at(text, i))[0]
+        if c < 48:
+            return false
+        if c > 57:
+            return false
+    return true
+
+fn to_integer(value):
+    let text = trim(value)
+    let negative = false
+    let start = 0
+    if char_at(text, 0) == "-":
+        negative = true
+        start = 1
+    let total = 0
+    for i in range(start, len(text)):
+        total = total * 10 + codepoints(char_at(text, i))[0] - 48
+    if negative:
+        return 0 - total
+    return total
+
+# --- read and split into header + data lines -------------------------------
+let lines = read_lines(path)
+let header = []
+for name in split(lines[0], ","):
+    header = append(header, trim(name))
+let width = len(header)
+
+# Every non-blank data line, in file order, with its 1-based line number.
+let parsed = []
+for i in range(1, len(lines)):
+    let line = lines[i]
+    if len(trim(line)) > 0:
+        parsed = append(parsed, {"line": i + 1, "fields": split(line, ",")})
+
+# --- decide which columns are numeric ----------------------------------------
+let shaped_count = 0
+for row in parsed:
+    if len(row["fields"]) == width:
+        shaped_count = shaped_count + 1
+let numeric = []
+for col in range(0, width):
+    let hits = 0
+    for row in parsed:
+        if len(row["fields"]) == width:
+            if is_integer(row["fields"][col]):
+                hits = hits + 1
+    numeric = append(numeric, hits * 2 > shaped_count)
+
+# --- keep good rows, report malformed ones (in file order) -------------------
+let rows = []
+let skipped = []
+for row in parsed:
+    let fields = row["fields"]
+    let bad = ""
+    if len(fields) != width:
+        bad = "expected " + str(width) + " fields, got " + str(len(fields))
+    else:
+        for col in range(0, width):
+            if bad == "":
+                if numeric[col]:
+                    if is_integer(fields[col]) == false:
+                        bad = "column '" + header[col] + "' is not a number: '" + trim(fields[col]) + "'"
+    if bad == "":
+        rows = append(rows, fields)
+    else:
+        skipped = append(skipped, "line " + str(row["line"]) + ": " + bad)
+
+# --- report ----------------------------------------------------------------
+say "file: " + path
+say "columns: " + join(header, ", ")
+say "rows: " + str(len(rows)) + " (skipped " + str(len(skipped)) + " malformed)"
+for message in skipped:
+    say "  skipped " + message
+
+for col in range(0, width):
+    if numeric[col]:
+        let values = []
+        for fields in rows:
+            values = append(values, to_integer(fields[col]))
+        let low = values[0]
+        let high = values[0]
+        for v in values:
+            low = min(low, v)
+            high = max(high, v)
+        let total = sum(values)
+        let count = len(values)
+        say header[col] + ": min " + str(low) + ", max " + str(high) + ", avg " + str(total / count) + " (" + str(total) + "/" + str(count) + ")"
