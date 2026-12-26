@@ -21,7 +21,13 @@ The CLI JSON mode emits `notes` as an array and `help` as either a string or `nu
 
 | Code | Kind | Meaning |
 | --- | --- | --- |
-| `ZEPA-SYNTAX-001` | `SyntaxError` | Source syntax or parsing failure. |
+| `ZEPA-SYNTAX-001` | `SyntaxError` | Source syntax or parsing failure (including lexer failures: unterminated string, invalid integer literal, unexpected character). |
+| `ZEPA-SYNTAX-002` | `SyntaxError` | Function signature requires parentheses. |
+| `ZEPA-SYNTAX-003` | `SyntaxError` | Missing closing delimiter (reserved; quickfix reference). |
+| `ZEPA-JSON-001` | `JsonError` | JSON encode/decode failure. |
+| `ZEPA-STYLE-001`..`003` | warning | LSP/lint style diagnostics (severity `warning`). |
+| `ZEPA-USAGE-001` | `UsageError` | CLI usage failure (exit 2). |
+| `ZEPA-LEX-INT-001` / `ZEPA-LEX-STR-001` / `ZEPA-LEX-CHAR-001` | `SyntaxError` | Bootstrap-surface lexer codes for invalid integer, unterminated string, unexpected character. |
 | `ZEPA-NAME-001` | `NameError` | Unknown or undefined name. |
 | `ZEPA-TYPE-001` | `TypeError` | Value or expression type mismatch. |
 | `ZEPA-VALUE-001` | `ValueError` | Invalid value or operation. |
@@ -45,7 +51,7 @@ Type diagnostics currently include the note `Check the expression type and the e
 
 ## Verification
 
-The native test suite includes CLI/LSP parity coverage for conditional-expression type errors, including the code, range, severity, notes, help, and normalized message. Run:
+Parser/lexer messages carrying an embedded `at L:C` span surface that same line/column in CLI JSON and LSP instead of a pinned 1:1. The native test suite and `scripts/bootstrap/verify_diagnostics_parity.sh` include CLI/LSP parity coverage for conditional-expression type errors, missing brackets, unterminated strings, invalid integers, return-type mismatches, and call-arity errors, including the code, range, severity, notes, help, and normalized message. Run:
 
 ```text
 cargo test --manifest-path native/Cargo.toml

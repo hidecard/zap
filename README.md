@@ -171,6 +171,37 @@ Official SDKs wrap the `zepa` CLI (install Zepa v2.12.0 first; SDKs do not bundl
 
 Announcements: [Zepa v2.12.0 released](https://github.com/hidecard/zepa/discussions/36) · [B4 full green under the Zepa name](https://github.com/hidecard/zepa/discussions/47). Honest status: shipped CLI is still the Rust reference (`self_hosted=false`); B4 acceptance-contract certification, first earned under the former Zap name, was re-earned under the Zepa name in full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25).
 
+## Package registry (live, 2026-12-26)
+
+The static package registry is live: [index](https://zepalang-dev.github.io/zepa-packages/index.json) ·
+[repo](https://github.com/ZepaLang-Dev/zepa-packages) ·
+[templates index](https://zepalang-dev.github.io/zepa-packages/templates/index.json)
+(the four bundled `zepa new` templates: `hello`, `cli`, `api`, `library`).
+
+First official packages, all **0.1.0**, zero permissions, zero dependencies,
+SHA-256-checksummed `.pkg` artifacts (validate workflow green):
+
+| Package | What it does |
+|---|---|
+| `test` | Assertion helpers and a small case runner for Zepa tests |
+| `json` | JSON helpers: safe decode, dotted path lookup, merge, pretty print |
+| `log` | Leveled structured logging in text and JSON lines, no permissions |
+
+Honest status: the index is checksum-verified; maintainer signing
+(`index.json.asc`) is still pending, so signature verification is not claimed
+yet. CLI package commands (`zepa search` / `info` / `add` with resolve + lock +
+install and a permission prompt / `remove` / `clean` / `publish --dry-run`,
+plus `.pkg` extraction and import resolution) are on master (locally verified: cargo test 402 passed, clippy clean,
+`zepa add json` + import end-to-end) but are **not in the released
+v2.12.0 binary yet** — they ship in the next release; from v2.12.0 the
+registry is browsable only.
+Good-first issues [#37–#46](https://github.com/hidecard/zepa/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+and the new batch [#49–#58](https://github.com/hidecard/zepa/issues/49) are open
+for contributors; roadmap updates are in
+[Discussion #28](https://github.com/hidecard/zepa/discussions/28).
+
+Mega-batch 2 (on master after landing): type-inference fixes (parameter scope, map inference, sound `or` narrowing), diagnostics parity (real `at L:C` spans in CLI JSON/LSP), and guest crypto (`sha256`, `hmac_sha256`, `base64url_*`, `constant_time_equals`) + SQLite (`db_open`/`db_exec`/`db_query`/`db_close`, capability-gated and workspace-confined) builtins. Locally verified: cargo test 402 passed, clippy clean. Not in released v2.12.0.
+
 ## AI-Native CLI Essentials
 
 ```bash

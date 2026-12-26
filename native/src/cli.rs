@@ -1,6 +1,7 @@
 use super::project::{
-    install_dependencies, manifest_path, migrate_lockfile, project_cache_root, update_dependencies,
-    validate_project_locked, write_lockfile, TestOptions,
+    add_resolved_package, clean_project, install_dependencies, manifest_path, migrate_lockfile,
+    project_cache_root, publish_dry_run, remove_dependency, resolve_add_package,
+    update_dependencies, validate_project_locked, write_lockfile, TestOptions,
 };
 use super::*;
 use crate::database::{
@@ -25,10 +26,20 @@ Usage:
   zepa test [dir]                        Run *_test.zp files
   zepa lock [dir]                        Generate zepa.lock
   zepa lock-migrate [dir]                Upgrade a legacy registry lockfile to v2
-  zepa add <name> <ver> [dir]            Add a manifest dependency and invalidate zepa.lock
+  zepa add <name>[@<req>] [dir] [--yes] [--json] [--no-install] [--registry <url>]
+                                      Resolve, add, lock and install a registry package
+  zepa add <name> <ver> [dir]            Legacy: add a manifest dependency only
+  zepa remove <name> [dir] [--json]      Remove a dependency, re-lock and prune cache
+  zepa clean [dir] [--json]              Remove extracted packages and cache/build state
+  zepa publish --dry-run [dir] [--json]  Validate and pack a .pkg; print registry PR payload
   zepa install [dir]    Validate and install dependencies from zepa.lock
   zepa install --locked [dir]             Require and validate the existing zepa.lock
   zepa update [dir]     Regenerate zepa.lock from zepa.toml
+  zepa search <query> [--json] [--registry <url>]
+                                      Search the package registry (default registry
+                                      unless ZEPA_REGISTRY_INDEX or --registry is set)
+  zepa info <name> [--json] [--registry <url>]
+                                      Show registry package versions and metadata
   zepa registry check <index.json>      Validate a local registry index
   zepa registry fetch <index-url>       Validate a trusted remote index
   zepa registry cache <index> <source> <name> <ver> [cache]
@@ -1051,6 +1062,862 @@ fn run_doctor_command(args: &[String]) {
     }
 }
 
+// ---- Registry search / info (sub-batch A) ----
+// Read-only index queries. The index source resolves as
+// `--registry` > `ZEPA_REGISTRY_INDEX` > the default registry, the
+// origin must be trusted (the default origin always is), and the
+// fetch goes through the existing credential-aware index reader.
+// There is no on-disk index cache yet: in `ZEPA_OFFLINE` mode a
+// remote index is a clear error, while a local index path or
+// `file://` source still reads from disk. JSON output is the
+// `{ok, command, ...}` envelope; exit 0 ok, 1 user error (including
+// unknown package), 2 usage error.
+
+fn parse_registry_query_args(
+    args: &[String],
+    command: &str,
+) -> Result<(String, bool, Option<String>), String> {
+    let mut json_output = false;
+    let mut registry: Option<String> = None;
+    let mut positional: Option<String> = None;
+    let mut index = 2;
+    while index < args.len() {
+        let arg = &args[index];
+        match arg.as_str() {
+            "--json" => {
+                if json_output {
+                    return Err(format!("duplicate --json for `zepa {command}`"));
+                }
+                json_output = true;
+            }
+            "--registry" => {
+                if registry.is_some() {
+                    return Err(format!("duplicate --registry for `zepa {command}`"));
+                }
+                index += 1;
+                let value = args
+                    .get(index)
+                    .filter(|value| !value.trim().is_empty())
+                    .ok_or_else(|| {
+                        "--registry requires a registry index URL or path".to_string()
+                    })?;
+                registry = Some(value.clone());
+            }
+            flag if flag.starts_with("--registry=") => {
+                if registry.is_some() {
+                    return Err(format!("duplicate --registry for `zepa {command}`"));
+                }
+                let value = flag.trim_start_matches("--registry=");
+                if value.trim().is_empty() {
+                    return Err("--registry requires a registry index URL or path".to_string());
+                }
+                registry = Some(value.to_string());
+            }
+            flag if flag.starts_with('-') => {
+                return Err(format!("unknown {command} option: {flag}"));
+            }
+            value => {
+                if positional.is_some() {
+                    return Err(format!("unexpected extra argument: {value}"));
+                }
+                positional = Some(value.to_string());
+            }
+        }
+        index += 1;
+    }
+    let label = if command == "search" {
+        "query"
+    } else {
+        "package name"
+    };
+    match positional {
+        Some(value) if !value.trim().is_empty() => Ok((value, json_output, registry)),
+        _ => Err(format!(
+            "usage: zepa {command} <{label}> [--json] [--registry <url>]"
+        )),
+    }
+}
+
+fn registry_query_error(command: &str, json_output: bool, message: &str, exit_code: i32) -> ! {
+    if json_output {
+        println!(
+            "{}",
+            serde_json::json!({"ok": false, "command": command, "error": message})
+        );
+    } else {
+        eprintln!("Zepa {command} error: {message}");
+    }
+    process::exit(exit_code);
+}
+
+fn fetch_registry_index_for_query(
+    source: &str,
+) -> Result<Vec<crate::registry::RegistryPackage>, String> {
+    let remote = source.starts_with("http://") || source.starts_with("https://");
+    if remote && crate::registry::registry_offline_mode()? {
+        return Err(format!(
+            "offline mode (ZEPA_OFFLINE) and no cached registry index is available for {source}; unset ZEPA_OFFLINE or pass --registry <local index path>"
+        ));
+    }
+    let policy = crate::registry::load_effective_trusted_registry_policy()?;
+    policy.require_trusted(source)?;
+    let credentials = crate::registry::load_registry_credentials()?;
+    crate::registry::read_index_source_with_credentials(source, &credentials)
+}
+
+fn run_registry_search_command(args: &[String]) {
+    let (query, json_output, registry) = match parse_registry_query_args(args, "search") {
+        Ok(value) => value,
+        Err(message) => registry_query_error(
+            "search",
+            args.iter().any(|arg| arg == "--json"),
+            &message,
+            EXIT_USAGE_ERROR,
+        ),
+    };
+    let source = crate::registry::registry_index_source(registry.as_deref());
+    let index = match fetch_registry_index_for_query(&source) {
+        Ok(index) => index,
+        Err(message) => registry_query_error("search", json_output, &message, EXIT_PROGRAM_FAILURE),
+    };
+    let hits = crate::registry::search_registry_index(&index, &query);
+    if json_output {
+        let results: Vec<serde_json::Value> = hits
+            .iter()
+            .map(|package| {
+                serde_json::json!({
+                    "name": package.name,
+                    "version": package.version,
+                    "description": package.description,
+                    "license": package.license,
+                    "repository": package.repository,
+                    "keywords": package.keywords,
+                    "permissions": package.permissions,
+                    "official": package.official,
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": true,
+                "command": "search",
+                "query": query,
+                "registry": source,
+                "results": results,
+            })
+        );
+        return;
+    }
+    if hits.is_empty() {
+        println!("no packages matched '{query}' in {source}");
+        return;
+    }
+    for package in &hits {
+        let official = if package.official { " [official]" } else { "" };
+        match &package.description {
+            Some(description) => {
+                println!(
+                    "{} {}{} - {}",
+                    package.name, package.version, official, description
+                );
+            }
+            None => println!("{} {}{}", package.name, package.version, official),
+        }
+    }
+}
+
+fn run_registry_info_command(args: &[String]) {
+    let (name, json_output, registry) = match parse_registry_query_args(args, "info") {
+        Ok(value) => value,
+        Err(message) => registry_query_error(
+            "info",
+            args.iter().any(|arg| arg == "--json"),
+            &message,
+            EXIT_USAGE_ERROR,
+        ),
+    };
+    let source = crate::registry::registry_index_source(registry.as_deref());
+    let index = match fetch_registry_index_for_query(&source) {
+        Ok(index) => index,
+        Err(message) => registry_query_error("info", json_output, &message, EXIT_PROGRAM_FAILURE),
+    };
+    let versions = crate::registry::registry_package_versions(&index, &name);
+    if versions.is_empty() {
+        registry_query_error(
+            "info",
+            json_output,
+            &format!("package not found in registry {source}: {name}"),
+            EXIT_PROGRAM_FAILURE,
+        );
+    }
+    let latest = crate::registry::latest_registry_package(&index, &name);
+    // Header metadata comes from the latest non-yanked entry, or the
+    // newest entry when every version is yanked.
+    let header = latest.as_ref().unwrap_or(&versions[0]);
+    let install = latest
+        .as_ref()
+        .map(|package| format!("zepa add {} ^{}", package.name, package.version));
+    if json_output {
+        let version_values: Vec<serde_json::Value> = versions
+            .iter()
+            .map(|package| {
+                serde_json::json!({
+                    "version": package.version,
+                    "yanked": package.yanked,
+                    "checksum": package.checksum,
+                    "source": package.source,
+                    "dependencies": package.dependencies,
+                    "permissions": package.permissions,
+                    "license": package.license,
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": true,
+                "command": "info",
+                "registry": source,
+                "package": {
+                    "name": header.name,
+                    "description": header.description,
+                    "license": header.license,
+                    "repository": header.repository,
+                    "keywords": header.keywords,
+                    "permissions": header.permissions,
+                    "official": header.official,
+                    "latest": latest.as_ref().map(|package| package.version.clone()),
+                    "install": install,
+                    "versions": version_values,
+                },
+            })
+        );
+        return;
+    }
+    let official = if header.official { " [official]" } else { "" };
+    println!("{}{}", header.name, official);
+    if let Some(description) = &header.description {
+        println!("{description}");
+    }
+    if let Some(license) = &header.license {
+        println!("license: {license}");
+    }
+    if let Some(repository) = &header.repository {
+        println!("repository: {repository}");
+    }
+    if !header.keywords.is_empty() {
+        println!("keywords: {}", header.keywords.join(", "));
+    }
+    println!(
+        "permissions: {}",
+        if header.permissions.is_empty() {
+            "none".to_string()
+        } else {
+            header.permissions.join(", ")
+        }
+    );
+    match &install {
+        Some(install) => println!("install: {install}"),
+        None => println!("install: unavailable (all versions yanked)"),
+    }
+    println!("versions:");
+    for package in &versions {
+        let yanked = if package.yanked { " (yanked)" } else { "" };
+        println!("  {}{}", package.version, yanked);
+        if !package.dependencies.is_empty() {
+            let dependencies: Vec<String> = package
+                .dependencies
+                .iter()
+                .map(|(dependency, requirement)| format!("{dependency} {requirement}"))
+                .collect();
+            println!("    dependencies: {}", dependencies.join(", "));
+        }
+        if !package.permissions.is_empty() {
+            println!("    permissions: {}", package.permissions.join(", "));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Community package commands (step 3, sub-batch C): add / remove / clean /
+// publish --dry-run. Domain logic lives in `project.rs`; this layer owns
+// argument parsing, the permission prompt, and JSON envelopes
+// (`{ok, command, ...}`, exit 0 ok / 1 user error / 2 usage error).
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, PartialEq, Eq)]
+struct AddArgs {
+    name: String,
+    requirement: Option<String>,
+    /// Legacy form `zepa add <name> <ver> [dir]`: manifest edit only.
+    legacy_requirement: Option<String>,
+    dir: PathBuf,
+    yes: bool,
+    json: bool,
+    no_install: bool,
+    registry: Option<String>,
+}
+
+fn looks_like_requirement(value: &str) -> bool {
+    // A legacy version/requirement positional (`0.1.0`, `^0.1.0`,
+    // `>=1.0.0`) versus a project directory (`./app`, `app`, `.`).
+    // Anything containing a path separator is a directory.
+    if value.contains('/') || value.contains('\\') || value == "." || value == ".." {
+        return false;
+    }
+    let first = value.chars().next().unwrap_or(' ');
+    first.is_ascii_digit() || matches!(first, '^' | '~' | '>' | '<' | '=' | '*')
+}
+
+fn parse_add_args(rest: &[String]) -> Result<AddArgs, String> {
+    let mut positionals: Vec<String> = Vec::new();
+    let mut yes = false;
+    let mut json = false;
+    let mut no_install = false;
+    let mut registry: Option<String> = None;
+    let mut index = 0;
+    while index < rest.len() {
+        let argument = &rest[index];
+        match argument.as_str() {
+            "--yes" | "-y" => yes = true,
+            "--json" => json = true,
+            "--no-install" => no_install = true,
+            "--registry" => {
+                index += 1;
+                registry = Some(
+                    rest.get(index)
+                        .ok_or_else(|| "--registry requires an index URL or path".to_string())?
+                        .clone(),
+                );
+            }
+            value if value.starts_with("--registry=") => {
+                registry = Some(value["--registry=".len()..].to_string());
+            }
+            value if value.starts_with('-') && value.len() > 1 => {
+                return Err(format!("unknown add option: {value}"));
+            }
+            value => positionals.push(value.to_string()),
+        }
+        index += 1;
+    }
+    let spec = positionals
+        .first()
+        .ok_or_else(|| "add requires a package name: zepa add <name>[@<req>] [dir]".to_string())?;
+    let (name, requirement) = match spec.split_once('@') {
+        Some((name, requirement)) => {
+            if name.is_empty() || requirement.is_empty() {
+                return Err(format!(
+                    "invalid package spec `{spec}`: expected <name>[@<req>]"
+                ));
+            }
+            (name.to_string(), Some(requirement.to_string()))
+        }
+        None => (spec.clone(), None),
+    };
+    let tail = &positionals[1..];
+    let (legacy_requirement, dir) = if requirement.is_some() {
+        match tail {
+            [] => (None, PathBuf::from(".")),
+            [dir] => (None, PathBuf::from(dir)),
+            _ => {
+                return Err(
+                    "add accepts at most one project directory with <name>@<req>".to_string(),
+                );
+            }
+        }
+    } else {
+        match tail {
+            [] => (None, PathBuf::from(".")),
+            [single] if looks_like_requirement(single) && !Path::new(single).is_dir() => {
+                (Some(single.clone()), PathBuf::from("."))
+            }
+            [dir] => (None, PathBuf::from(dir)),
+            [version, dir] => (Some(version.clone()), PathBuf::from(dir)),
+            _ => {
+                return Err(
+                    "add usage: zepa add <name>[@<req>] [dir] or zepa add <name> <ver> [dir]"
+                        .to_string(),
+                );
+            }
+        }
+    };
+    if legacy_requirement.is_some() && registry.is_some() {
+        return Err(
+            "--registry requires the resolving form: zepa add <name>[@<req>] [dir]".to_string(),
+        );
+    }
+    Ok(AddArgs {
+        name,
+        requirement,
+        legacy_requirement,
+        dir,
+        yes,
+        json,
+        no_install,
+        registry,
+    })
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct RemoveArgs {
+    name: String,
+    dir: PathBuf,
+    json: bool,
+    registry: Option<String>,
+}
+
+fn parse_remove_args(rest: &[String]) -> Result<RemoveArgs, String> {
+    let mut positionals: Vec<String> = Vec::new();
+    let mut json = false;
+    let mut registry: Option<String> = None;
+    let mut index = 0;
+    while index < rest.len() {
+        let argument = &rest[index];
+        match argument.as_str() {
+            "--json" => json = true,
+            "--registry" => {
+                index += 1;
+                registry = Some(
+                    rest.get(index)
+                        .ok_or_else(|| "--registry requires an index URL or path".to_string())?
+                        .clone(),
+                );
+            }
+            value if value.starts_with("--registry=") => {
+                registry = Some(value["--registry=".len()..].to_string());
+            }
+            value if value.starts_with('-') && value.len() > 1 => {
+                return Err(format!("unknown remove option: {value}"));
+            }
+            value => positionals.push(value.to_string()),
+        }
+        index += 1;
+    }
+    match positionals.as_slice() {
+        [name] => Ok(RemoveArgs {
+            name: name.clone(),
+            dir: PathBuf::from("."),
+            json,
+            registry,
+        }),
+        [name, dir] => Ok(RemoveArgs {
+            name: name.clone(),
+            dir: PathBuf::from(dir),
+            json,
+            registry,
+        }),
+        _ => Err("remove usage: zepa remove <name> [dir] [--json]".to_string()),
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct CleanArgs {
+    dir: PathBuf,
+    json: bool,
+}
+
+fn parse_clean_args(rest: &[String]) -> Result<CleanArgs, String> {
+    let mut dir: Option<PathBuf> = None;
+    let mut json = false;
+    for argument in rest {
+        match argument.as_str() {
+            "--json" => json = true,
+            value if value.starts_with('-') && value.len() > 1 => {
+                return Err(format!("unknown clean option: {value}"));
+            }
+            value => {
+                if dir.is_some() {
+                    return Err("clean accepts at most one project directory".to_string());
+                }
+                dir = Some(PathBuf::from(value));
+            }
+        }
+    }
+    Ok(CleanArgs {
+        dir: dir.unwrap_or_else(|| PathBuf::from(".")),
+        json,
+    })
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct PublishArgs {
+    dir: PathBuf,
+    json: bool,
+    dry_run: bool,
+    registry: Option<String>,
+}
+
+fn parse_publish_args(rest: &[String]) -> Result<PublishArgs, String> {
+    let mut dir: Option<PathBuf> = None;
+    let mut json = false;
+    let mut dry_run = false;
+    let mut registry: Option<String> = None;
+    let mut index = 0;
+    while index < rest.len() {
+        let argument = &rest[index];
+        match argument.as_str() {
+            "--json" => json = true,
+            "--dry-run" => dry_run = true,
+            "--registry" => {
+                index += 1;
+                registry = Some(
+                    rest.get(index)
+                        .ok_or_else(|| "--registry requires an index URL or path".to_string())?
+                        .clone(),
+                );
+            }
+            value if value.starts_with("--registry=") => {
+                registry = Some(value["--registry=".len()..].to_string());
+            }
+            value if value.starts_with('-') && value.len() > 1 => {
+                return Err(format!("unknown publish option: {value}"));
+            }
+            value => {
+                if dir.is_some() {
+                    return Err("publish accepts at most one project directory".to_string());
+                }
+                dir = Some(PathBuf::from(value));
+            }
+        }
+        index += 1;
+    }
+    Ok(PublishArgs {
+        dir: dir.unwrap_or_else(|| PathBuf::from(".")),
+        json,
+        dry_run,
+        registry,
+    })
+}
+
+fn package_usage_error(command: &str, json: bool, message: &str) -> ! {
+    if json {
+        println!(
+            "{}",
+            serde_json::json!({"ok": false, "command": command, "error": message})
+        );
+    } else {
+        eprintln!("Zepa {command} usage error: {message}");
+    }
+    process::exit(EXIT_USAGE_ERROR);
+}
+
+fn package_command_error(
+    command: &str,
+    json: bool,
+    message: &str,
+    suggestions: &[String],
+    permissions: &[String],
+) -> ! {
+    if json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": false,
+                "command": command,
+                "error": message,
+                "suggestions": suggestions,
+                "permissions": permissions,
+            })
+        );
+    } else {
+        eprintln!("Zepa {command} error: {message}");
+    }
+    process::exit(EXIT_PROGRAM_FAILURE);
+}
+
+fn confirm_permissions(name: &str, permissions: &[String]) -> bool {
+    use std::io::Write as _;
+    eprintln!(
+        "package `{name}` (including its dependencies) declares permissions: {}",
+        permissions.join(", ")
+    );
+    eprint!("add it anyway? [y/N] ");
+    let _ = std::io::stderr().flush();
+    let mut answer = String::new();
+    if std::io::stdin().read_line(&mut answer).is_err() {
+        return false;
+    }
+    matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+}
+
+fn run_add_command(args: &[String]) {
+    let parsed = match parse_add_args(&args[2..]) {
+        Ok(parsed) => parsed,
+        Err(error) => package_usage_error("add", args.iter().any(|arg| arg == "--json"), &error),
+    };
+    // Legacy form: manifest edit only, exactly the old behavior/output.
+    if let Some(requirement) = &parsed.legacy_requirement {
+        match add_dependency(&parsed.dir, &parsed.name, requirement) {
+            Ok(info) => {
+                if parsed.json {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "ok": true,
+                            "command": "add",
+                            "name": parsed.name,
+                            "requirement": requirement,
+                            "legacy": true,
+                            "installed": false,
+                            "message": info,
+                        })
+                    );
+                } else {
+                    println!("{info}");
+                }
+            }
+            Err(error) => package_command_error("add", parsed.json, &error, &[], &[]),
+        }
+        return;
+    }
+    let resolution = match resolve_add_package(
+        &parsed.dir,
+        &parsed.name,
+        parsed.requirement.as_deref(),
+        parsed.registry.as_deref(),
+    ) {
+        Ok(resolution) => resolution,
+        Err(error) => package_command_error(
+            "add",
+            parsed.json,
+            &error.message,
+            &error.suggestions,
+            &error.permissions,
+        ),
+    };
+    if !resolution.permissions.is_empty() && !parsed.yes {
+        if parsed.json {
+            // Agent-safe: never prompt on a JSON stream.
+            package_command_error(
+                "add",
+                true,
+                &format!(
+                    "package `{}` declares permissions ({}); re-run with --yes to accept them",
+                    resolution.name,
+                    resolution.permissions.join(", ")
+                ),
+                &[],
+                &resolution.permissions,
+            );
+        }
+        if !confirm_permissions(&resolution.name, &resolution.permissions) {
+            package_command_error(
+                "add",
+                false,
+                &format!(
+                    "add cancelled: permissions not accepted for `{}`",
+                    resolution.name
+                ),
+                &[],
+                &resolution.permissions,
+            );
+        }
+    }
+    let outcome = match add_resolved_package(&parsed.dir, resolution, parsed.no_install) {
+        Ok(outcome) => outcome,
+        Err(error) => package_command_error("add", parsed.json, &error, &[], &[]),
+    };
+    let resolution = &outcome.resolution;
+    if parsed.json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": true,
+                "command": "add",
+                "name": resolution.name,
+                "requirement": resolution.requirement,
+                "version": resolution.version,
+                "checksum": resolution.checksum,
+                "description": resolution.description,
+                "official": resolution.official,
+                "permissions": resolution.permissions,
+                "package_permissions": resolution.package_permissions,
+                "resolved": resolution.resolved.iter().map(|package| serde_json::json!({
+                    "name": package.name,
+                    "version": package.version,
+                    "checksum": package.checksum,
+                    "description": package.description,
+                    "official": package.official,
+                    "permissions": package.permissions,
+                })).collect::<Vec<_>>(),
+                "installed": outcome.installed,
+                "registry": resolution.index_source,
+                "message": outcome.install_message,
+            })
+        );
+        return;
+    }
+    let official = if resolution.official {
+        ", official"
+    } else {
+        ""
+    };
+    println!(
+        "added {}@{} (resolved {}, sha256:{}{})",
+        resolution.name,
+        resolution.requirement,
+        resolution.version,
+        &resolution.checksum[..resolution.checksum.len().min(12)],
+        official
+    );
+    if !resolution.description.is_empty() {
+        println!("  {}", resolution.description);
+    }
+    if resolution.permissions.is_empty() {
+        println!("  permissions: none");
+    } else {
+        println!("  permissions: {}", resolution.permissions.join(", "));
+    }
+    match &outcome.install_message {
+        Some(message) => println!("{message}"),
+        None => println!("not installed (--no-install); run `zepa install` to fetch it"),
+    }
+}
+
+fn run_remove_command(args: &[String]) {
+    let parsed = match parse_remove_args(&args[2..]) {
+        Ok(parsed) => parsed,
+        Err(error) => package_usage_error("remove", args.iter().any(|arg| arg == "--json"), &error),
+    };
+    match remove_dependency(&parsed.dir, &parsed.name, parsed.registry.as_deref()) {
+        Ok(outcome) => {
+            if parsed.json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "ok": true,
+                        "command": "remove",
+                        "name": outcome.name,
+                        "pruned_cache": outcome.pruned_cache,
+                        "removed_extracted": outcome.removed_extracted,
+                        "remaining": outcome.remaining,
+                    })
+                );
+            } else {
+                println!(
+                    "removed dependency `{}` (pruned {} cache file(s))",
+                    outcome.name, outcome.pruned_cache
+                );
+            }
+        }
+        Err(error) => package_command_error("remove", parsed.json, &error, &[], &[]),
+    }
+}
+
+fn run_clean_command(args: &[String]) {
+    let parsed = match parse_clean_args(&args[2..]) {
+        Ok(parsed) => parsed,
+        Err(error) => package_usage_error("clean", args.iter().any(|arg| arg == "--json"), &error),
+    };
+    match clean_project(&parsed.dir) {
+        Ok(outcome) => {
+            if parsed.json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "ok": true,
+                        "command": "clean",
+                        "removed": outcome.removed,
+                    })
+                );
+            } else if outcome.removed.is_empty() {
+                println!("nothing to clean");
+            } else {
+                for path in &outcome.removed {
+                    println!("removed {path}");
+                }
+            }
+        }
+        Err(error) => package_command_error("clean", parsed.json, &error, &[], &[]),
+    }
+}
+
+fn run_publish_command(args: &[String]) {
+    let parsed = match parse_publish_args(&args[2..]) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            package_usage_error("publish", args.iter().any(|arg| arg == "--json"), &error)
+        }
+    };
+    if !parsed.dry_run {
+        package_command_error(
+            "publish",
+            parsed.json,
+            "direct publish upload is not available in Phase 1; run `zepa publish --dry-run` to build the .pkg and metadata, then submit them to the zepa-packages registry with a pull request",
+            &[],
+            &[],
+        );
+    }
+    let outcome = match publish_dry_run(&parsed.dir, parsed.registry.as_deref()) {
+        Ok(outcome) => outcome,
+        Err(error) => package_command_error("publish", parsed.json, &error, &[], &[]),
+    };
+    // Metadata mirrors the registry index entry + metadata.json shape
+    // (tools/pack.py), so it can be pasted into the registry PR.
+    let metadata = serde_json::json!({
+        "name": outcome.name,
+        "version": outcome.version,
+        "checksum": outcome.checksum,
+        "source": outcome.source,
+        "yanked": false,
+        "dependencies": outcome.dependencies,
+        "permissions": outcome.permissions,
+        "description": outcome.description,
+        "license": outcome.license,
+        "repository": outcome.repository,
+        "keywords": outcome.keywords,
+        "zepa": outcome.zepa,
+        "official": false,
+        "kind": "library",
+        "artifact": outcome.artifact,
+        "format": "ustar-tar-v1",
+        "files": outcome.files.iter().map(|file| serde_json::json!({
+            "path": file.path,
+            "sha256": file.sha256,
+            "size": file.size,
+        })).collect::<Vec<_>>(),
+    });
+    if parsed.json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": true,
+                "command": "publish",
+                "dry_run": true,
+                "name": outcome.name,
+                "version": outcome.version,
+                "sha256": outcome.checksum,
+                "artifact": outcome.artifact,
+                "artifact_path": outcome.artifact_path.display().to_string(),
+                "index_checked": outcome.index_checked,
+                "registry": outcome.index_source,
+                "metadata": metadata,
+            })
+        );
+        return;
+    }
+    println!(
+        "packed {} {} -> {}",
+        outcome.name,
+        outcome.version,
+        outcome.artifact_path.display()
+    );
+    println!("sha256: {}", outcome.checksum);
+    if !outcome.index_checked {
+        println!(
+            "warning: registry index {} was not reachable; version availability was not checked",
+            outcome.index_source
+        );
+    }
+    println!("metadata (registry PR payload):");
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&metadata).unwrap_or_else(|_| metadata.to_string())
+    );
+    println!("submit the .pkg and this metadata to zepa-packages with a pull request");
+}
+
 pub fn run_cli(args: &[String]) {
     if args.len() == 2 && (args[1] == "--version" || args[1] == "-V") {
         println!("zepa {} (native)", env!("CARGO_PKG_VERSION"));
@@ -1290,19 +2157,20 @@ pub fn run_cli(args: &[String]) {
         }
         return;
     }
-    if (args.len() == 4 || args.len() == 5) && args[1] == "add" {
-        let dir = if args.len() == 5 {
-            Path::new(&args[4])
-        } else {
-            Path::new(".")
-        };
-        match add_dependency(dir, &args[2], &args[3]) {
-            Ok(info) => println!("{info}"),
-            Err(e) => {
-                eprintln!("Zepa add error: {e}");
-                process::exit(EXIT_PROGRAM_FAILURE);
-            }
-        }
+    if args.len() >= 2 && args[1] == "add" {
+        run_add_command(args);
+        return;
+    }
+    if args.len() >= 2 && args[1] == "remove" {
+        run_remove_command(args);
+        return;
+    }
+    if args.len() >= 2 && args[1] == "clean" {
+        run_clean_command(args);
+        return;
+    }
+    if args.len() >= 2 && args[1] == "publish" {
+        run_publish_command(args);
         return;
     }
     if args.len() == 2 && args[1] == "install" {
@@ -1365,6 +2233,14 @@ pub fn run_cli(args: &[String]) {
         }
         return;
     }
+    if args.len() >= 2 && args[1] == "search" {
+        run_registry_search_command(args);
+        return;
+    }
+    if args.len() >= 2 && args[1] == "info" {
+        run_registry_info_command(args);
+        return;
+    }
     if args.len() >= 4 && args.len() <= 5 && args[1] == "registry" && args[2] == "trust" {
         let action = args[3].as_str();
         let mut policy = match crate::registry::load_trusted_registry_policy() {
@@ -1376,11 +2252,36 @@ pub fn run_cli(args: &[String]) {
         };
         match action {
             "list" if args.len() == 4 => {
-                for origin in policy.origins() {
-                    println!("{}", origin.as_url());
+                // Effective policy: configured origins plus the
+                // always-trusted default registry origin.
+                let effective = match crate::registry::load_effective_trusted_registry_policy() {
+                    Ok(policy) => policy,
+                    Err(error) => {
+                        eprintln!("Zepa registry trust error: {error}");
+                        process::exit(EXIT_PROGRAM_FAILURE);
+                    }
+                };
+                let default_origin = crate::registry::default_registry_origin();
+                for origin in effective.origins() {
+                    if *origin == default_origin {
+                        println!("{} (default)", origin.as_url());
+                    } else {
+                        println!("{}", origin.as_url());
+                    }
                 }
             }
             "add" | "remove" if args.len() == 5 => {
+                if crate::registry::is_default_registry_source(&args[4]) {
+                    if action == "remove" {
+                        eprintln!(
+                            "Zepa registry trust error: the default registry origin {} is always trusted and cannot be removed; set ZEPA_REGISTRY_INDEX or pass --registry to use a different registry",
+                            crate::registry::default_registry_origin().as_url()
+                        );
+                        process::exit(EXIT_PROGRAM_FAILURE);
+                    }
+                    println!("trusted registry origin: {} (default, unchanged)", args[4]);
+                    return;
+                }
                 let changed = if action == "add" {
                     policy.add(&args[4])
                 } else {
@@ -1619,6 +2520,12 @@ pub fn run_cli(args: &[String]) {
             checksum: args[7].to_ascii_lowercase(),
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         let policy = match crate::registry::load_effective_trusted_registry_policy() {
             Ok(policy) => policy,
@@ -1866,7 +2773,10 @@ pub fn run_cli(args: &[String]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_tool_args, parse_web_explain_args, CLI_HELP};
+    use super::{
+        parse_add_args, parse_clean_args, parse_publish_args, parse_registry_query_args,
+        parse_remove_args, parse_tool_args, parse_web_explain_args, CLI_HELP,
+    };
 
     #[test]
     fn web_route_explanation_arguments_are_bounded() {
@@ -1920,6 +2830,48 @@ mod tests {
     }
 
     #[test]
+    fn registry_query_args_parse_flags_in_any_order() {
+        let args: Vec<String> = [
+            "zepa",
+            "search",
+            "--json",
+            "json",
+            "--registry=https://example.test/index.json",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let (query, json_output, registry) = parse_registry_query_args(&args, "search").unwrap();
+        assert_eq!(query, "json");
+        assert!(json_output);
+        assert_eq!(registry.as_deref(), Some("https://example.test/index.json"));
+
+        let args: Vec<String> = ["zepa", "info", "json", "--registry", "index.json"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let (name, json_output, registry) = parse_registry_query_args(&args, "info").unwrap();
+        assert_eq!(name, "json");
+        assert!(!json_output);
+        assert_eq!(registry.as_deref(), Some("index.json"));
+
+        for bad in [
+            vec!["zepa", "search"],
+            vec!["zepa", "search", "--json"],
+            vec!["zepa", "info", "a", "b"],
+            vec!["zepa", "search", "a", "--bogus"],
+            vec!["zepa", "search", "a", "--registry"],
+            vec!["zepa", "search", "a", "--registry="],
+        ] {
+            let args: Vec<String> = bad.iter().map(|s| s.to_string()).collect();
+            assert!(
+                parse_registry_query_args(&args, args[1].as_str()).is_err(),
+                "accepted bad args: {args:?}"
+            );
+        }
+    }
+
+    #[test]
     fn canonical_help_lists_supported_commands() {
         for command in [
             "zepa run",
@@ -1933,6 +2885,8 @@ mod tests {
             "zepa add",
             "zepa install",
             "zepa update",
+            "zepa search",
+            "zepa info",
             "zepa registry serve",
             "zepa build",
             "zepa new",
@@ -1964,5 +2918,78 @@ mod tests {
             assert!(CLI_HELP.contains(command), "missing help entry: {command}");
         }
         assert!(!CLI_HELP.contains("\\n"));
+    }
+
+    #[test]
+    fn add_args_new_and_legacy_forms() {
+        let args = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        // New form: bare name defaults the requirement, dir defaults to .
+        let parsed = super::parse_add_args(&args(&["json"])).unwrap();
+        assert_eq!(parsed.name, "json");
+        assert_eq!(parsed.requirement, None);
+        assert_eq!(parsed.legacy_requirement, None);
+        assert_eq!(parsed.dir, std::path::PathBuf::from("."));
+        // New form with requirement, dir, and flags in any order.
+        let parsed = super::parse_add_args(&args(&[
+            "--json",
+            "json@^0.1.0",
+            "./app",
+            "--yes",
+            "--no-install",
+        ]))
+        .unwrap();
+        assert_eq!(parsed.requirement.as_deref(), Some("^0.1.0"));
+        assert_eq!(parsed.dir, std::path::PathBuf::from("./app"));
+        assert!(parsed.json && parsed.yes && parsed.no_install);
+        // A non-requirement positional is the project directory.
+        let parsed = super::parse_add_args(&args(&["json", "my-app"])).unwrap();
+        assert_eq!(parsed.legacy_requirement, None);
+        assert_eq!(parsed.dir, std::path::PathBuf::from("my-app"));
+        // Legacy forms keep working: <name> <ver> [dir].
+        let parsed = super::parse_add_args(&args(&["json", "0.1.0"])).unwrap();
+        assert_eq!(parsed.legacy_requirement.as_deref(), Some("0.1.0"));
+        assert_eq!(parsed.dir, std::path::PathBuf::from("."));
+        let parsed = super::parse_add_args(&args(&["json", "^0.1.0", "./app"])).unwrap();
+        assert_eq!(parsed.legacy_requirement.as_deref(), Some("^0.1.0"));
+        assert_eq!(parsed.dir, std::path::PathBuf::from("./app"));
+        // Registry override only makes sense for the resolving form.
+        let parsed = super::parse_add_args(&args(&[
+            "json",
+            "--registry",
+            "https://example.test/index.json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            parsed.registry.as_deref(),
+            Some("https://example.test/index.json")
+        );
+        assert!(parse_add_args(&args(&["json", "0.1.0", "--registry", "x"])).is_err());
+        // Usage errors.
+        assert!(parse_add_args(&args(&[])).is_err());
+        assert!(parse_add_args(&args(&["json@"])).is_err());
+        assert!(parse_add_args(&args(&["@^0.1.0"])).is_err());
+        assert!(parse_add_args(&args(&["json", "--bogus"])).is_err());
+        assert!(parse_add_args(&args(&["json@^0.1.0", "a", "b"])).is_err());
+    }
+
+    #[test]
+    fn remove_clean_publish_args_parse() {
+        let args = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let parsed = super::parse_remove_args(&args(&["json", "./app", "--json"])).unwrap();
+        assert_eq!(parsed.name, "json");
+        assert_eq!(parsed.dir, std::path::PathBuf::from("./app"));
+        assert!(parsed.json);
+        assert!(parse_remove_args(&args(&[])).is_err());
+        assert!(parse_remove_args(&args(&["a", "b", "c"])).is_err());
+        let parsed = super::parse_clean_args(&args(&["--json"])).unwrap();
+        assert_eq!(parsed.dir, std::path::PathBuf::from("."));
+        assert!(parsed.json);
+        assert!(parse_clean_args(&args(&["a", "b"])).is_err());
+        let parsed = super::parse_publish_args(&args(&["--dry-run", "./pkg", "--json"])).unwrap();
+        assert!(parsed.dry_run && parsed.json);
+        assert_eq!(parsed.dir, std::path::PathBuf::from("./pkg"));
+        let parsed = super::parse_publish_args(&args(&[])).unwrap();
+        assert!(!parsed.dry_run);
+        assert!(parse_publish_args(&args(&["--upload"])).is_err());
     }
 }

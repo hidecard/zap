@@ -10,6 +10,30 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+/// Default public registry index (static GitHub Pages site for the
+/// `ZepaLang-Dev/zepa-packages` repository). `ZEPA_REGISTRY_INDEX`
+/// overrides it, and `zepa search`/`zepa info --registry <url>`
+/// overrides both for a single invocation.
+pub const DEFAULT_REGISTRY_INDEX: &str = "https://zepalang-dev.github.io/zepa-packages/index.json";
+
+/// Trusted origin prefix for the default registry. This is the
+/// directory containing the index, not the index file itself, so
+/// package artifact URLs under `.../zepa-packages/packages/...`
+/// are trusted as well as the index.
+pub const DEFAULT_REGISTRY_ORIGIN: &str = "https://zepalang-dev.github.io/zepa-packages";
+
+/// Package permission names an index entry may declare. This is the
+/// closed set from the static registry index schema; an unknown
+/// permission is rejected at parse time so a future capability can
+/// never be silently granted by an old client.
+pub const KNOWN_PACKAGE_PERMISSIONS: &[&str] = &[
+    "env",
+    "network",
+    "filesystem:read",
+    "filesystem:write",
+    "process",
+];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegistryPackage {
     pub name: String,
@@ -21,6 +45,67 @@ pub struct RegistryPackage {
     pub yanked: bool,
     /// Registry dependency requirements keyed by package name.
     pub dependencies: BTreeMap<String, String>,
+    /// Optional index metadata. Every field defaults when absent, so
+    /// indexes written before metadata existed keep parsing unchanged
+    /// (serde-default style back-compat on the `serde_json::Value`
+    /// parse path; there is no derive-based (de)serialization here).
+    pub description: Option<String>,
+    pub license: Option<String>,
+    pub repository: Option<String>,
+    pub keywords: Vec<String>,
+    /// Declared capabilities, validated against
+    /// [`KNOWN_PACKAGE_PERMISSIONS`] when present in the index.
+    pub permissions: Vec<String>,
+    /// True only for packages published by the ZepaLang-Dev org.
+    pub official: bool,
+}
+
+/// Resolve which registry index to read: an explicit `--registry`
+/// value wins, then a non-empty `ZEPA_REGISTRY_INDEX`, then
+/// [`DEFAULT_REGISTRY_INDEX`].
+pub fn registry_index_source(explicit: Option<&str>) -> String {
+    if let Some(source) = explicit.map(str::trim).filter(|source| !source.is_empty()) {
+        return source.to_string();
+    }
+    if let Some(source) = crate::env_compat::env_var_os("ZEPA_REGISTRY_INDEX") {
+        let source = source.to_string_lossy();
+        let source = source.trim();
+        if !source.is_empty() {
+            return source.to_string();
+        }
+    }
+    DEFAULT_REGISTRY_INDEX.to_string()
+}
+
+/// Canonical origin of [`DEFAULT_REGISTRY_INDEX`]. The constant is a
+/// valid registry URL, so normalization cannot fail.
+pub fn default_registry_origin() -> RegistryOrigin {
+    normalize_registry_origin(DEFAULT_REGISTRY_ORIGIN)
+        .expect("DEFAULT_REGISTRY_ORIGIN is a valid registry URL")
+}
+
+/// True when `source` is under the default registry origin.
+pub fn is_default_registry_source(source: &str) -> bool {
+    default_registry_origin()
+        .matches_source(source)
+        .unwrap_or(false)
+}
+
+/// Parse `ZEPA_OFFLINE` with the same accepted values as the project
+/// resolver: `1`/`true`/`yes`/`on` enable offline mode,
+/// `0`/`false`/`no`/`off` (and unset/empty) mean online, anything
+/// else is a deterministic error.
+pub fn registry_offline_mode() -> Result<bool, String> {
+    let Ok(value) = crate::env_compat::env_var("ZEPA_OFFLINE") else {
+        return Ok(false);
+    };
+    match value.trim().to_ascii_lowercase().as_str() {
+        "" | "0" | "false" | "no" | "off" => Ok(false),
+        "1" | "true" | "yes" | "on" => Ok(true),
+        _ => Err(format!(
+            "ZEPA_OFFLINE: invalid boolean value `{value}`; use 1/true/yes/on or 0/false/no/off"
+        )),
+    }
 }
 
 pub fn read_index(path: &Path) -> Result<Vec<RegistryPackage>, String> {
@@ -298,12 +383,22 @@ fn registry_policy_config_read_path() -> PathBuf {
     primary
 }
 
+/// Effective trust policy: the configured allowlist
+/// (`ZEPA_TRUSTED_REGISTRIES` or the registry config file) plus the
+/// default registry origin, which is always trusted. The default
+/// origin is added here, never persisted by this function, so
+/// `zepa registry trust remove` cannot untrust it; pointing
+/// `ZEPA_REGISTRY_INDEX` (or `--registry`) elsewhere is how a user
+/// stops using the default registry. `zepa registry trust list`
+/// shows the default origin marked `(default)`.
 pub fn load_effective_trusted_registry_policy() -> Result<TrustedRegistryPolicy, String> {
-    if crate::env_compat::env_var_os("ZEPA_TRUSTED_REGISTRIES").is_some() {
-        TrustedRegistryPolicy::from_environment()
+    let mut policy = if crate::env_compat::env_var_os("ZEPA_TRUSTED_REGISTRIES").is_some() {
+        TrustedRegistryPolicy::from_environment()?
     } else {
-        load_trusted_registry_policy()
-    }
+        load_trusted_registry_policy()?
+    };
+    policy.add(DEFAULT_REGISTRY_ORIGIN)?;
+    Ok(policy)
 }
 
 fn load_registry_config_root() -> Result<Value, String> {
@@ -664,6 +759,110 @@ pub fn find_package(
         return Err(format!("registry package is yanked: {name} {version}"));
     }
     Err(format!("registry package not found: {name} {version}"))
+}
+
+/// Latest non-yanked entry per package name, keyed by name.
+/// Versions compare as parsed semver cores; an unparseable version
+/// (only reachable for hand-built entries, index parsing validates)
+/// sorts as 0.0.0.
+fn latest_non_yanked_by_name(index: &[RegistryPackage]) -> BTreeMap<&str, &RegistryPackage> {
+    let mut latest: BTreeMap<&str, &RegistryPackage> = BTreeMap::new();
+    for package in index.iter().filter(|package| !package.yanked) {
+        let replace = match latest.get(package.name.as_str()) {
+            None => true,
+            Some(current) => {
+                Version::parse(&package.version).unwrap_or(Version {
+                    major: 0,
+                    minor: 0,
+                    patch: 0,
+                }) > Version::parse(&current.version).unwrap_or(Version {
+                    major: 0,
+                    minor: 0,
+                    patch: 0,
+                })
+            }
+        };
+        if replace {
+            latest.insert(package.name.as_str(), package);
+        }
+    }
+    latest
+}
+
+/// Search an index by case-insensitive substring over the latest
+/// non-yanked entry's name, keywords, and description. Ranking is
+/// deterministic: official packages first, then exact-name matches,
+/// name substrings, keyword matches, and description matches, with
+/// name as the tiebreak. Packages whose versions are all yanked
+/// never appear. An empty query matches every package. Pure: no I/O.
+pub fn search_registry_index(index: &[RegistryPackage], query: &str) -> Vec<RegistryPackage> {
+    let query = query.trim().to_ascii_lowercase();
+    let mut hits: Vec<(bool, u8, RegistryPackage)> = Vec::new();
+    for package in latest_non_yanked_by_name(index).into_values() {
+        let rank = if query.is_empty() || package.name.to_ascii_lowercase() == query {
+            Some(0)
+        } else if package.name.to_ascii_lowercase().contains(&query) {
+            Some(1)
+        } else if package
+            .keywords
+            .iter()
+            .any(|keyword| keyword.to_ascii_lowercase().contains(&query))
+        {
+            Some(2)
+        } else if package
+            .description
+            .as_deref()
+            .is_some_and(|description| description.to_ascii_lowercase().contains(&query))
+        {
+            Some(3)
+        } else {
+            None
+        };
+        if let Some(rank) = rank {
+            hits.push((package.official, rank, package.clone()));
+        }
+    }
+    hits.sort_by(|left, right| {
+        right
+            .0
+            .cmp(&left.0)
+            .then_with(|| left.1.cmp(&right.1))
+            .then_with(|| left.2.name.cmp(&right.2.name))
+    });
+    hits.into_iter().map(|(_, _, package)| package).collect()
+}
+
+/// All index entries for one package name, newest version first,
+/// yanked entries included (callers mark them). Empty when the name
+/// is not in the index. Pure: no I/O.
+pub fn registry_package_versions(index: &[RegistryPackage], name: &str) -> Vec<RegistryPackage> {
+    let mut versions: Vec<RegistryPackage> = index
+        .iter()
+        .filter(|package| package.name == name)
+        .cloned()
+        .collect();
+    versions.sort_by(|left, right| {
+        Version::parse(&right.version)
+            .unwrap_or(Version {
+                major: 0,
+                minor: 0,
+                patch: 0,
+            })
+            .cmp(&Version::parse(&left.version).unwrap_or(Version {
+                major: 0,
+                minor: 0,
+                patch: 0,
+            }))
+            .then_with(|| left.version.cmp(&right.version))
+    });
+    versions
+}
+
+/// Latest non-yanked entry for one package name, if any. Pure.
+pub fn latest_registry_package(index: &[RegistryPackage], name: &str) -> Option<RegistryPackage> {
+    latest_non_yanked_by_name(index)
+        .get(name)
+        .map(|package| (*package).clone())
 }
 
 /// Check whether a concrete version satisfies a requirement without applying
@@ -1149,6 +1348,17 @@ fn parse_package(value: &Value) -> Result<RegistryPackage, String> {
         })?,
     };
     let dependencies = parse_registry_dependencies(value, &name, &version)?;
+    let description = optional_metadata_string(value, "description", 1024, &name, &version)?;
+    let license = optional_metadata_string(value, "license", 128, &name, &version)?;
+    let repository = optional_metadata_string(value, "repository", 2048, &name, &version)?;
+    let keywords = optional_metadata_strings(value, "keywords", 32, 64, &name, &version)?;
+    let permissions = parse_package_permissions(value, &name, &version)?;
+    let official = match value.get("official") {
+        None | Some(Value::Null) => false,
+        Some(raw) => raw.as_bool().ok_or_else(|| {
+            format!("registry official field must be a boolean for {name} {version}")
+        })?,
+    };
     let package = RegistryPackage {
         name,
         version,
@@ -1156,6 +1366,12 @@ fn parse_package(value: &Value) -> Result<RegistryPackage, String> {
         checksum,
         yanked,
         dependencies,
+        description,
+        license,
+        repository,
+        keywords,
+        permissions,
+        official,
     };
     validate_package_identity(&package)?;
     Ok(package)
@@ -1195,6 +1411,102 @@ fn parse_registry_dependencies(
         }
     }
     Ok(dependencies)
+}
+
+/// Optional metadata string: absent/`null`/empty means `None`
+/// (back-compat with pre-metadata indexes); a present non-string or
+/// over-long value is rejected rather than silently dropped.
+fn optional_metadata_string(
+    value: &Value,
+    field: &str,
+    max_len: usize,
+    package_name: &str,
+    package_version: &str,
+) -> Result<Option<String>, String> {
+    match value.get(field) {
+        None | Some(Value::Null) => Ok(None),
+        Some(raw) => {
+            let text = raw.as_str().ok_or_else(|| {
+                format!(
+                    "registry {field} field must be a string for {package_name} {package_version}"
+                )
+            })?;
+            let text = text.trim();
+            if text.is_empty() {
+                return Ok(None);
+            }
+            if text.len() > max_len || text.chars().any(char::is_control) {
+                return Err(format!(
+                    "registry {field} field is too long or contains control characters for {package_name} {package_version}"
+                ));
+            }
+            Ok(Some(text.to_string()))
+        }
+    }
+}
+
+/// Optional metadata string list (`keywords`): absent/`null` means
+/// empty; entries must be non-empty bounded strings. The result is
+/// sorted and de-duplicated so display and JSON output are stable.
+fn optional_metadata_strings(
+    value: &Value,
+    field: &str,
+    max_entries: usize,
+    max_len: usize,
+    package_name: &str,
+    package_version: &str,
+) -> Result<Vec<String>, String> {
+    let Some(raw) = value.get(field) else {
+        return Ok(Vec::new());
+    };
+    if raw.is_null() {
+        return Ok(Vec::new());
+    }
+    let entries = raw.as_array().ok_or_else(|| {
+        format!("registry {field} field must be an array for {package_name} {package_version}")
+    })?;
+    if entries.len() > max_entries {
+        return Err(format!(
+            "registry {field} field has too many entries for {package_name} {package_version}"
+        ));
+    }
+    let mut values = Vec::new();
+    for entry in entries {
+        let text = entry.as_str().map(str::trim).filter(|text| {
+            !text.is_empty() && text.len() <= max_len && !text.chars().any(char::is_control)
+        });
+        let Some(text) = text else {
+            return Err(format!(
+                "registry {field} entries must be non-empty strings for {package_name} {package_version}"
+            ));
+        };
+        values.push(text.to_string());
+    }
+    values.sort();
+    values.dedup();
+    Ok(values)
+}
+
+/// Declared package permissions: absent/`null` means none declared.
+/// Every present entry must be in [`KNOWN_PACKAGE_PERMISSIONS`];
+/// unknown permissions fail the whole index parse instead of being
+/// ignored, so they can never be granted by accident.
+fn parse_package_permissions(
+    value: &Value,
+    package_name: &str,
+    package_version: &str,
+) -> Result<Vec<String>, String> {
+    let permissions =
+        optional_metadata_strings(value, "permissions", 16, 64, package_name, package_version)?;
+    for permission in &permissions {
+        if !KNOWN_PACKAGE_PERMISSIONS.contains(&permission.as_str()) {
+            return Err(format!(
+                "registry package {package_name} {package_version} declares unknown permission `{permission}`; known permissions: {}",
+                KNOWN_PACKAGE_PERMISSIONS.join(", ")
+            ));
+        }
+    }
+    Ok(permissions)
 }
 
 fn required_string(value: &Value, field: &str) -> Result<String, String> {
@@ -1360,13 +1672,27 @@ pub fn persist_registry_package(
     let package_values = packages
         .iter()
         .map(|entry| {
-            serde_json::json!({
+            let mut object = serde_json::json!({
                 "name": entry.name,
                 "version": entry.version,
                 "source": entry.source,
                 "checksum": entry.checksum,
+                "yanked": entry.yanked,
                 "dependencies": entry.dependencies,
-            })
+                "keywords": entry.keywords,
+                "permissions": entry.permissions,
+                "official": entry.official,
+            });
+            if let Some(description) = &entry.description {
+                object["description"] = serde_json::json!(description);
+            }
+            if let Some(license) = &entry.license {
+                object["license"] = serde_json::json!(license);
+            }
+            if let Some(repository) = &entry.repository {
+                object["repository"] = serde_json::json!(repository);
+            }
+            object
         })
         .collect::<Vec<_>>();
     let package_array = Value::Array(package_values);
@@ -1691,6 +2017,12 @@ fn handle_registry_connection(
                 checksum,
                 yanked: false,
                 dependencies: BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             };
             let _publish_guard = config
                 .publish_lock
@@ -2135,13 +2467,15 @@ fn constant_time_equal(left: &[u8], right: &[u8]) -> bool {
 mod tests {
     use super::{
         blocked_registry_network_ip, cache_package, cache_package_source, fetch_source_with_agent,
-        fetch_source_with_agent_timeout, find_package, hmac_sha256_hex, normalize_registry_origin,
+        fetch_source_with_agent_timeout, find_package, hmac_sha256_hex, is_default_registry_source,
+        latest_registry_package, normalize_registry_origin, parse_index_bytes,
         persist_registry_package, prune_cache, publish_package, publish_package_with_agent,
         read_index, read_index_source, read_signed_index, redact_registry_secret,
-        registry_auth_failure_message, resolve_dependency_graph, resolve_registry_token,
-        restricted_registry_agent, sha256_hex, validate_package_name, verify_cached_package,
+        registry_auth_failure_message, registry_index_source, registry_package_versions,
+        resolve_dependency_graph, resolve_registry_token, restricted_registry_agent,
+        search_registry_index, sha256_hex, validate_package_name, verify_cached_package,
         verify_signed_index_bytes, RegistryCredentialStore, RegistryPackage, RegistryScheme,
-        RegistryService, TrustedRegistryPolicy,
+        RegistryService, TrustedRegistryPolicy, DEFAULT_REGISTRY_INDEX,
     };
     use std::collections::BTreeMap;
     use std::fs;
@@ -2272,6 +2606,12 @@ mod tests {
             checksum: sha256_hex(b"package"),
             yanked: false,
             dependencies: BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         publish_package_with_agent(&agent, &url, &archive, &package, Some("publish-token"))
             .unwrap();
@@ -2692,6 +3032,12 @@ mod tests {
             checksum: "0".repeat(64),
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         let error = publish_package("https://registry.invalid/publish", &archive, &package, None)
             .unwrap_err();
@@ -2973,6 +3319,12 @@ mod tests {
             checksum: sha256_hex(b"package"),
             yanked: false,
             dependencies: BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         let (url, handle) =
             local_http_response("503 Service Unavailable", b"temporarily unavailable");
@@ -2999,6 +3351,12 @@ mod tests {
             checksum: checksum.clone(),
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         let cached = cache_package(Path::new(&source), &root.join("cache"), &package).unwrap();
         verify_cached_package(&cached, &package).unwrap();
@@ -3026,6 +3384,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "a".into(),
@@ -3034,6 +3398,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: a_dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "b".into(),
@@ -3042,6 +3412,12 @@ mod tests {
                 checksum,
                 yanked: false,
                 dependencies: b_dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
         ];
         let mut roots = BTreeMap::new();
@@ -3072,6 +3448,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: a_dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "b".into(),
@@ -3080,6 +3462,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: b_dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
         ];
         let mut roots = BTreeMap::new();
@@ -3102,6 +3490,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: left_dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "right".into(),
@@ -3110,6 +3504,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: right_dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "shared".into(),
@@ -3118,6 +3518,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "shared".into(),
@@ -3126,6 +3532,12 @@ mod tests {
                 checksum,
                 yanked: false,
                 dependencies: BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
         ];
         let mut conflict_roots = BTreeMap::new();
@@ -3152,6 +3564,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             };
         let mut pinned_dependencies = BTreeMap::new();
         pinned_dependencies.insert("leaf".to_string(), ">=1.0.0, <1.1.0".to_string());
@@ -3191,6 +3609,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies,
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             };
         let mut app2_dependencies = BTreeMap::new();
         app2_dependencies.insert("leaf".to_string(), "^2.0.0".to_string());
@@ -3223,6 +3647,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "demo".into(),
@@ -3231,6 +3661,12 @@ mod tests {
                 checksum,
                 yanked: true,
                 dependencies: BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
         ];
         assert_eq!(
@@ -3256,6 +3692,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: std::collections::BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "demo".into(),
@@ -3264,6 +3706,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: std::collections::BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "demo".into(),
@@ -3272,6 +3720,12 @@ mod tests {
                 checksum,
                 yanked: false,
                 dependencies: std::collections::BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
         ];
         assert_eq!(
@@ -3293,6 +3747,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: std::collections::BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "demo".into(),
@@ -3301,6 +3761,12 @@ mod tests {
                 checksum: checksum.clone(),
                 yanked: false,
                 dependencies: std::collections::BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
             RegistryPackage {
                 name: "demo".into(),
@@ -3309,6 +3775,12 @@ mod tests {
                 checksum,
                 yanked: false,
                 dependencies: std::collections::BTreeMap::new(),
+                description: None,
+                license: None,
+                repository: None,
+                keywords: Vec::new(),
+                permissions: Vec::new(),
+                official: false,
             },
         ];
         assert_eq!(
@@ -3363,6 +3835,12 @@ mod tests {
             checksum: checksum.clone(),
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         let stale = RegistryPackage {
             name: "demo".into(),
@@ -3371,6 +3849,12 @@ mod tests {
             checksum,
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         let cache = root.join("cache");
         fs::create_dir_all(cache.join("demo/1.0.0")).unwrap();
@@ -3423,6 +3907,12 @@ mod tests {
             checksum: sha256_hex(b"package"),
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         };
         let artifact = persist_registry_package(
             &root.join("registry"),
@@ -3452,6 +3942,12 @@ mod tests {
             checksum: sha256_hex(b"package"),
             yanked: false,
             dependencies: std::collections::BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         }];
         let error = resolve_requirement(&index, "demo", "^2.0.0").unwrap_err();
         assert_eq!(
@@ -3466,6 +3962,12 @@ mod tests {
             checksum: sha256_hex(b"package"),
             yanked: true,
             dependencies: BTreeMap::new(),
+            description: None,
+            license: None,
+            repository: None,
+            keywords: Vec::new(),
+            permissions: Vec::new(),
+            official: false,
         }];
         assert_eq!(
             resolve_requirement(&yanked_index, "demo", "^2.0.0").unwrap_err(),
@@ -3582,5 +4084,169 @@ mod tests {
         assert!(String::from_utf8_lossy(&traversal_bytes).starts_with("HTTP/1.1 400"));
         service.stop().unwrap();
         fs::remove_dir_all(root).unwrap();
+    }
+    fn metadata_package(
+        name: &str,
+        version: &str,
+        yanked: bool,
+        official: bool,
+        description: Option<&str>,
+        keywords: &[&str],
+    ) -> RegistryPackage {
+        RegistryPackage {
+            name: name.into(),
+            version: version.into(),
+            source: format!("{name}.pkg"),
+            checksum: sha256_hex(b"package"),
+            yanked,
+            dependencies: BTreeMap::new(),
+            description: description.map(ToOwned::to_owned),
+            license: Some("MIT".into()),
+            repository: None,
+            keywords: keywords.iter().map(|keyword| keyword.to_string()).collect(),
+            permissions: Vec::new(),
+            official,
+        }
+    }
+
+    #[test]
+    fn index_metadata_parses_with_back_compat_defaults() {
+        let checksum = "a".repeat(64);
+        let full = format!(
+            r#"{{"packages":[{{"name":"json","version":"0.1.0","source":"https://example.test/json.pkg","checksum":"{checksum}","yanked":false,"dependencies":{{}},"description":"JSON helpers","license":"MIT","repository":"https://github.com/ZepaLang-Dev/zepa-packages","keywords":["serialization","json","json"],"permissions":["env"],"official":true}}]}}"#
+        );
+        let packages = parse_index_bytes(full.as_bytes()).unwrap();
+        assert_eq!(packages.len(), 1);
+        assert_eq!(packages[0].description.as_deref(), Some("JSON helpers"));
+        assert_eq!(packages[0].license.as_deref(), Some("MIT"));
+        assert_eq!(
+            packages[0].repository.as_deref(),
+            Some("https://github.com/ZepaLang-Dev/zepa-packages")
+        );
+        // Sorted and de-duplicated for stable display.
+        assert_eq!(packages[0].keywords, vec!["json", "serialization"]);
+        assert_eq!(packages[0].permissions, vec!["env"]);
+        assert!(packages[0].official);
+
+        // Pre-metadata indexes keep parsing with empty defaults.
+        let legacy = format!(
+            r#"{{"packages":[{{"name":"json","version":"0.1.0","source":"json.pkg","checksum":"{checksum}"}}]}}"#
+        );
+        let packages = parse_index_bytes(legacy.as_bytes()).unwrap();
+        assert_eq!(packages[0].description, None);
+        assert_eq!(packages[0].license, None);
+        assert_eq!(packages[0].repository, None);
+        assert!(packages[0].keywords.is_empty());
+        assert!(packages[0].permissions.is_empty());
+        assert!(!packages[0].official);
+        assert!(!packages[0].yanked);
+    }
+
+    #[test]
+    fn index_metadata_rejects_unknown_permissions_and_bad_types() {
+        let checksum = "b".repeat(64);
+        let unknown_permission = format!(
+            r#"{{"packages":[{{"name":"demo","version":"1.0.0","source":"demo.pkg","checksum":"{checksum}","permissions":["teleport"]}}]}}"#
+        );
+        let error = parse_index_bytes(unknown_permission.as_bytes()).unwrap_err();
+        assert!(error.contains("unknown permission `teleport`"), "{error}");
+
+        let bad_official = format!(
+            r#"{{"packages":[{{"name":"demo","version":"1.0.0","source":"demo.pkg","checksum":"{checksum}","official":"yes"}}]}}"#
+        );
+        assert!(parse_index_bytes(bad_official.as_bytes()).is_err());
+
+        let bad_keywords = format!(
+            r#"{{"packages":[{{"name":"demo","version":"1.0.0","source":"demo.pkg","checksum":"{checksum}","keywords":"json"}}]}}"#
+        );
+        assert!(parse_index_bytes(bad_keywords.as_bytes()).is_err());
+    }
+
+    #[test]
+    fn search_ranks_official_first_and_uses_latest_non_yanked() {
+        let index = vec![
+            metadata_package("jsonx", "1.0.0", false, false, Some("Other"), &[]),
+            metadata_package(
+                "json",
+                "0.1.0",
+                false,
+                true,
+                Some("JSON helpers"),
+                &["json"],
+            ),
+            metadata_package("json", "0.2.0", true, true, Some("Yanked"), &["json"]),
+            metadata_package("data", "1.0.0", false, false, Some("json tools"), &[]),
+            metadata_package("codec", "1.0.0", false, false, Some("Codecs"), &["json"]),
+            metadata_package("gone", "1.0.0", true, true, Some("json gone"), &["json"]),
+        ];
+        let hits = search_registry_index(&index, "JSON");
+        let names: Vec<(&str, &str)> = hits
+            .iter()
+            .map(|package| (package.name.as_str(), package.version.as_str()))
+            .collect();
+        // Official first (latest non-yanked 0.1.0, not yanked 0.2.0),
+        // then name, keyword, and description matches; the
+        // all-yanked package never appears.
+        assert_eq!(
+            names,
+            vec![
+                ("json", "0.1.0"),
+                ("jsonx", "1.0.0"),
+                ("codec", "1.0.0"),
+                ("data", "1.0.0")
+            ]
+        );
+        assert!(search_registry_index(&index, "no-such-thing").is_empty());
+    }
+
+    #[test]
+    fn info_grouping_sorts_versions_newest_first_with_yanked() {
+        let index = vec![
+            metadata_package("json", "0.1.0", false, true, None, &[]),
+            metadata_package("log", "0.1.0", false, true, None, &[]),
+            metadata_package("json", "0.3.0", true, true, None, &[]),
+            metadata_package("json", "0.2.0", false, true, None, &[]),
+        ];
+        let versions = registry_package_versions(&index, "json");
+        let labels: Vec<(&str, bool)> = versions
+            .iter()
+            .map(|package| (package.version.as_str(), package.yanked))
+            .collect();
+        assert_eq!(
+            labels,
+            vec![("0.3.0", true), ("0.2.0", false), ("0.1.0", false)]
+        );
+        assert_eq!(
+            latest_registry_package(&index, "json").unwrap().version,
+            "0.2.0"
+        );
+        assert!(registry_package_versions(&index, "missing").is_empty());
+        assert!(latest_registry_package(&index, "missing").is_none());
+    }
+
+    #[test]
+    fn default_registry_source_and_trust_origin() {
+        assert_eq!(
+            registry_index_source(Some("https://example.test/index.json")),
+            "https://example.test/index.json"
+        );
+        assert!(is_default_registry_source(DEFAULT_REGISTRY_INDEX));
+        assert!(is_default_registry_source(
+            "https://zepalang-dev.github.io/zepa-packages/packages/json/0.1.0/json-0.1.0.pkg"
+        ));
+        assert!(!is_default_registry_source(
+            "https://example.test/zepa-packages/index.json"
+        ));
+        let mut policy = TrustedRegistryPolicy::new();
+        policy.add(super::DEFAULT_REGISTRY_ORIGIN).unwrap();
+        assert!(policy.require_trusted(DEFAULT_REGISTRY_INDEX).is_ok());
+        assert!(policy
+            .require_trusted(
+                "https://zepalang-dev.github.io/zepa-packages/packages/json/0.1.0/json-0.1.0.pkg"
+            )
+            .is_ok());
+        assert!(policy
+            .require_trusted("https://example.test/index.json")
+            .is_err());
     }
 }

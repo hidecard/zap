@@ -473,6 +473,11 @@ pub(crate) struct RuntimeState {
     /// the nearest enclosing `try`/`except` so the binding receives the
     /// original value, not its rendered text.
     pending_raise: Option<Value>,
+    /// Guest SQLite handles (`db_open`/`db_exec`/`db_query`/`db_close`)
+    /// owned by this run. Interior mutability because builtin dispatch
+    /// receives `&ExecutionContext`; see `stdlib_db`.
+    #[cfg_attr(not(feature = "host"), allow(dead_code))]
+    guest_dbs: RefCell<crate::stdlib_db::GuestDbStore>,
     /// Optional capture sink for `say` output (browser/WASM embedding).
     /// None = print to stdout, the CLI behaviour.
     output_sink: Option<Rc<RefCell<String>>>,
@@ -500,6 +505,7 @@ impl RuntimeState {
             atomic_write_counter: AtomicU64::new(0),
             web_request_ids: AtomicU64::new(1),
             pending_raise: None,
+            guest_dbs: RefCell::new(crate::stdlib_db::GuestDbStore::new()),
             output_sink: None,
         }
     }
@@ -539,6 +545,15 @@ impl RuntimeState {
         self.atomic_write_counter = AtomicU64::new(0);
         self.web_request_ids = AtomicU64::new(1);
         self.pending_raise = None;
+        // Close guest databases (rolling back open transactions). The
+        // handle counter inside the store keeps increasing so a stale
+        // handle value cannot alias a database opened by the next run.
+        self.guest_dbs.borrow_mut().clear();
+    }
+
+    #[cfg_attr(not(feature = "host"), allow(dead_code))]
+    pub(crate) fn guest_dbs(&self) -> &RefCell<crate::stdlib_db::GuestDbStore> {
+        &self.guest_dbs
     }
 
     pub(crate) fn set_pending_raise(&mut self, value: Value) {

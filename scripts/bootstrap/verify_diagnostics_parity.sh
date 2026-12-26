@@ -101,6 +101,24 @@ INVALID = [
     ("syntax_missing_colon",
      'if true\n    say "x"\n',
      None, "SyntaxError", None),  # code ZEPA-SYNTAX-* family, line producer-set
+    # Embedded parser span: line/column agree across surfaces.
+    ("syntax_missing_bracket",
+     "let values = [1, 2\n",
+     "ZEPA-SYNTAX-001", "SyntaxError", 1),
+    # Lexer failures classify as SyntaxError, not ProjectError.
+    ("syntax_unterminated_string",
+     'let value = "unterminated\n',
+     "ZEPA-SYNTAX-001", "SyntaxError", 1),
+    ("syntax_invalid_integer",
+     "let value = 99999999999999999999999999\n",
+     "ZEPA-SYNTAX-001", "SyntaxError", 1),
+    # Return-type and call-arity producers.
+    ("type_return_mismatch",
+     'fn load() -> number:\n    return "bad"\n',
+     "ZEPA-TYPE-001", "TypeError", 2),
+    ("type_call_arity",
+     "fn add(a, b):\n    return a + b\nsay add(1)\n",
+     "ZEPA-TYPE-001", "TypeError", 3),
 ]
 
 for name, source, code, kind, line in INVALID:

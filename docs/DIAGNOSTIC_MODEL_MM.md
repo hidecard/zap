@@ -22,6 +22,12 @@ CLI JSON mode သည် `notes` ကို array အဖြစ် ထုတ်ပ�
 | Code | Kind | အဓိပ္ပာယ် |
 | --- | --- | --- |
 | `ZEPA-SYNTAX-001` | `SyntaxError` | Source syntax သို့မဟုတ် parsing အမှား။ |
+| `ZEPA-SYNTAX-002` | `SyntaxError` | Function signature မှာ parentheses လိုအပ်သည်။ |
+| `ZEPA-SYNTAX-003` | `SyntaxError` | Closing delimiter ပျောက်နေသည် (reserved)။ |
+| `ZEPA-JSON-001` | `JsonError` | JSON encode/decode အမှား။ |
+| `ZEPA-STYLE-001`..`003` | warning | LSP/lint style diagnostic (severity `warning`)။ |
+| `ZEPA-USAGE-001` | `UsageError` | CLI usage အမှား (exit 2)။ |
+| `ZEPA-LEX-INT-001` / `ZEPA-LEX-STR-001` / `ZEPA-LEX-CHAR-001` | `SyntaxError` | Bootstrap surface lexer code များ။ |
 | `ZEPA-NAME-001` | `NameError` | မသိသော သို့မဟုတ် မသတ်မှတ်ရသေးသော name။ |
 | `ZEPA-TYPE-001` | `TypeError` | Value သို့မဟုတ် expression type မကိုက်ညီမှု။ |
 | `ZEPA-VALUE-001` | `ValueError` | မမှန်ကန်သော value သို့မဟုတ် operation။ |

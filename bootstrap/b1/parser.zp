@@ -2398,6 +2398,10 @@ export fn indentation_stack_diagnostic(lines, source_name):
 
                 depth = depth + 1
 
+                if depth > 64:
+
+                    return {"code": "ZEPA-SYNTAX-001", "column": none, "help": "reduce block nesting below 64 levels", "line": cursor["index"] + 1, "message": "block nesting too deep", "severity": "error", "source_name": source_name}
+
             else:
 
                 let found = indentation_stack_find(stack, depth, current)
@@ -3634,11 +3638,23 @@ export fn nesting_diagnostic(tokens, source_name):
     # owned-parser frame per level, so reject it as a diagnostic here
     # instead of overflowing the seed/host stack during self-hosting.
 
+    # Angle depth after an adjacent generic type name (list<...>,
+    # map<...>, option<...>, result<...>) caps annotation nesting
+    # the same way; spaced comparisons do not count.
+
     let depth = 0
 
     let unary_chain = 0
 
     let previous_kind = "start"
+
+    let angle_depth = 0
+
+    let previous_value = ""
+
+    let previous_line = 0
+
+    let previous_end = 0
 
     for token in tokens:
 
@@ -3678,6 +3694,26 @@ export fn nesting_diagnostic(tokens, source_name):
 
                 depth = depth - 1
 
+        if kind == "less":
+
+            if previous_value == "list" or previous_value == "map" or previous_value == "option" or previous_value == "result":
+
+                if token["span"]["line"] == previous_line and token["span"]["column"] == previous_end:
+
+                    angle_depth = angle_depth + 1
+
+        if kind == "greater":
+
+            if angle_depth > 0:
+
+                angle_depth = angle_depth - 1
+
+        if angle_depth > 64:
+
+            let span_value = token["span"]
+
+            return {"code": "ZEPA-SYNTAX-001", "column": span_value["column"], "help": "reduce type annotation nesting below 64 levels", "line": span_value["line"], "message": "type annotation nesting too deep", "severity": "error", "source_name": source_name}
+
         if depth > 64 or unary_chain > 64:
 
             let span_value = token["span"]
@@ -3691,6 +3727,18 @@ export fn nesting_diagnostic(tokens, source_name):
             return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "reduce expression nesting below 64 levels", "line": line, "message": message, "severity": "error", "source_name": source_name}
 
         previous_kind = kind
+
+        if kind == "name":
+
+            previous_value = token["value"]
+
+            previous_line = token["span"]["line"]
+
+            previous_end = token["span"]["column"] + len(token["value"])
+
+        else:
+
+            previous_value = ""
 
     return none
 
@@ -4027,6 +4075,12 @@ export fn parse_general(source, source_name):
     if lexed["kind"] == "zepa.diagnostics":
 
         return json(lexed)
+
+    let nesting = nesting_diagnostic(lexed["tokens"], source_name)
+
+    if nesting != none:
+
+        return json({"diagnostics": [nesting], "kind": "zepa.diagnostics", "schema_version": 1, "source_name": source_name})
 
     let delimiter = delimiter_diagnostics(lexed["tokens"], source_name)
 

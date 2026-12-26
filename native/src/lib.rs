@@ -41,6 +41,7 @@ mod lsp;
 mod runtime_state;
 mod stdlib;
 mod stdlib_catalog;
+mod stdlib_db;
 
 use evaluator::{
     bounded_range_values, call_function_with_context, call_method_with_context,
@@ -66,6 +67,8 @@ pub use ast::parse_program;
 pub use evaluator::{execute_ast_program_with_context, json_to_value};
 #[cfg(feature = "host")]
 pub use project::parse_resolved_lockfile;
+#[cfg(feature = "host")]
+pub use project::{manifest_permissions, FilesystemPermission, ManifestPermissions};
 #[cfg(feature = "host")]
 pub use registry::parse_index_bytes;
 
@@ -1707,12 +1710,17 @@ fn static_expr_type(
                     if index_type.as_deref() != Some("text") {
                         return None;
                     }
-                    if let Some((_, value_type)) = base_type
+                    // Split respecting nested `<>`: a plain
+                    // `split_once(',')` truncates the value type of
+                    // `map<text,map<text,number>>` to `map<text`.
+                    if let Some(args) = base_type
                         .strip_prefix("map<")
                         .and_then(|rest| rest.strip_suffix('>'))
-                        .and_then(|inner| inner.split_once(','))
+                        .and_then(split_type_args)
                     {
-                        return Some(value_type.to_string());
+                        if args.len() == 2 {
+                            return Some(args[1].to_string());
+                        }
                     }
                 }
             }
@@ -1738,16 +1746,97 @@ fn static_expr_type(
     }
     if value.len() >= 2 && value.starts_with('{') && value.ends_with('}') {
         let inner = &value[1..value.len() - 1];
-        let mut value_type = "any".to_string();
+        // Mirror list literals: every entry counts. Taking only
+        // the first entry typed `{"a": 1, "b": "x"}` as
+        // `map<text,number>`; a heterogeneous map is
+        // `map<text,any>` and only `{}` may take a context type.
+        let mut value_type: Option<String> = None;
         for entry in split_static_args(inner) {
             if let Some((_, raw_value)) = entry.split_once(':') {
-                if let Some(kind) = static_expr_type(raw_value, vars, signatures) {
-                    value_type = kind;
-                    break;
+                let Some(kind) = static_expr_type(raw_value, vars, signatures) else {
+                    continue;
+                };
+                if let Some(current) = &value_type {
+                    if current != &kind {
+                        value_type = Some("any".into());
+                        break;
+                    }
+                } else {
+                    value_type = Some(kind);
                 }
             }
         }
-        return Some(format!("map<text,{value_type}>"));
+        return Some(format!(
+            "map<text,{}>",
+            value_type.as_deref().unwrap_or("any")
+        ));
+    }
+    if let Some(rest) = value.strip_prefix("not ") {
+        return (static_expr_type(rest, vars, signatures).as_deref() == Some("bool"))
+            .then(|| "bool".to_string());
+    }
+    if let Some(rest) = value.strip_prefix('-') {
+        // Unary minus only: `-1`, `-x`. A binary `a - b` does not
+        // start with `-`, and `--` is not a Zepa operator.
+        let rest = rest.trim();
+        if !rest.is_empty() && !rest.starts_with('-') {
+            return (static_expr_type(rest, vars, signatures).as_deref() == Some("number"))
+                .then(|| "number".to_string());
+        }
+    }
+    // Top-level comparison of two known, comparable types is
+    // `bool` (`return 1 < 2` previously typed as `any` and was
+    // rejected). Angle brackets inside annotations/calls are at
+    // depth > 0 or fail the operand-type check.
+    {
+        let mut depth = 0i32;
+        let mut quote = None;
+        let bytes = value.as_bytes();
+        let mut index = 0usize;
+        while index < bytes.len() {
+            let ch = bytes[index] as char;
+            if let Some(q) = quote {
+                if ch == q {
+                    quote = None;
+                }
+                index += 1;
+                continue;
+            }
+            if ch == '"' || ch == '\'' {
+                quote = Some(ch);
+                index += 1;
+                continue;
+            }
+            match ch {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ if depth == 0 => {
+                    for operator in ["==", "!=", "<=", ">=", "<", ">"] {
+                        if value[index..].starts_with(operator) {
+                            let left = static_expr_type(&value[..index], vars, signatures);
+                            let right = static_expr_type(
+                                &value[index + operator.len()..],
+                                vars,
+                                signatures,
+                            );
+                            if let (Some(left), Some(right)) = (left, right) {
+                                let comparable = left == right
+                                    || matches!(
+                                        (left.as_str(), right.as_str()),
+                                        ("number", "number") | ("text", "text")
+                                    );
+                                if comparable {
+                                    return Some("bool".into());
+                                }
+                            }
+                            return None;
+                        }
+                    }
+                }
+                _ => {}
+            }
+            index += 1;
+        }
     }
     for operator in ["and", "or"] {
         let terms = split_boolean_terms(value, operator);
@@ -1952,21 +2041,25 @@ fn infer_static_call_bindings(
     Some(bindings)
 }
 
-/// `annotation_matches`, plus the empty list literal: `[]` and a
-/// heterogeneous literal both infer `list<any>`, but only `[]` has
+/// `annotation_matches`, plus the empty collection literals:
+/// `[]`/`{}` and heterogeneous literals both infer
+/// `list<any>`/`map<text,any>`, but only the empty literal has
 /// no element that could disagree with the element type its
-/// context fixes, so only the literal itself may take that type.
-/// A heterogeneous literal stays `list<any>` and is rejected
-/// against `list<T>` by the plain check above.
+/// context fixes, so only it may take that type. A heterogeneous
+/// literal stays `any`-element and is rejected against
+/// `list<T>`/`map<text,T>` by the plain check above.
 fn annotation_matches_expression(expected: &str, actual: &str, expression: &str) -> bool {
     if annotation_matches(expected, actual) {
         return true;
     }
     let expression = expression.trim();
-    expected.trim().starts_with("list<")
-        && expression.starts_with('[')
-        && expression.ends_with(']')
-        && expression[1..expression.len() - 1].trim().is_empty()
+    let empty_literal = |open: char, close: char| {
+        expression.starts_with(open)
+            && expression.ends_with(close)
+            && expression[1..expression.len() - 1].trim().is_empty()
+    };
+    (expected.trim().starts_with("list<") && empty_literal('[', ']'))
+        || (expected.trim().starts_with("map<") && empty_literal('{', '}'))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2173,7 +2266,11 @@ fn narrowed_branch_types(condition: &str, vars: &HashMap<String, String>) -> Vec
             .iter()
             .filter_map(|term| single_narrowed_type(term, vars))
             .collect::<Vec<_>>();
-        if !candidates.is_empty()
+        // Every disjunct must narrow identically: in
+        // `is_some(m) or flag` the branch can be entered with
+        // `m` still `option_none()`, so narrowing there is
+        // unsound.
+        if candidates.len() == disjunction.len()
             && candidates
                 .iter()
                 .all(|candidate| candidate == &candidates[0])
@@ -2273,15 +2370,18 @@ fn validate_function_calls(
         // inside them (full-line or trailing).
         let line = code_before_comment(raw_line);
         let indent = line.chars().take_while(|ch| *ch == ' ').count();
-        while branch_scopes
-            .last()
-            .is_some_and(|(scope_indent, _)| indent <= *scope_indent)
+        let trimmed = line.trim();
+        // Blank/comment-only lines have indent 0 but do not end a
+        // scope.
+        while !trimmed.is_empty()
+            && branch_scopes
+                .last()
+                .is_some_and(|(scope_indent, _)| indent <= *scope_indent)
         {
             if let Some((_, previous)) = branch_scopes.pop() {
                 vars = previous;
             }
         }
-        let trimmed = line.trim();
         if trimmed == "else:" {
             if let Some((if_indent, condition)) = pending_else.take() {
                 if if_indent == indent {
@@ -2298,7 +2398,26 @@ fn validate_function_calls(
         {
             pending_else = None;
         }
-        if trimmed.starts_with("fn ") || trimmed.starts_with("def ") {
+        if let Some(rest) = trimmed
+            .strip_prefix("fn ")
+            .or_else(|| trimmed.strip_prefix("def "))
+        {
+            // Parameters are in scope for call checking inside the
+            // body (mirrors validate_function_returns): without
+            // this, `id(n)` for a `number` parameter typed as
+            // unknown and generic substitution falsely failed,
+            // while plain mismatches were silently skipped.
+            if let Ok((_, _, params, _)) = parse_static_function_header(rest) {
+                let previous = vars.clone();
+                for param in &params {
+                    if let Some(annotation) = &param.annotation {
+                        vars.insert(param.name.clone(), annotation.clone());
+                    } else {
+                        vars.remove(&param.name);
+                    }
+                }
+                branch_scopes.push((indent, previous));
+            }
             continue;
         }
         if let Some(condition) = trimmed
@@ -2487,12 +2606,28 @@ pub(crate) fn parse_diagnostic(file: &Path, error: &str) -> String {
         "SyntaxError"
     };
     let mut line = 1usize;
+    let mut column = 1usize;
     if let Some((_, rest)) = error.rsplit_once(" at line ") {
         if let Ok(parsed) = rest.trim().parse::<usize>() {
             line = parsed;
         }
+    } else if let Some((_, rest)) = error.rsplit_once(" at ") {
+        // Embedded `at L:C` span (lexer/parser message): surface the
+        // same line/column the message reports instead of pinning
+        // 1:1, so CLI JSON and LSP agree with the human message.
+        let span = rest.split([':', ' ']).collect::<Vec<_>>();
+        if span.len() >= 2 {
+            if let (Ok(parsed_line), Ok(parsed_column)) =
+                (span[0].parse::<usize>(), span[1].parse::<usize>())
+            {
+                if parsed_line > 0 && parsed_column > 0 {
+                    line = parsed_line;
+                    column = parsed_column;
+                }
+            }
+        }
     }
-    format!("{kind} at {}:{line}:1: {error}", file.display())
+    format!("{kind} at {}:{line}:{column}: {error}", file.display())
 }
 
 pub(crate) fn source_diagnostics(source: &str, file: &Path) -> Vec<String> {
@@ -2690,6 +2825,22 @@ mod zepa_error_tests {
                     .any(|item| ZepaError::from_message(item.clone()).kind() == "SyntaxError"),
                 "accepted {source:?}: {diagnostics:?}"
             );
+        }
+
+        // Embedded parser span surfaces as line/column, not pinned 1:1,
+        // and lexer failures classify as SyntaxError (not ProjectError).
+        for (source, column) in [
+            ("let values = [1, 2\n", 6usize),
+            ("let value = \"unterminated\n", 1),
+            ("let value = 99999999999999999999999999\n", 1),
+        ] {
+            let diagnostics = source_diagnostics(source, Path::new("main.zp"));
+            assert_eq!(diagnostics.len(), 1, "{source:?}: {diagnostics:?}");
+            let error = ZepaError::from_message(diagnostics[0].clone());
+            assert_eq!(error.kind(), "SyntaxError", "{source:?}");
+            assert_eq!(error.code(), "ZEPA-SYNTAX-001", "{source:?}");
+            assert_eq!(error.parts().2, 1, "{source:?}");
+            assert_eq!(error.parts().3, column, "{source:?}: {diagnostics:?}");
         }
 
         // Valid source stays clean; style lint stays a lone warning.
@@ -2996,6 +3147,77 @@ mod zepa_error_tests {
         let invalid_return = "fn bad() -> list<number>:\n    return [1, \"wrong\"]\n";
         validate_function_returns(invalid_return, Path::new("main.zp"))
             .expect_err("heterogeneous return must not pass as list<number>");
+    }
+
+    #[test]
+    fn empty_map_takes_context_type_but_heterogeneous_does_not() {
+        // Mirror of the empty-list rule: `{}` may take the value
+        // type its context fixes; `{"a": 1, "b": "x"}` infers
+        // `map<text,any>` (every entry counts, not just the
+        // first) and must not pass as `map<text,number>`.
+        let valid = "let scores: map<text,number> = {}\nlet other: map<text,number> = {\"a\": 1, \"b\": 2}\nscores = {}\n";
+        validate_function_calls(valid, Path::new("main.zp"), &HashMap::new())
+            .expect("empty and homogeneous maps take the context value type");
+        let returns = "fn empty() -> map<text,number>:\n    return {}\n";
+        validate_function_returns(returns, Path::new("main.zp"))
+            .expect("returned empty map takes the declared value type");
+        let invalid_let = "let scores: map<text,number> = {\"a\": 1, \"b\": \"wrong\"}\n";
+        let error = validate_function_calls(invalid_let, Path::new("main.zp"), &HashMap::new())
+            .expect_err("heterogeneous map must not pass as map<text,number>");
+        assert!(
+            error.contains("expects map<text,number>, got map<text,any>"),
+            "{error}"
+        );
+        let invalid_return =
+            "fn bad() -> map<text,number>:\n    return {\"a\": 1, \"b\": \"wrong\"}\n";
+        validate_function_returns(invalid_return, Path::new("main.zp"))
+            .expect_err("heterogeneous map return must not pass");
+    }
+
+    #[test]
+    fn nested_map_index_infers_full_value_type() {
+        // Indexing `map<text,map<text,number>>` must yield the
+        // whole inner `map<text,number>`, not a comma-truncated
+        // fragment.
+        let source = "fn need_map(value: map<text,number>) -> number:\n    return value[\"a\"]\nfn pick(table: map<text,map<text,number>>) -> number:\n    return need_map(table[\"row\"])\n";
+        validate_function_returns(source, Path::new("main.zp"))
+            .expect("nested map index keeps the full value type");
+        validate_function_calls(source, Path::new("main.zp"), &HashMap::new())
+            .expect("nested map index argument type matches");
+    }
+
+    #[test]
+    fn parameters_are_in_scope_for_call_checking() {
+        // A parameter argument must type from its annotation:
+        // generic substitution binds from it, and a plain
+        // mismatch is caught statically.
+        let valid = "fn id<T>(x: T) -> T:\n    return x\nfn outer(n: number) -> number:\n\n    return id(n)\n";
+        validate_function_calls(valid, Path::new("main.zp"), &HashMap::new())
+            .expect("generic call binds T from the parameter type");
+        let invalid = "fn need_text(s: text) -> text:\n    return s\nfn outer(n: number):\n    say need_text(n)\n";
+        let error = validate_function_calls(invalid, Path::new("main.zp"), &HashMap::new())
+            .expect_err("parameter mismatch must be caught statically");
+        assert!(error.contains("expects text, got number"), "{error}");
+    }
+
+    #[test]
+    fn unary_and_comparison_returns_infer() {
+        let source = "fn neg() -> number:\n    return -1\nfn cmp() -> bool:\n    return 1 < 2\nfn eq() -> bool:\n    return \"a\" == \"b\"\nfn inv(flag: bool) -> bool:\n    return not flag\n";
+        validate_function_returns(source, Path::new("main.zp"))
+            .expect("unary/comparison expressions infer number/bool");
+    }
+
+    #[test]
+    fn or_narrowing_requires_every_disjunct_to_guard() {
+        // `is_some(m) or flag` can enter the branch with `m`
+        // still none, so `m` must not narrow there; the
+        // all-guards form still narrows.
+        let unsound = "let m: option<number> = option_none()\nlet flag: bool = true\nif is_some(m) or flag:\n    let n: number = m\n";
+        validate_function_calls(unsound, Path::new("main.zp"), &HashMap::new())
+            .expect_err("non-guard disjunct must not narrow");
+        let sound = "let m: option<number> = some(7)\nif is_some(m) or is_some(m):\n    let n: number = m\n";
+        validate_function_calls(sound, Path::new("main.zp"), &HashMap::new())
+            .expect("all-guard disjunction narrows");
     }
 
     #[test]

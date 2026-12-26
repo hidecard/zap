@@ -12,7 +12,11 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use base64::{
+    engine::general_purpose::{STANDARD as BASE64, URL_SAFE_NO_PAD as BASE64URL},
+    Engine as _,
+};
+use sha2::{Digest as _, Sha256};
 
 use crate::ast::{
     bracket_depth_after, BinaryOp, CallArg, Expr, Literal, Program, Spanned, Stmt, UnaryOp,
@@ -53,7 +57,7 @@ struct ExecutionGuard {
     depth: Rc<Cell<usize>>,
 }
 
-fn enter_workspace(context: &mut ExecutionContext, base: &Path) -> Result<(), String> {
+pub(crate) fn enter_workspace(context: &mut ExecutionContext, base: &Path) -> Result<(), String> {
     if context.state().workspace_root().is_some() {
         return Ok(());
     }
@@ -2916,6 +2920,93 @@ fn regex_replace(pattern: &str, text: &str, replacement: &str) -> Result<String,
     }
 }
 
+/// Guest crypto inputs share the runtime text ceiling; the explicit check
+/// also bounds direct builtin calls that bypass value charging.
+const MAX_CRYPTO_INPUT_BYTES: usize = 8 * 1024 * 1024;
+const SHA256_BLOCK_BYTES: usize = 64;
+
+fn check_crypto_input(name: &str, value: &str) -> Result<(), String> {
+    if value.len() > MAX_CRYPTO_INPUT_BYTES {
+        return Err(format!(
+            "{name} input exceeds the {MAX_CRYPTO_INPUT_BYTES} byte limit"
+        ));
+    }
+    Ok(())
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(HEX[(byte >> 4) as usize] as char);
+        output.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    output
+}
+
+fn sha256_hex(text: &str) -> Result<String, String> {
+    check_crypto_input("sha256", text)?;
+    Ok(hex_encode(&Sha256::digest(text.as_bytes())))
+}
+
+/// HMAC-SHA-256 (RFC 2104) over the vetted `sha2` primitive. The guest
+/// value model has no bytes type, so key and message are UTF-8 text and
+/// callers receive hex or base64url text; raw key bytes cannot be passed.
+fn hmac_sha256_bytes(key: &str, message: &str) -> Result<[u8; 32], String> {
+    check_crypto_input("hmac_sha256 key", key)?;
+    check_crypto_input("hmac_sha256 message", message)?;
+    if key.is_empty() {
+        return Err("hmac_sha256 expects a non-empty key".into());
+    }
+    let mut key_block = [0_u8; SHA256_BLOCK_BYTES];
+    if key.len() > SHA256_BLOCK_BYTES {
+        key_block[..32].copy_from_slice(&Sha256::digest(key.as_bytes()));
+    } else {
+        key_block[..key.len()].copy_from_slice(key.as_bytes());
+    }
+    let mut inner_pad = [0_u8; SHA256_BLOCK_BYTES];
+    let mut outer_pad = [0_u8; SHA256_BLOCK_BYTES];
+    for index in 0..SHA256_BLOCK_BYTES {
+        inner_pad[index] = key_block[index] ^ 0x36;
+        outer_pad[index] = key_block[index] ^ 0x5c;
+    }
+    let mut inner = Sha256::new();
+    inner.update(inner_pad);
+    inner.update(message.as_bytes());
+    let mut outer = Sha256::new();
+    outer.update(outer_pad);
+    outer.update(inner.finalize());
+    Ok(outer.finalize().into())
+}
+
+fn base64url_decode_text(value: &str) -> Result<String, String> {
+    check_crypto_input("base64url_decode", value)?;
+    let decoded = BASE64URL
+        .decode(value)
+        .map_err(|error| format!("base64url_decode failed: {error}"))?;
+    // Reject non-canonical encodings (e.g. non-zero trailing bits) so one
+    // payload has exactly one accepted spelling.
+    if BASE64URL.encode(&decoded) != value {
+        return Err("base64url_decode failed: non-canonical encoding".into());
+    }
+    String::from_utf8(decoded).map_err(|_| "base64url_decode produced invalid UTF-8".to_string())
+}
+
+/// Constant-time text equality for MAC/signature comparison. Length is
+/// not secret and may differ early; equal-length inputs are always
+/// scanned in full with no data-dependent branch.
+fn constant_time_equals(left: &str, right: &str) -> bool {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut difference = 0_u8;
+    for index in 0..left.len() {
+        difference |= left[index] ^ right[index];
+    }
+    std::hint::black_box(difference) == 0
+}
+
 fn parse_url(value: &str) -> Result<Value, String> {
     if value.len() > MAX_URL_BYTES {
         return Err(format!(
@@ -3303,6 +3394,12 @@ pub(crate) fn direct_external_builtin_with_context(
     if let Some(value) = direct_system_builtin_with_context(name, args, context)? {
         return Ok(Some(value));
     }
+    if crate::stdlib_db::is_db_builtin(name) {
+        // Guest SQLite is a host capability like filesystem access:
+        // ZEPA_UNTRUSTED=1 and the no-host build deny it fail-closed.
+        require_capability("database access")?;
+        return crate::stdlib_db::direct_db_builtin(name, args, context).map(Some);
+    }
     match name {
         "url_parse" => {
             if args.len() != 1 {
@@ -3399,6 +3496,91 @@ pub(crate) fn direct_external_builtin_with_context(
                 ))),
                 Err(error) => Err(format!("base64_decode failed: {error}")),
             }
+        }
+        "sha256" => {
+            if args.len() != 1 {
+                return Err(format!("sha256 expects 1 argument, got {}", args.len()));
+            }
+            let Value::Text(value) = &args[0] else {
+                return Err("sha256 expects text".into());
+            };
+            Ok(Some(Value::Text(sha256_hex(value)?)))
+        }
+        "hmac_sha256" => {
+            if args.len() != 2 {
+                return Err(format!(
+                    "hmac_sha256 expects 2 arguments, got {}",
+                    args.len()
+                ));
+            }
+            let Value::Text(key) = &args[0] else {
+                return Err("hmac_sha256 expects a text key".into());
+            };
+            let Value::Text(message) = &args[1] else {
+                return Err("hmac_sha256 expects a text message".into());
+            };
+            Ok(Some(Value::Text(hex_encode(&hmac_sha256_bytes(
+                key, message,
+            )?))))
+        }
+        "hmac_sha256_base64url" => {
+            if args.len() != 2 {
+                return Err(format!(
+                    "hmac_sha256_base64url expects 2 arguments, got {}",
+                    args.len()
+                ));
+            }
+            let Value::Text(key) = &args[0] else {
+                return Err("hmac_sha256_base64url expects a text key".into());
+            };
+            let Value::Text(message) = &args[1] else {
+                return Err("hmac_sha256_base64url expects a text message".into());
+            };
+            Ok(Some(Value::Text(
+                BASE64URL.encode(hmac_sha256_bytes(key, message)?),
+            )))
+        }
+        "base64url_encode" => {
+            if args.len() != 1 {
+                return Err(format!(
+                    "base64url_encode expects 1 argument, got {}",
+                    args.len()
+                ));
+            }
+            let Value::Text(value) = &args[0] else {
+                return Err("base64url_encode expects text".into());
+            };
+            check_crypto_input("base64url_encode", value)?;
+            Ok(Some(Value::Text(BASE64URL.encode(value.as_bytes()))))
+        }
+        "base64url_decode" => {
+            if args.len() != 1 {
+                return Err(format!(
+                    "base64url_decode expects 1 argument, got {}",
+                    args.len()
+                ));
+            }
+            let Value::Text(value) = &args[0] else {
+                return Err("base64url_decode expects text".into());
+            };
+            Ok(Some(Value::Text(base64url_decode_text(value)?)))
+        }
+        "constant_time_equals" => {
+            if args.len() != 2 {
+                return Err(format!(
+                    "constant_time_equals expects 2 arguments, got {}",
+                    args.len()
+                ));
+            }
+            let Value::Text(left) = &args[0] else {
+                return Err("constant_time_equals expects text".into());
+            };
+            let Value::Text(right) = &args[1] else {
+                return Err("constant_time_equals expects text".into());
+            };
+            check_crypto_input("constant_time_equals", left)?;
+            check_crypto_input("constant_time_equals", right)?;
+            Ok(Some(Value::Bool(constant_time_equals(left, right))))
         }
         "process_run" => Ok(Some(process_run(args)?)),
         "http_get" => {
@@ -8479,6 +8661,8 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
         assert!(require_capability_for_mode("environment access", true).is_err());
         assert!(require_capability_for_mode("process execution", true).is_err());
         assert!(require_capability_for_mode("network access", true).is_err());
+        assert!(require_capability_for_mode("database access", true).is_err());
+        assert!(require_capability_for_mode("database access", false).is_ok());
         assert!(require_capability_for_mode("network access", false).is_ok());
         assert!(validate_network_destination_for_mode("127.0.0.1", 80, true).is_err());
         assert!(validate_network_destination_for_mode("10.0.0.1", 80, true).is_err());
@@ -9002,5 +9186,210 @@ let routes = [{"method": "GET", "path": "/", "handler": "home"}, {"method": "GET
             &mut bindings,
             0,
         ));
+    }
+
+    fn crypto_text(name: &str, args: &[Value]) -> String {
+        match direct_external_builtin(name, args)
+            .expect("crypto builtin should succeed")
+            .expect("crypto builtin should be handled")
+        {
+            Value::Text(text) => text,
+            other => panic!("{name} should return text, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn crypto_sha256_known_vectors() {
+        for (input, expected) in [
+            (
+                "",
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            ),
+            (
+                "abc",
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            ),
+            (
+                "héllo",
+                "3c48591d8d098a4538f5e013dfcf406e948eac4d3277b10bf614e295d6068179",
+            ),
+        ] {
+            assert_eq!(
+                crypto_text("sha256", &[Value::Text(input.into())]),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn crypto_hmac_sha256_rfc4231_vectors() {
+        // RFC 4231 case 1 (key is twenty 0x0b bytes, valid UTF-8 controls).
+        assert_eq!(
+            crypto_text(
+                "hmac_sha256",
+                &[
+                    Value::Text("\u{b}".repeat(20)),
+                    Value::Text("Hi There".into())
+                ],
+            ),
+            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
+        );
+        // RFC 4231 case 2.
+        assert_eq!(
+            crypto_text(
+                "hmac_sha256",
+                &[
+                    Value::Text("Jefe".into()),
+                    Value::Text("what do ya want for nothing?".into())
+                ],
+            ),
+            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+        );
+        // Key longer than the 64-byte block is hashed first (RFC 2104).
+        assert_eq!(
+            crypto_text(
+                "hmac_sha256",
+                &[
+                    Value::Text("k".repeat(131)),
+                    Value::Text("Test Using Larger Than Block-Size Key - Hash Key First".into())
+                ],
+            ),
+            "70e4b005732fa7ff79392aa24fb240159b925dbc9f1398420c0f45e6763dcf14"
+        );
+        // Empty message is allowed; empty key fails closed.
+        assert_eq!(
+            crypto_text(
+                "hmac_sha256",
+                &[Value::Text("secret".into()), Value::Text(String::new())],
+            ),
+            "f9e66e179b6747ae54108f82f8ade8b3c25d76fd30afde6c395822c530196169"
+        );
+        let error = direct_external_builtin(
+            "hmac_sha256",
+            &[Value::Text(String::new()), Value::Text("message".into())],
+        )
+        .expect_err("empty key must be rejected");
+        assert!(error.contains("non-empty key"), "{error}");
+    }
+
+    #[test]
+    fn crypto_hmac_sha256_base64url_matches_jwt_hs256_vector() {
+        let signing_input = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.\
+            eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ";
+        let signature = crypto_text(
+            "hmac_sha256_base64url",
+            &[
+                Value::Text("your-256-bit-secret".into()),
+                Value::Text(signing_input.into()),
+            ],
+        );
+        assert_eq!(signature, "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c");
+        assert_eq!(signature.len(), 43);
+    }
+
+    #[test]
+    fn crypto_base64url_round_trip_and_strict_decode() {
+        assert_eq!(
+            crypto_text(
+                "base64url_encode",
+                &[Value::Text("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".into())],
+            ),
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+        );
+        // URL-safe alphabet: standard base64 would emit '+' and '/'.
+        assert_eq!(
+            crypto_text("base64url_encode", &[Value::Text(">>>".into())]),
+            "Pj4-"
+        );
+        assert_eq!(
+            crypto_text("base64url_encode", &[Value::Text("???".into())]),
+            "Pz8_"
+        );
+        assert_eq!(
+            crypto_text("base64url_decode", &[Value::Text("Pj4-".into())]),
+            ">>>"
+        );
+        for invalid in ["QQ==", "Pj4+", "Pz8/", "Q Q", "Q", "QR", "-__-"] {
+            assert!(
+                direct_external_builtin("base64url_decode", &[Value::Text(invalid.into())])
+                    .is_err(),
+                "base64url_decode must reject {invalid:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn crypto_constant_time_equals_compares_full_text() {
+        for (left, right, expected) in [
+            (
+                "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+                "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+                true,
+            ),
+            (
+                "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+                "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5d",
+                false,
+            ),
+            ("abc", "abcd", false),
+            ("", "", true),
+            ("", "a", false),
+        ] {
+            let result = direct_external_builtin(
+                "constant_time_equals",
+                &[Value::Text(left.into()), Value::Text(right.into())],
+            )
+            .expect("constant_time_equals should succeed")
+            .expect("constant_time_equals should be handled");
+            assert_eq!(result, Value::Bool(expected), "{left:?} vs {right:?}");
+        }
+    }
+
+    #[test]
+    fn crypto_builtins_reject_bad_arity_and_types() {
+        for (name, args) in [
+            ("sha256", vec![]),
+            ("sha256", vec![Value::Number(1)]),
+            ("hmac_sha256", vec![Value::Text("key".into())]),
+            (
+                "hmac_sha256",
+                vec![Value::Number(1), Value::Text("message".into())],
+            ),
+            (
+                "hmac_sha256_base64url",
+                vec![Value::Text("key".into()), Value::Bool(true)],
+            ),
+            ("base64url_encode", vec![Value::Number(1)]),
+            ("base64url_decode", vec![Value::Number(1)]),
+            ("constant_time_equals", vec![Value::Text("a".into())]),
+            (
+                "constant_time_equals",
+                vec![Value::Text("a".into()), Value::Number(1)],
+            ),
+        ] {
+            assert!(
+                direct_external_builtin(name, &args).is_err(),
+                "{name} must reject {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn crypto_builtins_run_from_guest_program() {
+        let program = parse_program(
+            "let header: text = base64url_encode(\"{\\\"alg\\\":\\\"HS256\\\",\\\"typ\\\":\\\"JWT\\\"}\")\n\
+             let signature: text = hmac_sha256_base64url(\"your-256-bit-secret\", header)\n\
+             let verified: bool = constant_time_equals(signature, signature)\n",
+        )
+        .expect("valid crypto guest program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("crypto guest program should execute");
+        assert_eq!(
+            vars.get("header"),
+            Some(&Value::Text("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9".into()))
+        );
+        assert_eq!(vars.get("verified"), Some(&Value::Bool(true)));
     }
 }
