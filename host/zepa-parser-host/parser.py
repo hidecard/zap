@@ -321,6 +321,11 @@ def _parse_expression_str(raw: str, start_column: int = 1):
                         entries.append({"key": key, "value": val})
         return {"kind": "map", "entries": entries, "span": _span(1, start_column, len(value))}
 
+    if value.startswith("await "):
+        operand_text = value[6:].strip()
+        operand = _parse_expression_str(operand_text, start_column + 6)
+        return {"kind": "await", "span": _span(1, start_column, len(value)), "value": operand}
+
     if value.startswith("not "):
         operand_text = value[4:].strip()
         operand = _parse_expression_str(operand_text, start_column + 4)
@@ -870,37 +875,73 @@ def _parse_program(source: str, source_name: str):
         return None, tokens.get("diagnostics", [])
 
     token_list = tokens.get("tokens", [])
-    bracket_depth = 0
-    brace_depth = 0
-    paren_depth = 0
+    # Stack-based delimiter matching, mirroring owned parser.zp
+    # delimiter_diagnostics: mismatched pairs ([)] and unclosed braces
+    # are errors, spans are expression-relative, and the EOF token is
+    # ignored for the last position (files ending in a newline).
+    stack = []
+    base_line = 1
+    base_column = 1
+    boundary_line = 1
+    boundary_end = 0
+    last_line = 1
+    last_column = 1
+    expr_started = False
+    openers = {"left_bracket": "[", "left_brace": "{", "left_paren": "("}
+    closers = {"right_bracket": "]", "right_brace": "}", "right_paren": ")"}
+    closer_names = {"right_bracket": "RBracket", "right_brace": "RBrace", "right_paren": "RParen"}
+    matching = {"[": "]", "{": "}", "(": ")"}
+
+    def _diag(line, column, message):
+        return [{"code": "ZEPA-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": line, "message": message, "severity": "error", "source_name": source_name}]
+
     for token in token_list:
         kind = token.get("kind")
-        if kind == "left_bracket":
-            bracket_depth += 1
-        elif kind == "right_bracket":
-            if bracket_depth == 0:
-                span = token.get("span", {})
-                return None, [{"code": "ZEPA-SYNTAX-001", "column": span.get("column") - 4 if span.get("column") else None, "help": "check the surrounding syntax and delimiters", "line": span.get("line"), "message": "expected expression, got RBracket at {}:{}".format(span.get("line"), span.get("column") - 4), "severity": "error", "source_name": source_name}]
-            bracket_depth -= 1
-        elif kind == "left_brace":
-            brace_depth += 1
-        elif kind == "right_brace":
-            if brace_depth == 0:
-                span = token.get("span", {})
-                return None, [{"code": "ZEPA-SYNTAX-001", "column": span.get("column"), "help": "check the surrounding syntax and delimiters", "line": span.get("line"), "message": "unexpected closing brace", "severity": "error", "source_name": source_name}]
-            brace_depth -= 1
-        elif kind == "left_paren":
-            paren_depth += 1
-        elif kind == "right_paren":
-            if paren_depth == 0:
-                span = token.get("span", {})
-                return None, [{"code": "ZEPA-SYNTAX-001", "column": span.get("column"), "help": "check the surrounding syntax and delimiters", "line": span.get("line"), "message": "unexpected closing parenthesis", "severity": "error", "source_name": source_name}]
-            paren_depth -= 1
+        span = token.get("span", {})
+        if kind != "end":
+            last_line = span.get("line", 1)
+            last_column = span.get("column", 1) + span.get("length", 0)
+        if not stack and not expr_started:
+            if kind in ("name", "number", "text", "left_bracket", "left_brace", "left_paren"):
+                base_line = span.get("line", 1)
+                base_column = span.get("column", 1)
+                expr_started = True
+        if kind in openers:
+            stack.append(openers[kind])
+        elif kind in closers:
+            if not stack:
+                column = span.get("column", 1) - boundary_end
+                if span.get("line") != boundary_line or column < 1:
+                    column = span.get("column")
+                message = "expected expression, got {} at {}:{}".format(closer_names[kind], span.get("line"), column)
+                return None, _diag(span.get("line"), column, message)
+            top = stack[-1]
+            if matching[top] != closers[kind]:
+                expected = matching[top]
+                line = span.get("line", 1) - base_line + 1
+                column = span.get("column", 1)
+                if span.get("line") == base_line:
+                    column = span.get("column", 1) - base_column + 1
+                message = "expected '{}' at {}:{}".format(expected, line, column)
+                return None, _diag(line, column, message)
+            stack.pop()
+        if kind == "equal" and not stack:
+            boundary_line = span.get("line", 1)
+            boundary_end = span.get("column", 1) + span.get("length", 0)
+            expr_started = False
+        if kind == "name" and token.get("value") in ("say", "return"):
+            boundary_line = span.get("line", 1)
+            boundary_end = span.get("column", 1) + span.get("length", 0)
+            expr_started = False
 
-    if bracket_depth > 0:
-        return None, [{"code": "ZEPA-SYNTAX-001", "column": 6, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "expected ']' at 1:6", "severity": "error", "source_name": source_name}]
-    if paren_depth > 0:
-        return None, [{"code": "ZEPA-SYNTAX-001", "column": 4, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "unexpected token after expression at 1:4", "severity": "error", "source_name": source_name}]
+    if stack:
+        expected = matching[stack[-1]]
+        line = last_line - base_line + 1
+        column = last_column
+        if last_line == base_line:
+            column = last_column - base_column + 1
+        message = "expected '{}' at {}:{}".format(expected, line, column)
+        return None, _diag(line, column, message)
 
     for i, line in enumerate(lines):
         trimmed = line.lstrip()
