@@ -55,6 +55,7 @@ pairs=(
   'docs/ZEPA_HOST_QUICKSTART_EN.md:docs/ZEPA_HOST_QUICKSTART_MM.md'
   'docs/ZEPA_WEB_NATIVE_EN.md:docs/ZEPA_WEB_NATIVE_MM.md'
   'docs/CURRENT_STATUS_EN.md:docs/CURRENT_STATUS_MM.md'
+  'docs/FAQ_EN.md:docs/FAQ_MM.md'
   'docs/POST_V2.2.0_REMEDIATION_EN.md:docs/POST_V2.2.0_REMEDIATION_MM.md'
   'docs/POST_V2.4.0_REMEDIATION_EN.md:docs/POST_V2.4.0_REMEDIATION_MM.md'
   'docs/USAGE_EN.md:docs/USAGE.md'
