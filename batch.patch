@@ -1,0 +1,150 @@
+diff --git a/bootstrap/fixtures/parser/malformed_recovery.python.ast.json b/bootstrap/fixtures/parser/malformed_recovery.python.ast.json
+index 1747891..ccc03a5 100644
+--- a/bootstrap/fixtures/parser/malformed_recovery.python.ast.json
++++ b/bootstrap/fixtures/parser/malformed_recovery.python.ast.json
+@@ -1 +1 @@
+-{"diagnostics":[{"code":"ZEPA-SYNTAX-001","column":6,"help":"check the surrounding syntax and delimiters","line":1,"message":"expected ']' at 1:6","severity":"error","source_name":"bootstrap/fixtures/parser/malformed_recovery.zp"}],"kind":"zepa.diagnostics","schema_version":1,"source_name":"bootstrap/fixtures/parser/malformed_recovery.zp"}
++{"diagnostics":[{"code":"ZEPA-SYNTAX-001","column":2,"help":"check the surrounding syntax and delimiters","line":1,"message":"expected ']' at 1:2","severity":"error","source_name":"bootstrap/fixtures/parser/malformed_recovery.zp"}],"kind":"zepa.diagnostics","schema_version":1,"source_name":"bootstrap/fixtures/parser/malformed_recovery.zp"}
+diff --git a/docs/CURRENT_STATUS_EN.md b/docs/CURRENT_STATUS_EN.md
+index db29887..6eae615 100644
+--- a/docs/CURRENT_STATUS_EN.md
++++ b/docs/CURRENT_STATUS_EN.md
+@@ -156,6 +156,7 @@ B4 certification closes the bootstrap acceptance contract; it does not make Zepa
+   - Parser arbitrary completeness (next-15): the Rust reference now parses `elif` chains (desugared to nested `if`, capped at 256 branches, matching the owned parser's node shape) instead of rejecting them with a misleading token error; bare reserved keywords (`say`, `import`, `let`, ...) and malformed unquoted import paths (`import 123`) are syntax diagnostics instead of `check`-valid undefined names; the postfix chain cap now accepts exactly 256 links like the binary chain. Owned parser: flat operator/postfix chains and `elif` runs are capped at 256 in `nesting_diagnostic`, and comment-line filtering is iterative instead of recursing per source line. Direct sequence/token entry points remain deferred.
+   - Owned-parser delimiter diagnostics (next-16): `delimiter_diagnostics` is stack-based, so mismatched pairs (`([)]`, `{"a": [1}]`) and unclosed braces are diagnostics instead of silent accepts; spans are expression-relative like the Rust reference (`expected ']' at 1:6`, `expected ')' at 1:7`, `expected '}' at 1:8`) instead of the old hard-coded 1:6/1:4, and unmatched closers report `expected expression, got RBracket/RBrace/RParen`. Gate: `scripts/bootstrap/verify_b1_delimiter_diagnostics.sh` (not yet CI-wired; workflow change is Browser-direct).
+   - CI #1283 B0-B2 fix: the owned parser now parses `async fn` headers (`is_async: true`, correct name) and `await` expressions (kind `await`) matching the Rust reference AST for `await_expression.zp` (previously name `nc fn main`, `is_async: false`, value name `await future`); delimiter EOF spans use the last real token end instead of the trailing-newline EOF token, so `missing_closing_bracket` again reports `expected ']' at 1:6` and the B1 parser candidate gate passes.
++  - CI #1284 B0-B2 fix: the Python parser host (`host/zepa-parser-host/parser.py`) now mirrors the owned parser — `await` expressions parse as kind `await` (previously name `await future`) and delimiter diagnostics are stack-based with expression-relative spans (`expected ')' at 2:17`/`1:5`/`2:9`, mismatched/unclosed braces rejected) instead of depth counters with hard-coded 1:6/1:4; the stale `malformed_recovery` Python fixture now expects `expected ']' at 1:2`. The B1 no-Rust proof gate passes 74/0 (1 skip).
+ - **P1 — Runtime/package reliability:** VM semantic completeness beyond opcode coverage, package/build ownership, reproducible compiler builds, native release assets populated for v2.11.19.
+ - **P2 — AI-native interfaces and stdlib:** versioned machine-readable diagnostics (`zepa check --json` schema), project inspection, permission-aware agent tools with audit logs; `stdlib_catalog` only after its own go-ahead, test plan, and compatibility requirements.
+ - **P3 — Real-world validation and community:** CLI/database/Web applications built in Zepa, then adoption work. The Web framework stays set aside until the language work is further along.
+diff --git a/docs/CURRENT_STATUS_MM.md b/docs/CURRENT_STATUS_MM.md
+index c3744e1..3e0d0e2 100644
+--- a/docs/CURRENT_STATUS_MM.md
++++ b/docs/CURRENT_STATUS_MM.md
+@@ -150,6 +150,7 @@ B4 certification သည် bootstrap acceptance contract ကို ပိတ်
+   - Parser arbitrary completeness (next-15): Rust reference သည် `elif` chain များကို parse လုပ်နိုင်ပြီ (nested `if` အဖြစ် desugar, branch 256 cap, owned parser node shape နှင့် ကိုက်ညီ)။ Bare reserved keyword (`say`, `import`, `let` စသည်) နှင့် malformed unquoted import path (`import 123`) များသည် `check`-valid undefined name မဟုတ်တော့ဘဲ syntax diagnostic ဖြစ်သည်။ Postfix chain cap သည် binary chain ကဲ့သို့ link 256 အတိအကျ လက်ခံသည်။ Owned parser တွင် flat operator/postfix chain နှင့် `elif` run ကို `nesting_diagnostic` ၌ 256 cap လုပ်ပြီး comment-line filtering ကို source line တိုင်း recurse မလုပ်တော့ဘဲ iterative လုပ်ထားသည်။ Direct sequence/token entry point များ deferred ကျန်ရှိသည်။
+   - Owned-parser delimiter diagnostics (next-16): `delimiter_diagnostics` stack-based ဖြစ်ပြီး mismatched pair (`([)]`, `{"a": [1}]`) နှင့် unclosed brace များ silent accept မဟုတ်ဘဲ diagnostic ဖြစ်သည်။ Span များသည် hard-coded 1:6/1:4 အစား Rust reference ကဲ့သို့ expression-relative ဖြစ်ပြီး unmatched closer များသည် `expected expression, got RBracket/RBrace/RParen` ဟု report လုပ်သည်။ Gate: `scripts/bootstrap/verify_b1_delimiter_diagnostics.sh` (CI မချိတ်ရသေး)။
+   - CI #1283 B0-B2 fix: owned parser သည် `async fn` header (`is_async: true`, name မှန်) နှင့် `await` expression (kind `await`) ကို Rust reference AST နှင့် ကိုက်ညီစွာ parse လုပ်နိုင်ပြီ (ယခင် name `nc fn main`, `is_async: false`)။ Delimiter EOF span သည် trailing-newline EOF token အစား last real token end ကို သုံးသဖြင့် `missing_closing_bracket` က `expected ']' at 1:6` ပြန်ဖြစ်ပြီး B1 parser candidate gate pass ဖြစ်သည်။
++  - CI #1284 B0-B2 fix: Python parser host (`host/zepa-parser-host/parser.py`) သည် owned parser နှင့် ကိုက်ညီပြီ — `await` expression ကို kind `await` အဖြစ် parse လုပ်ပြီး delimiter diagnostics သည် stack-based နှင့် expression-relative span (`expected ')' at 2:17`/`1:5`/`2:9`) ဖြစ်သည်။ B1 no-Rust proof gate 74/0 (1 skip) pass ဖြစ်သည်။
+ - **P1 — Runtime/package reliability:** opcode coverage အပြင် VM semantic completeness၊ package/build ownership၊ reproducible compiler build၊ v2.11.19 native release asset များ ဖြည့်ခြင်း။
+ - **P2 — AI-native interface နှင့် stdlib:** versioned machine-readable diagnostics (`zepa check --json` schema)၊ project inspection၊ audit log ပါသော permission-aware agent tool များ၊ `stdlib_catalog` သည် ၎င်း၏ go-ahead၊ test plan နှင့် compatibility requirement များ ပြီးမှသာ။
+ - **P3 — Real-world validation နှင့် community:** Zepa ဖြင့် တည်ဆောက်သော CLI/database/Web application များ၊ ထို့နောက် adoption အလုပ်။ Language အလုပ် ပိုတိုးတက်လာသည်အထိ Web framework ကို ခဏဖယ်ထားသည်။
+diff --git a/host/zepa-parser-host/parser.py b/host/zepa-parser-host/parser.py
+index dfc8326..4c1f787 100644
+--- a/host/zepa-parser-host/parser.py
++++ b/host/zepa-parser-host/parser.py
+@@ -321,6 +321,11 @@ def _parse_expression_str(raw: str, start_column: int = 1):
+                         entries.append({"key": key, "value": val})
+         return {"kind": "map", "entries": entries, "span": _span(1, start_column, len(value))}
+ 
++    if value.startswith("await "):
++        operand_text = value[6:].strip()
++        operand = _parse_expression_str(operand_text, start_column + 6)
++        return {"kind": "await", "span": _span(1, start_column, len(value)), "value": operand}
++
+     if value.startswith("not "):
+         operand_text = value[4:].strip()
+         operand = _parse_expression_str(operand_text, start_column + 4)
+@@ -870,37 +875,73 @@ def _parse_program(source: str, source_name: str):
+         return None, tokens.get("diagnostics", [])
+ 
+     token_list = tokens.get("tokens", [])
+-    bracket_depth = 0
+-    brace_depth = 0
+-    paren_depth = 0
++    # Stack-based delimiter matching, mirroring owned parser.zp
++    # delimiter_diagnostics: mismatched pairs ([)] and unclosed braces
++    # are errors, spans are expression-relative, and the EOF token is
++    # ignored for the last position (files ending in a newline).
++    stack = []
++    base_line = 1
++    base_column = 1
++    boundary_line = 1
++    boundary_end = 0
++    last_line = 1
++    last_column = 1
++    expr_started = False
++    openers = {"left_bracket": "[", "left_brace": "{", "left_paren": "("}
++    closers = {"right_bracket": "]", "right_brace": "}", "right_paren": ")"}
++    closer_names = {"right_bracket": "RBracket", "right_brace": "RBrace", "right_paren": "RParen"}
++    matching = {"[": "]", "{": "}", "(": ")"}
++
++    def _diag(line, column, message):
++        return [{"code": "ZEPA-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": line, "message": message, "severity": "error", "source_name": source_name}]
++
+     for token in token_list:
+         kind = token.get("kind")
+-        if kind == "left_bracket":
+-            bracket_depth += 1
+-        elif kind == "right_bracket":
+-            if bracket_depth == 0:
+-                span = token.get("span", {})
+-                return None, [{"code": "ZEPA-SYNTAX-001", "column": span.get("column") - 4 if span.get("column") else None, "help": "check the surrounding syntax and delimiters", "line": span.get("line"), "message": "expected expression, got RBracket at {}:{}".format(span.get("line"), span.get("column") - 4), "severity": "error", "source_name": source_name}]
+-            bracket_depth -= 1
+-        elif kind == "left_brace":
+-            brace_depth += 1
+-        elif kind == "right_brace":
+-            if brace_depth == 0:
+-                span = token.get("span", {})
+-                return None, [{"code": "ZEPA-SYNTAX-001", "column": span.get("column"), "help": "check the surrounding syntax and delimiters", "line": span.get("line"), "message": "unexpected closing brace", "severity": "error", "source_name": source_name}]
+-            brace_depth -= 1
+-        elif kind == "left_paren":
+-            paren_depth += 1
+-        elif kind == "right_paren":
+-            if paren_depth == 0:
+-                span = token.get("span", {})
+-                return None, [{"code": "ZEPA-SYNTAX-001", "column": span.get("column"), "help": "check the surrounding syntax and delimiters", "line": span.get("line"), "message": "unexpected closing parenthesis", "severity": "error", "source_name": source_name}]
+-            paren_depth -= 1
+-
+-    if bracket_depth > 0:
+-        return None, [{"code": "ZEPA-SYNTAX-001", "column": 6, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "expected ']' at 1:6", "severity": "error", "source_name": source_name}]
+-    if paren_depth > 0:
+-        return None, [{"code": "ZEPA-SYNTAX-001", "column": 4, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "unexpected token after expression at 1:4", "severity": "error", "source_name": source_name}]
++        span = token.get("span", {})
++        if kind != "end":
++            last_line = span.get("line", 1)
++            last_column = span.get("column", 1) + span.get("length", 0)
++        if not stack and not expr_started:
++            if kind in ("name", "number", "text", "left_bracket", "left_brace", "left_paren"):
++                base_line = span.get("line", 1)
++                base_column = span.get("column", 1)
++                expr_started = True
++        if kind in openers:
++            stack.append(openers[kind])
++        elif kind in closers:
++            if not stack:
++                column = span.get("column", 1) - boundary_end
++                if span.get("line") != boundary_line or column < 1:
++                    column = span.get("column")
++                message = "expected expression, got {} at {}:{}".format(closer_names[kind], span.get("line"), column)
++                return None, _diag(span.get("line"), column, message)
++            top = stack[-1]
++            if matching[top] != closers[kind]:
++                expected = matching[top]
++                line = span.get("line", 1) - base_line + 1
++                column = span.get("column", 1)
++                if span.get("line") == base_line:
++                    column = span.get("column", 1) - base_column + 1
++                message = "expected '{}' at {}:{}".format(expected, line, column)
++                return None, _diag(line, column, message)
++            stack.pop()
++        if kind == "equal" and not stack:
++            boundary_line = span.get("line", 1)
++            boundary_end = span.get("column", 1) + span.get("length", 0)
++            expr_started = False
++        if kind == "name" and token.get("value") in ("say", "return"):
++            boundary_line = span.get("line", 1)
++            boundary_end = span.get("column", 1) + span.get("length", 0)
++            expr_started = False
++
++    if stack:
++        expected = matching[stack[-1]]
++        line = last_line - base_line + 1
++        column = last_column
++        if last_line == base_line:
++            column = last_column - base_column + 1
++        message = "expected '{}' at {}:{}".format(expected, line, column)
++        return None, _diag(line, column, message)
+ 
+     for i, line in enumerate(lines):
+         trimmed = line.lstrip()
