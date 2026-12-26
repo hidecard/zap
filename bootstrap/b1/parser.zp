@@ -364,6 +364,14 @@ export fn parse_expression(raw, start_column):
 
         return parse_map(value, start_column)
 
+    if starts_with(value, "await "):
+
+        let operand_text = trim(substring(value, 6, len(value)))
+
+        let operand = parse_expression(operand_text, start_column + 6)
+
+        return {"kind": "await", "span": span(1, start_column, len(value)), "value": operand}
+
     if starts_with(value, "not "):
 
         let operand_text = trim(substring(value, 4, len(value)))
@@ -1555,7 +1563,17 @@ export fn parse_generic_function(lines):
 
         close_index = close_index - 1
 
-    let raw_name = trim(substring(header, 3, open_index))
+    let name_offset = 3
+
+    let is_async = false
+
+    if starts_with(header, "async fn "):
+
+        name_offset = 9
+
+        is_async = true
+
+    let raw_name = trim(substring(header, name_offset, open_index))
 
     let type_params = generic_parameters_from_name(raw_name)
 
@@ -1584,7 +1602,7 @@ export fn parse_generic_function(lines):
         if not generic_constraint_seen(constraints, inline_constraint["parameter"]):
             constraints = append(constraints, inline_constraint)
     let nested = parse_block_from(lines, 1, 4)
-    let function = {"body": {"statements": nested["statements"]}, "constraints": constraints, "exported": false, "is_async": false, "kind": "function", "name": name_text, "params": parse_parameter_list(parameter_text), "return_type": return_type, "span": span(1, 1, len(header)), "type_params": type_params, "visibility": "public"}
+    let function = {"body": {"statements": nested["statements"]}, "constraints": constraints, "exported": false, "is_async": is_async, "kind": "function", "name": name_text, "params": parse_parameter_list(parameter_text), "return_type": return_type, "span": span(1, 1, len(header)), "type_params": type_params, "visibility": "public"}
 
     let statements = []
 
@@ -3364,9 +3382,11 @@ export fn delimiter_diagnostics(tokens, source_name):
 
         let span_value = token["span"]
 
-        last_line = span_value["line"]
+        if kind != "end":
 
-        last_column = span_value["column"]
+            last_line = span_value["line"]
+
+            last_column = span_value["column"] + span_value["length"]
 
         if stack == "" and expr_started == false:
 
