@@ -79,6 +79,24 @@ make test
 ## Recognition
 Merged contributors are listed in [docs/CONTRIBUTORS.md](docs/CONTRIBUTORS.md) and credited in release notes. Showcase what you built in [Discussions #29](https://github.com/hidecard/zepa/discussions/29).
 
+## သင်၏ ပထမဆုံး PR (မြန်မာ)
+
+> အထက်ပါ English "Your first PR"၊ "Review SLA" နှင့် "Recognition" အပိုင်းများ၏ မြန်မာဘာသာပြန် ဖြစ်ပါသည်။ Command နှင့် code များကို English အတိုင်း ထားပါသည်။
+
+1. [good first issue](https://github.com/hidecard/zepa/labels/good%20first%20issue) တစ်ခုကို ရွေးပြီး အလုပ်ထပ်မနေစေရန် ထို issue တွင် "claiming this" ဟု comment ရေးပါ။
+2. Repository ကို fork လုပ်ပါ၊ `master` မှ branch ခွဲပါ၊ issue ကို ပြင်ရန် အသေးငယ်ဆုံး ပြောင်းလဲမှုကိုသာ လုပ်ပါ။
+3. Issue တွင် ဖော်ပြထားသော test command ကို run ပြီး ရလဒ်ကို PR ထဲတွင် paste လုပ်ပါ။
+4. User-facing ပြောင်းလဲမှုများအတွက် docs ကို English **နှင့်** မြန်မာ နှစ်ဘာသာလုံးတွင် update လုပ်ပါ။
+5. PR template checklist ကို ဖြည့်ပြီး issue ကို link ချိတ်ပါ (`Closes #NN`)။
+
+### Review SLA (မြန်မာ)
+- Maintainer ၏ ပထမဆုံး တုံ့ပြန်မှုကို **7 ရက်အတွင်း** ရရှိပါမည် (များသောအားဖြင့် 1–2 ရက်)။
+- PR တစ်ခုသည် နှစ်ဖက်စလုံးမှ activity မရှိဘဲ 30 ရက် ကြာနေပါက မပိတ်မီ တစ်ကြိမ် ping လုပ်ပါမည်; ပြန်ဖွင့်ခြင်းကို အချိန်မရွေး လုပ်နိုင်ပါသည်။
+- CI: push လုပ်တိုင်း fast tier ကို run ပါသည် (~1.5–2 နာရီ၊ seed shard က အချိန်အများဆုံး ယူပါသည်); full B4 evidence ကို nightly/tag/manual ဖြင့် run ပါသည်။ Runner မရရှိသောကြောင့် cancel ဖြစ်သွားသော macOS job သည် infrastructure ပြဿနာဖြစ်ပြီး သင့် code ကြောင့် မဟုတ်ပါ။ cancelled/skipped ပါနေသော 0-failed သည် full green မဟုတ်ပါ။
+
+### အသိအမှတ်ပြုခြင်း (Recognition)
+Merge ဖြစ်ပြီးသော contributor များကို [docs/CONTRIBUTORS.md](docs/CONTRIBUTORS.md) တွင် စာရင်းသွင်းပြီး release notes တွင် credit ပေးပါသည်။ သင်တည်ဆောက်ထားသည်များကို [Discussions #29](https://github.com/hidecard/zepa/discussions/29) တွင် showcase လုပ်ပါ။
+
 ## Language changes
 Syntax/semantics changes need an RFC — see [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/rfcs/0000-template.md](docs/rfcs/0000-template.md).
 
