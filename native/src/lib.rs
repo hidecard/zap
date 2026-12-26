@@ -1503,13 +1503,35 @@ pub(crate) fn parse_static_function_header(
     Ok((name, type_params, params, return_annotation))
 }
 
+/// Rest of a function/method header after its keyword prefixes, or
+/// `None` when the line declares no function. Mirrors the AST
+/// parser's accepted prefixes (`export`, visibility, `async`) so
+/// generic methods and exported/async functions are visible to the
+/// static checker instead of only plain `fn`/`def` declarations.
+fn static_function_header_rest(trimmed: &str) -> Option<&str> {
+    let header = trimmed.strip_prefix("export ").unwrap_or(trimmed);
+    for prefix in [
+        "public async fn ",
+        "private async fn ",
+        "protected async fn ",
+        "async fn ",
+        "public fn ",
+        "private fn ",
+        "protected fn ",
+        "fn ",
+        "def ",
+    ] {
+        if let Some(rest) = header.strip_prefix(prefix) {
+            return Some(rest);
+        }
+    }
+    None
+}
+
 fn validate_function_signatures(source: &str, file: &Path) -> Result<(), String> {
     for (index, line) in source.lines().enumerate() {
         let trimmed = line.trim();
-        if let Some(rest) = trimmed
-            .strip_prefix("fn ")
-            .or_else(|| trimmed.strip_prefix("def "))
-        {
+        if let Some(rest) = static_function_header_rest(trimmed) {
             let (name, type_params, params, return_annotation) = parse_static_function_header(rest)
                 .map_err(|error| {
                     format!("SyntaxError at {}:{}: {error}", file.display(), index + 1)
@@ -1547,10 +1569,7 @@ fn validate_function_returns(source: &str, file: &Path) -> Result<(), String> {
     let mut signatures = HashMap::new();
     for line in source.lines() {
         let trimmed = line.trim();
-        if let Some(rest) = trimmed
-            .strip_prefix("fn ")
-            .or_else(|| trimmed.strip_prefix("def "))
-        {
+        if let Some(rest) = static_function_header_rest(trimmed) {
             let (name, type_params, params, return_annotation) = parse_static_function_header(rest)
                 .map_err(|error| format!("SyntaxError at {}: {error}", file.display()))?;
             signatures.insert(
@@ -1581,10 +1600,7 @@ fn validate_function_returns(source: &str, file: &Path) -> Result<(), String> {
                 active.pop();
             }
         }
-        if let Some(rest) = trimmed
-            .strip_prefix("fn ")
-            .or_else(|| trimmed.strip_prefix("def "))
-        {
+        if let Some(rest) = static_function_header_rest(trimmed) {
             let (name, _type_params, params, return_annotation) =
                 parse_static_function_header(rest).map_err(|error| {
                     format!(
@@ -2019,6 +2035,106 @@ fn substitute_generic_annotation(
     Some(format!("{base}<{}>", substituted.join(",")))
 }
 
+/// Split a static call argument into `(name, value)` when it is a
+/// named argument (`name = value` with a top-level single `=`).
+/// Comparisons (`==`, `<=`, `>=`, `!=`) and `=` inside nested
+/// brackets/strings are positional expressions, not named args.
+fn split_named_static_arg(arg: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    let mut quote = None;
+    let bytes = arg.as_bytes();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        let ch = bytes[index] as char;
+        if let Some(q) = quote {
+            if ch == q {
+                quote = None;
+            }
+            index += 1;
+            continue;
+        }
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            '=' if depth == 0 => {
+                let prev = if index == 0 {
+                    None
+                } else {
+                    Some(bytes[index - 1])
+                };
+                let next = bytes.get(index + 1).copied();
+                if matches!(prev, Some(b'=' | b'<' | b'>' | b'!')) || next == Some(b'=') {
+                    return None;
+                }
+                let name = arg[..index].trim();
+                let valid = !name.is_empty()
+                    && name.chars().enumerate().all(|(i, c)| {
+                        c == '_' || c.is_ascii_alphanumeric() && (i > 0 || !c.is_ascii_digit())
+                    });
+                return valid.then(|| (name, arg[index + 1..].trim()));
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    None
+}
+
+/// Map static call arguments onto parameters the way the runtime
+/// binder does: positional args fill parameters in order, named
+/// args fill by name (any order, defaults may be skipped), and
+/// duplicate / unknown / positional-after-named / missing-required
+/// are errors with the runtime's wording. Returns supplied
+/// `(param, arg-expression)` pairs in parameter order.
+fn map_static_call_args<'a>(
+    args: &'a [String],
+    params: &'a [Param],
+) -> Result<Vec<(&'a Param, &'a str)>, String> {
+    let mut supplied: HashMap<&str, &str> = HashMap::new();
+    let mut positional_index = 0usize;
+    let mut saw_named = false;
+    for arg in args {
+        if let Some((name, value)) = split_named_static_arg(arg) {
+            saw_named = true;
+            if supplied.insert(name, value).is_some() {
+                return Err(format!("duplicate named argument: {name}"));
+            }
+        } else {
+            if saw_named {
+                return Err("positional argument cannot follow a named argument".into());
+            }
+            let Some(param) = params.get(positional_index) else {
+                return Err(format!(
+                    "function expects at most {} arguments",
+                    params.len()
+                ));
+            };
+            supplied.insert(param.name.as_str(), arg.trim());
+            positional_index += 1;
+        }
+    }
+    // Sorted so the reported unknown argument is deterministic,
+    // matching the runtime binder.
+    let mut unknown = supplied
+        .keys()
+        .filter(|name| !params.iter().any(|param| param.name == **name))
+        .collect::<Vec<_>>();
+    unknown.sort();
+    if let Some(name) = unknown.first() {
+        return Err(format!("unknown named argument: {name}"));
+    }
+    let mut mapped = Vec::new();
+    for param in params {
+        if let Some(value) = supplied.get(param.name.as_str()) {
+            mapped.push((param, *value));
+        } else if param.default.is_none() {
+            return Err(format!("missing required argument: {}", param.name));
+        }
+    }
+    Ok(mapped)
+}
+
 fn infer_static_call_bindings(
     args: &[String],
     params: &[Param],
@@ -2027,13 +2143,28 @@ fn infer_static_call_bindings(
     signatures: &HashMap<String, StaticSignature>,
 ) -> Option<HashMap<String, String>> {
     let mut bindings = HashMap::new();
-    for (param, arg) in params.iter().zip(args.iter()) {
+    // Named arguments bind by parameter name, not position, so a
+    // reordered generic call still infers the same substitution.
+    let mapped = map_static_call_args(args, params).ok()?;
+    for (param, arg) in mapped {
         let Some(expected) = param.annotation.as_deref() else {
             continue;
         };
         let Some(actual) = static_expr_type(arg, vars, signatures) else {
             continue;
         };
+        // A concrete annotation that mismatches is the call
+        // validator's argument error, not a generic substitution
+        // failure; only annotations mentioning a type parameter
+        // participate in inference.
+        let mentions_type_param = type_params.iter().any(|parameter| {
+            expected
+                .split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
+                .any(|token| token == parameter)
+        });
+        if !mentions_type_param {
+            continue;
+        }
         if !infer_generic_substitution(expected, &actual, type_params, &mut bindings, 0) {
             return None;
         }
@@ -2090,6 +2221,14 @@ fn validate_static_call(
             args.len()
         ));
     }
+    let mapped = map_static_call_args(args, params).map_err(|error| {
+        format!(
+            "TypeError at {}:{}:{}: {error}",
+            file.display(),
+            line,
+            column
+        )
+    })?;
     let bindings = infer_static_call_bindings(args, params, type_params, vars, signatures);
     let bindings = if type_params.is_empty() {
         HashMap::new()
@@ -2109,7 +2248,7 @@ fn validate_static_call(
         };
         bindings
     };
-    for (param, arg) in params.iter().zip(args.iter()) {
+    for (param, arg) in mapped {
         if let Some(expected) = param.annotation.as_deref() {
             if expected == "any" {
                 continue;
@@ -2340,10 +2479,7 @@ fn validate_function_calls(
     let mut signatures = imported_signatures.clone();
     for (line_index, line) in source.lines().enumerate() {
         let trimmed = line.trim();
-        if let Some(rest) = trimmed
-            .strip_prefix("fn ")
-            .or_else(|| trimmed.strip_prefix("def "))
-        {
+        if let Some(rest) = static_function_header_rest(trimmed) {
             let (name, type_params, params, return_annotation) = parse_static_function_header(rest)
                 .map_err(|error| {
                     format!(
@@ -2398,10 +2534,7 @@ fn validate_function_calls(
         {
             pending_else = None;
         }
-        if let Some(rest) = trimmed
-            .strip_prefix("fn ")
-            .or_else(|| trimmed.strip_prefix("def "))
-        {
+        if let Some(rest) = static_function_header_rest(trimmed) {
             // Parameters are in scope for call checking inside the
             // body (mirrors validate_function_returns): without
             // this, `id(n)` for a `number` parameter typed as
@@ -3198,6 +3331,55 @@ mod zepa_error_tests {
         let error = validate_function_calls(invalid, Path::new("main.zp"), &HashMap::new())
             .expect_err("parameter mismatch must be caught statically");
         assert!(error.contains("expects text, got number"), "{error}");
+    }
+
+    #[test]
+    fn generic_methods_and_named_arguments_type_check() {
+        // Generic method: `public fn` header must be visible to the
+        // static checker and the runtime must keep its type params
+        // (previously dropped at class registration, so the call
+        // failed at runtime despite static acceptance).
+        let method = "class Box:\n    public fn id<T>(self, x: T) -> T:\n        return x\nlet box = new(\"Box\")\nlet n = box.id(7)\nsay n\n";
+        validate_function_calls(method, Path::new("main.zp"), &HashMap::new())
+            .expect("generic method call type-checks");
+        run_checked(method, Path::new(".")).expect("generic method runs");
+        let bad_method = "class Box:\n    public fn keep<T>(self, a: T, b: T) -> T:\n        return a\nlet box = new(\"Box\")\nlet n = box.keep(1, \"wrong\")\n";
+        validate_function_calls(bad_method, Path::new("main.zp"), &HashMap::new())
+            .expect_err("inconsistent generic method substitution is rejected");
+
+        // Named arguments bind by name: reordered generic call
+        // infers the same substitution, mismatches are caught on
+        // the named parameter, and a defaulted parameter may be
+        // skipped.
+        let named = "fn pair<T>(a: T, b: text) -> T:\n    return a\nlet n = pair(b = \"x\", a = 1)\nfn greet(name: text = \"World\", punct: text = \"!\") -> text:\n    return name + punct\nlet g = greet(punct = \"?\")\n";
+        validate_function_calls(named, Path::new("main.zp"), &HashMap::new())
+            .expect("reordered named arguments type-check");
+        for (source, needle) in [
+            (
+                "fn pair<T>(a: T, b: text) -> T:\n    return a\nlet n = pair(b = 2, a = 1)\n",
+                "argument 'b' for 'pair' expects text, got number",
+            ),
+            (
+                "fn add(a: number, b: number) -> number:\n    return a + b\nlet n = add(zzz = 1, aaa = 2)\n",
+                "unknown named argument: aaa",
+            ),
+            (
+                "fn add(a: number, b: number) -> number:\n    return a + b\nlet n = add(a = 1, a = 2)\n",
+                "duplicate named argument: a",
+            ),
+            (
+                "fn add(a: number, b: number = 2) -> number:\n    return a + b\nlet n = add(b = 1, 2)\n",
+                "positional argument cannot follow a named argument",
+            ),
+            (
+                "fn add(a: number, b: number = 2) -> number:\n    return a + b\nlet n = add(b = 1)\n",
+                "missing required argument: a",
+            ),
+        ] {
+            let error = validate_function_calls(source, Path::new("main.zp"), &HashMap::new())
+                .expect_err("invalid named call must be rejected statically");
+            assert!(error.contains(needle), "{error}");
+        }
     }
 
     #[test]

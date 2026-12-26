@@ -1,6 +1,6 @@
 # Security Permissions — Runtime Contract
 
-Release line: v2.12.0 (B4 acceptance contract certified; shipped CLI
+Release line: v2.13.0 (B4 acceptance contract certified; shipped CLI
 က Rust reference ဖြစ်နေဆဲ၊ `self_hosted=false`)။
 
 ## 1. Restricted mode

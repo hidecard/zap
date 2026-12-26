@@ -1,10 +1,10 @@
 # Zepa Agent SDK — tool, permission, audit
 
-SDKs v0.2.0 live: `npm install @zepalang/sdk` · `pip install zepa-sdk` · `cargo add zepa-sdk` · `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` (wrap the `zepa` v2.12.0 CLI; binary not bundled).
+SDKs v0.2.0 live: `npm install @zepalang/sdk` · `pip install zepa-sdk` · `cargo add zepa-sdk` · `go get github.com/ZepaLang-Dev/zepa-sdk-go@v0.2.0` (wrap the `zepa` v2.13.0 CLI; binary not bundled).
 
 Error handling (exit codes, `--json` envelope, missing binary): [SDK_ERROR_HANDLING_EN.md](SDK_ERROR_HANDLING_EN.md).
 
-Release line: v2.12.0 (B4 acceptance-contract certified;
+Release line: v2.13.0 (B4 acceptance-contract certified;
 `self_hosted=false`, shipped CLI is the Rust reference).
 
 ## 1. Tool contract

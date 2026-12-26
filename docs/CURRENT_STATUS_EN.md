@@ -1,10 +1,10 @@
 # Zepa Current Status
 
 **Status label:** active
-**Latest release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20 on master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
-**Current release line:** v2.12.0
+**Release prepared:** v2.13.0 (pending master CI verdict + tag; latest published [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20 on master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
+**Current release line:** v2.13.0
 **Bootstrap stage:** B4 certified (acceptance-contract scope; re-earned under Zepa name, CI #1231 20/20; Rust remains reference owner)
-**Last updated:** 2026-12-26 (master `ff1aaa2`; package registry live with test/json/log 0.1.0; B4 re-earned under Zepa name 2026-12-25, full-evidence CI #1231 20/20 on `32e80f9`; genuine Zap-era evidence: CI run 50457457324)
+**Last updated:** 2026-12-26 (master `3efc789`; package registry live with test/json/log/sqlite/jwt 0.1.0 (sqlite/jwt need v2.13.0); B4 re-earned under Zepa name 2026-12-25, full-evidence CI #1231 20/20 on `32e80f9`; genuine Zap-era evidence: CI run 50457457324)
 **Roadmap phase:** Phase 0 — self-hosting and B4 certification; later AI-native phases remain planned and are not represented as completed product capability.
 
 > Zepa is a Rust reference/native implementation. The Zepa lexer, parser, type-checker, and typed-IR work under `bootstrap/` remains provisional and corpus-limited. Recent B4 work has migrated bounded Zepa-owned runtime/lowering slices for numeric and generic collections, strings, options/errors, locals, function frames, and closure captures. A new `driver_compile_c_source()` path now promotes, lowers, validates, and emits C through the Zepa-owned backend, with a dedicated CI gate. B4 was **certified within its acceptance-contract scope** (see "B4 status" below): first earned under the former Zap name in CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324), re-earned under the Zepa name in full-evidence CI #1231 (20/20, master `32e80f9`, 2026-12-25) with genuine seed evidence on Linux, Windows, and macOS. Full production compiler ownership beyond that scope remains incomplete and Rust remains reference owner.
@@ -23,7 +23,7 @@ The attached AI-native roadmap is adopted as the repository-level sequence: Phas
   SHA-256-checksummed `.pkg` artifacts, `zepa >=2.12.0`.
 - **Signing pending:** index is checksum-verified only; maintainer
   `index.json.asc` signing is not done, so signature verification is not claimed.
-- **CLI commands on master, not in v2.12.0:** `zepa search`/`info`/`add`
+- **CLI commands in v2.13.0 (not in v2.12.0):** `zepa search`/`info`/`add`
   (resolve + lock + install, permission prompt)/`remove`/`clean`/
   `publish --dry-run` plus `.pkg` extraction and import resolution landed
   on master (mega-batch, locally verified cargo test 402 passed / clippy
@@ -31,6 +31,20 @@ The attached AI-native roadmap is adopted as the repository-level sequence: Phas
   are **not in released v2.12.0**.
   Resolver backtracking and `ZEPA_OFFLINE` parsing fixes are on master
   (`ff1aaa2`) but likewise not in the v2.12.0 binary.
+- **Typed IR (next-14, in v2.13.0):** reference typed-IR `inferred_type` now
+  resolves homogeneous `list<T>`/`map<text,T>` (heterogeneous stays
+  `list<any>`/`map<text,any>`), earlier declarations, function return
+  types, indexing, conditionals (incl. `option<T>`), and bool-only
+  `and`/`or`; assignments carry `inferred_type` too. Owned
+  `inferred_type_for` no longer defaults names/calls to `number`
+  (unknown instead) and checks every map entry. Nested-block typed-IR
+  nodes and member/await inference remain partial.
+- **try/except runtime errors (in v2.13.0):** `try` now also catches
+  runtime/builtin errors (e.g. `from_json` on invalid JSON, division by
+  zero, failed `assert`), binding the message text; previously only
+  `raise` was catchable, which broke the json package's
+  `json_is_valid`/`json_decode_or`. Internal errors and resource-limit
+  exhaustion still propagate. Seed-VM parity is a follow-up.
 - **Community:** good-first issues #37–#46 bodies refreshed; new batch
   #49–#58 opened (docs/examples/tests/MM translation); roadmap update posted
   in [Discussion #28](https://github.com/hidecard/zepa/discussions/28).
@@ -135,9 +149,12 @@ B4 certification closes the bootstrap acceptance contract; it does not make Zepa
 
 - Diagnostics parity: embedded parser/lexer `at L:C` spans now surface as CLI JSON/LSP line/column (not pinned 1:1); lexer failures classify `SyntaxError`/`ZEPA-SYNTAX-001`; parity gate covers missing bracket, unterminated string, invalid integer, return mismatch, call arity.
 - Type inference (next-12): parameters are in scope for call checking, unary/comparison returns infer, map literals infer from every entry (`{}` takes context type), nested `map<text,map<...>>` index types parse fully, and `is_some(m) or flag` no longer unsoundly narrows.
+- Generic methods + named arguments (next-17): class registration keeps method type parameters and the method binder substitutes them like generic functions (previously every generic method call failed at runtime); `export`/visibility/`async` headers are visible to the static checker; named call arguments bind by parameter name statically (reordered generic calls infer the same substitution, defaults may be skipped, unknown/duplicate/positional-after-named/missing-required match runtime wording).
 - Guest builtins: crypto `sha256`/`hmac_sha256`/`hmac_sha256_base64url`/`base64url_encode`/`base64url_decode`/`constant_time_equals` (pure text, JWT HS256 ready) and SQLite `db_open`/`db_exec`/`db_query`/`db_close` (capability-gated, workspace-confined paths, bound parameters, authorizer + caps, fail-closed in browser build) — unblocks `sqlite`/`jwt` packages. `stdlib_catalog` entries still held for Smith go-ahead.
 - **P0 — Compiler correctness:** arbitrary-program parser completeness, complete type inference (incl. generic semantics), general typed-IR production, diagnostic parity with the Rust reference.
   - Owned-parser nesting parity (next-11): the 64-level cap now also covers block (indentation) and generic type-annotation (`list<...>`) nesting in `bootstrap/b1/parser.zp`, and the canonical `parse_general` entry point runs the nesting diagnostic instead of bypassing it; messages match the Rust reference (`block nesting too deep`, `type annotation nesting too deep`). Expression-chain length and direct sequence/token entry points remain deferred.
+  - Parser arbitrary completeness (next-15): the Rust reference now parses `elif` chains (desugared to nested `if`, capped at 256 branches, matching the owned parser's node shape) instead of rejecting them with a misleading token error; bare reserved keywords (`say`, `import`, `let`, ...) and malformed unquoted import paths (`import 123`) are syntax diagnostics instead of `check`-valid undefined names; the postfix chain cap now accepts exactly 256 links like the binary chain. Owned parser: flat operator/postfix chains and `elif` runs are capped at 256 in `nesting_diagnostic`, and comment-line filtering is iterative instead of recursing per source line. Direct sequence/token entry points remain deferred.
+  - Owned-parser delimiter diagnostics (next-16): `delimiter_diagnostics` is stack-based, so mismatched pairs (`([)]`, `{"a": [1}]`) and unclosed braces are diagnostics instead of silent accepts; spans are expression-relative like the Rust reference (`expected ']' at 1:6`, `expected ')' at 1:7`, `expected '}' at 1:8`) instead of the old hard-coded 1:6/1:4, and unmatched closers report `expected expression, got RBracket/RBrace/RParen`. Gate: `scripts/bootstrap/verify_b1_delimiter_diagnostics.sh` (not yet CI-wired; workflow change is Browser-direct).
 - **P1 — Runtime/package reliability:** VM semantic completeness beyond opcode coverage, package/build ownership, reproducible compiler builds, native release assets populated for v2.11.19.
 - **P2 — AI-native interfaces and stdlib:** versioned machine-readable diagnostics (`zepa check --json` schema), project inspection, permission-aware agent tools with audit logs; `stdlib_catalog` only after its own go-ahead, test plan, and compatibility requirements.
 - **P3 — Real-world validation and community:** CLI/database/Web applications built in Zepa, then adoption work. The Web framework stays set aside until the language work is further along.

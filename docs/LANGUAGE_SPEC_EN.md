@@ -1,4 +1,4 @@
-**Current release line:** v2.12.0
+**Current release line:** v2.13.0
 # Zepa Language Specification
 
 **Purpose:** Canonical normative owner for Zepa syntax, typing, runtime behavior, diagnostics, compatibility, and version decisions.

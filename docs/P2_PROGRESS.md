@@ -1,6 +1,6 @@
 # Zepa P2 Progress — Ecosystem Foundation
 
-**Current release line:** v2.12.0
+**Current release line:** v2.13.0
 
 ## Current status
 

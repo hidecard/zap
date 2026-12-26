@@ -3337,81 +3337,180 @@ export fn while_else_diagnostic(source, source_name):
 
 export fn delimiter_diagnostics(tokens, source_name):
 
-    let bracket_depth = 0
+    # Stack-based matching: depth counters alone silently accepted
+    # mismatched pairs such as ([)] and unclosed braces. Columns are
+    # expression-relative (outermost opener = column 1), matching the
+    # reference parser spans instead of the old hard-coded 1:6 / 1:4.
 
-    let brace_depth = 0
+    let stack = ""
 
-    let paren_depth = 0
+    let base_line = 1
+
+    let base_column = 1
+
+    let boundary_line = 1
+
+    let boundary_end = 0
+
+    let last_line = 1
+
+    let last_column = 1
+
+    let expr_started = false
 
     for token in tokens:
 
         let kind = token["kind"]
 
-        if kind == "left_bracket":
+        let span_value = token["span"]
 
-            bracket_depth = bracket_depth + 1
+        last_line = span_value["line"]
 
-        else:
+        last_column = span_value["column"]
 
-            if kind == "right_bracket":
+        if stack == "" and expr_started == false:
 
-                if bracket_depth == 0:
+            if kind == "name" or kind == "number" or kind == "text" or kind == "left_bracket" or kind == "left_brace" or kind == "left_paren":
 
-                    let span_value = token["span"]
+                base_line = span_value["line"]
 
-                    let line = span_value["line"]
+                base_column = span_value["column"]
 
-                    let column = span_value["column"] - 4
+                expr_started = true
 
-                    let message = "expected expression, got RBracket at " + str(line) + ":" + str(column)
+        if kind == "left_bracket" or kind == "left_brace" or kind == "left_paren":
 
-                    return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": line, "message": message, "severity": "error", "source_name": source_name}
+            if kind == "left_bracket":
 
-                bracket_depth = bracket_depth - 1
+                stack = stack + "["
 
             else:
 
                 if kind == "left_brace":
 
-                    brace_depth = brace_depth + 1
+                    stack = stack + "{"
 
                 else:
 
-                    if kind == "right_brace":
+                    stack = stack + "("
 
-                        if brace_depth == 0:
+        else:
 
-                            let span_value = token["span"]
+            if kind == "right_bracket" or kind == "right_brace" or kind == "right_paren":
 
-                            return {"code": "ZEPA-SYNTAX-001", "column": span_value["column"], "help": "check the surrounding syntax and delimiters", "line": span_value["line"], "message": "unexpected closing brace", "severity": "error", "source_name": source_name}
+                if stack == "":
 
-                        brace_depth = brace_depth - 1
+                    let column = span_value["column"] - boundary_end
+
+                    if span_value["line"] != boundary_line or column < 1:
+
+                        column = span_value["column"]
+
+                    let closer_name = "RParen"
+
+                    if kind == "right_bracket":
+
+                        closer_name = "RBracket"
 
                     else:
 
-                        if kind == "left_paren":
+                        if kind == "right_brace":
 
-                            paren_depth = paren_depth + 1
+                            closer_name = "RBrace"
 
-                        else:
+                    let message = "expected expression, got " + closer_name + " at " + str(span_value["line"]) + ":" + str(column)
 
-                            if kind == "right_paren":
+                    return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": span_value["line"], "message": message, "severity": "error", "source_name": source_name}
 
-                                if paren_depth == 0:
+                let top = substring(stack, len(stack) - 1, len(stack))
 
-                                    let span_value = token["span"]
+                let matches = false
 
-                                    return {"code": "ZEPA-SYNTAX-001", "column": span_value["column"], "help": "check the surrounding syntax and delimiters", "line": span_value["line"], "message": "unexpected closing parenthesis", "severity": "error", "source_name": source_name}
+                if top == "[" and kind == "right_bracket":
 
-                                paren_depth = paren_depth - 1
+                    matches = true
 
-    if bracket_depth > 0:
+                if top == "{" and kind == "right_brace":
 
-        return {"code": "ZEPA-SYNTAX-001", "column": 6, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "expected ']' at 1:6", "severity": "error", "source_name": source_name}
+                    matches = true
 
-    if paren_depth > 0:
+                if top == "(" and kind == "right_paren":
 
-        return {"code": "ZEPA-SYNTAX-001", "column": 4, "help": "check the surrounding syntax and delimiters", "line": 1, "message": "unexpected token after expression at 1:4", "severity": "error", "source_name": source_name}
+                    matches = true
+
+                if matches == false:
+
+                    let expected = ")"
+
+                    if top == "[":
+
+                        expected = "]"
+
+                    else:
+
+                        if top == "{":
+
+                            expected = "}"
+
+                    let line = span_value["line"] - base_line + 1
+
+                    let column = span_value["column"]
+
+                    if span_value["line"] == base_line:
+
+                        column = span_value["column"] - base_column + 1
+
+                    let message = "expected '" + expected + "' at " + str(line) + ":" + str(column)
+
+                    return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": line, "message": message, "severity": "error", "source_name": source_name}
+
+                stack = substring(stack, 0, len(stack) - 1)
+
+        if kind == "equal" and stack == "":
+
+            boundary_line = span_value["line"]
+
+            boundary_end = span_value["column"] + span_value["length"]
+
+            expr_started = false
+
+        if kind == "name":
+
+            if token["value"] == "say" or token["value"] == "return":
+
+                boundary_line = span_value["line"]
+
+                boundary_end = span_value["column"] + span_value["length"]
+
+                expr_started = false
+
+    if stack != "":
+
+        let top = substring(stack, len(stack) - 1, len(stack))
+
+        let expected = ")"
+
+        if top == "[":
+
+            expected = "]"
+
+        else:
+
+            if top == "{":
+
+                expected = "}"
+
+        let line = last_line - base_line + 1
+
+        let column = last_column
+
+        if last_line == base_line:
+
+            column = last_column - base_column + 1
+
+        let message = "expected '" + expected + "' at " + str(line) + ":" + str(column)
+
+        return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "check the surrounding syntax and delimiters", "line": line, "message": message, "severity": "error", "source_name": source_name}
 
     return none
 
@@ -3656,6 +3755,14 @@ export fn nesting_diagnostic(tokens, source_name):
 
     let previous_end = 0
 
+    let elif_run = 0
+
+    let operator_chain = 0
+
+    let postfix_chain = 0
+
+    let last_token_line = 0
+
     for token in tokens:
 
         let kind = token["kind"]
@@ -3707,6 +3814,84 @@ export fn nesting_diagnostic(tokens, source_name):
             if angle_depth > 0:
 
                 angle_depth = angle_depth - 1
+
+        # Flat chains and elif runs (reference cap 256): an
+        # operator/postfix chain builds a left-deep tree and
+        # parse_elif_chain recurses per branch, so cap both
+        # here instead of overflowing during self-hosting.
+        # Chains reset at commas, clause separators, and new
+        # logical lines, so separate arguments, items, and
+        # statements never accumulate into one chain. An if
+        # at a line start resets the elif run, so separate
+        # if/elif groups never accumulate either.
+
+        let token_line = token["span"]["line"]
+
+        if token_line != last_token_line and depth == 0:
+
+            operator_chain = 0
+
+            postfix_chain = 0
+
+        if kind == "name" and token_line != last_token_line:
+
+            if token["value"] == "if":
+
+                elif_run = 0
+
+            if token["value"] == "elif":
+
+                elif_run = elif_run + 1
+
+        if kind == "comma" or kind == "colon" or kind == "equal":
+
+            operator_chain = 0
+
+            postfix_chain = 0
+
+        if kind == "name" and (token["value"] == "then" or token["value"] == "else"):
+
+            operator_chain = 0
+
+            postfix_chain = 0
+
+        if kind == "plus" or kind == "star" or kind == "slash" or kind == "percent" or kind == "and" or kind == "or" or kind == "equal_equal" or kind == "not_equal" or kind == "less" or kind == "greater" or kind == "less_equal" or kind == "greater_equal":
+
+            operator_chain = operator_chain + 1
+
+        if kind == "minus" and not is_unary:
+
+            operator_chain = operator_chain + 1
+
+        if kind == "dot" or kind == "question":
+
+            postfix_chain = postfix_chain + 1
+
+        if kind == "left_bracket" or kind == "left_paren":
+
+            if previous_kind == "right_bracket" or previous_kind == "right_paren" or previous_kind == "name" or previous_kind == "number" or previous_kind == "text":
+
+                postfix_chain = postfix_chain + 1
+
+        if elif_run > 256:
+
+            let span_value = token["span"]
+
+            return {"code": "ZEPA-SYNTAX-001", "column": span_value["column"], "help": "split the elif chain below 256 branches", "line": span_value["line"], "message": "elif chain too long at line " + str(span_value["line"]), "severity": "error", "source_name": source_name}
+
+        if operator_chain > 256 or postfix_chain > 256:
+
+            let span_value = token["span"]
+
+            let line = span_value["line"]
+
+            let column = span_value["column"]
+
+            let message = "expression chain too long at " + str(line) + ":" + str(column)
+
+            return {"code": "ZEPA-SYNTAX-001", "column": column, "help": "split the expression chain below 256 links", "line": line, "message": message, "severity": "error", "source_name": source_name}
+
+        last_token_line = token_line
 
         if angle_depth > 64:
 
@@ -4057,12 +4242,28 @@ export fn generic_header_diagnostic(lines, source_name):
 
 
 export fn parser_filter_comment_lines(lines, index, result):
-    if index >= len(lines):
-        return join(result, "\n")
-    let line = lines[index]
-    if starts_with(trim(line), "#"):
-        line = ""
-    return parser_filter_comment_lines(lines, index + 1, append(result, line))
+
+    # Iterative: recursing once per source line overflowed the
+    # host stack on a few-hundred-line source before any
+    # nesting diagnostic could run.
+
+    let filtered = result
+
+    let cursor = index
+
+    while cursor < len(lines):
+
+        let line = lines[cursor]
+
+        if starts_with(trim(line), "#"):
+
+            line = ""
+
+        filtered = append(filtered, line)
+
+        cursor = cursor + 1
+
+    return join(filtered, "\n")
 
 export fn parse_general(source, source_name):
 

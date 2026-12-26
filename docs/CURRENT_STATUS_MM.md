@@ -1,10 +1,10 @@
 # Zepa လက်ရှိအခြေအနေ
 
 **အခြေအနေ label:** active
-**Latest release:** [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20, master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
-**လက်ရှိ release line:** v2.12.0
+**Release prepared:** v2.13.0 (pending master CI verdict + tag; latest published [v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0) — first Zepa-named release (`zepa` binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract certification re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20, master `32e80f9`). Shipped CLI is the Rust reference (`self_hosted=false`). Previous release v2.11.19 (Zap-named assets, 2026-12-20; no macOS x64 archive).
+**လက်ရှိ release line:** v2.13.0
 **Bootstrap stage:** B4 certified (acceptance-contract scope; Rust က reference owner ဆက်ရှိ)
-**နောက်ဆုံး update:** 2026-12-26 (master `ff1aaa2`; package registry live — test/json/log 0.1.0; B4 ကို Zepa အမည်ဖြင့် 2026-12-25 ပြန်ရပြီး, full-evidence CI #1231 20/20 on `32e80f9`)
+**နောက်ဆုံး update:** 2026-12-26 (master `3efc789`; package registry live — test/json/log/sqlite/jwt 0.1.0 (sqlite/jwt အတွက် v2.13.0 လို); B4 ကို Zepa အမည်ဖြင့် 2026-12-25 ပြန်ရပြီး, full-evidence CI #1231 20/20 on `32e80f9`)
 
 > Zepa သည် Rust reference/native implementation ဖြစ်သည်။ `bootstrap/` အောက်ရှိ Zepa lexer၊ parser၊ type-checker နှင့် typed-IR အလုပ်များသည် provisional၊ corpus-limited ဖြစ်ဆဲဖြစ်သည်။ B4 အလုပ်များတွင် numeric/generic collection၊ string၊ option/error၊ locals၊ function frame နှင့် closure capture runtime/lowering slice များကို Zepa-owned အဖြစ် တိုးချဲ့ထားပါသည်။ `driver_compile_c_source()` လမ်းကြောင်းအသစ်သည် typed-IR promote၊ lower၊ validate နှင့် C emit ကို Zepa-owned backend ဖြင့် တိုက်ရိုက်လုပ်ဆောင်ပြီး သီးသန့် CI gate ပါဝင်လာပါသည်။ B4 ကို **acceptance-contract scope အတွင်း ယခင် certified** — re-earned under the Zepa name 2026-12-25 (full-evidence CI #1231, 20/20, master `32e80f9`) ရရှိခဲ့သည် (အောက်ပါ "B4 status" ကြည့်ပါ) — genuine seed evidence သည် Linux၊ Windows၊ macOS သုံးခုလုံးတွင် CI run [50457457324](https://github.com/hidecard/zepa/actions/runs/50457457324) ၌ အောင်မြင်ခဲ့သည်။ Full production compiler ownership သည် ထို scope အပြင် ဆက်လက်မပြီးသေးဘဲ Rust က reference owner ဆက်ရှိသည်။
 
@@ -27,6 +27,20 @@
   full-evidence CI verdict ပြီးမှ land မည်။ **Released v2.12.0 တွင် မပါသေးပါ။**
   Resolver backtracking နှင့် `ZEPA_OFFLINE` parsing fix များသည် master
   (`ff1aaa2`) တွင် ရှိသော်လည်း v2.12.0 binary တွင် မပါသေးပါ။
+- **Typed IR (next-14, v2.13.0 တွင် ပါ):** reference typed-IR `inferred_type` သည်
+  homogeneous `list<T>`/`map<text,T>` (heterogeneous ဆို `list<any>`/
+  `map<text,any>`)၊ ရှေ့ declaration၊ function return type၊ indexing၊
+  conditional (`option<T>` အပါအဝင်) နှင့် bool-only `and`/`or` တို့ကို
+  resolve လုပ်သည်။ Assignment တွင်လည်း `inferred_type` ပါသည်။ Owned
+  `inferred_type_for` သည် name/call ကို `number` ဟု မယူတော့ဘဲ unknown
+  ပြန်ပြီး map entry အားလုံးကို စစ်သည်။ Nested-block node နှင့်
+  member/await inference ကျန်သေးသည်။
+- **try/except runtime error (v2.13.0 တွင် ပါ):** `try` သည် runtime/builtin
+  error (ဥပမာ invalid JSON တွင် `from_json`၊ division by zero၊ assert fail)
+  ကိုလည်း ဖမ်းပြီး message text ကို bind လုပ်သည်။ အရင်က `raise` သာ
+  ဖမ်းနိုင်သဖြင့် json package ၏ `json_is_valid`/`json_decode_or` ပျက်ခဲ့သည်။
+  Internal error နှင့် resource-limit ကုန်ဆုံးမှုကတော့ ဆက် propagate ဖြစ်သည်။
+  Seed-VM parity က follow-up ဖြစ်သည်။
 - **Community:** good-first issue #37–#46 body ပြင်ပြီး၊ batch အသစ်
   #49–#58 ဖွင့်ပြီး (docs/examples/tests/MM translation)၊ roadmap update ကို
   [Discussion #28](https://github.com/hidecard/zepa/discussions/28) တွင် တင်ထားသည်။
@@ -129,9 +143,12 @@ B4 certification သည် bootstrap acceptance contract ကို ပိတ်�
 
 - Diagnostics parity: embedded parser/lexer `at L:C` span များသည် CLI JSON/LSP line/column အဖြစ် ပေါ်လာပြီ (1:1 မဟုတ်)၊ lexer failure များ `SyntaxError`/`ZEPA-SYNTAX-001` classify လုပ်ပြီး parity gate က missing bracket၊ unterminated string၊ invalid integer၊ return mismatch၊ call arity ကို cover လုပ်သည်။
 - Type inference (next-12): parameter များ call checking scope ထဲရောက်ပြီ၊ unary/comparison return infer လုပ်သည်၊ map literal entry အားလုံးမှ infer (`{}` context type ယူ)၊ nested map index type အပြည့်ဖတ်ပြီး `is_some(m) or flag` unsound narrowing ပိတ်ပြီး။
+- Generic method + named argument (next-17): class registration က method type parameter များကို ထိန်းပြီး method binder က generic function ကဲ့သို့ substitute လုပ်သည် (အရင်က generic method call တိုင်း runtime fail); `export`/visibility/`async` header များ static checker မြင်ရပြီး named argument များ parameter name ဖြင့် bind လုပ်သည် (reorder generic call substitution တူ၊ default skip ရ၊ unknown/duplicate/positional-after-named/missing-required runtime wording တူ)။
 - Guest builtins: crypto `sha256`/`hmac_sha256`/`hmac_sha256_base64url`/`base64url_encode`/`base64url_decode`/`constant_time_equals` (JWT HS256 အဆင်သင့်) နှင့် SQLite `db_open`/`db_exec`/`db_query`/`db_close` (capability-gated၊ workspace-confined၊ bound parameter၊ authorizer+caps၊ browser build fail-closed) — `sqlite`/`jwt` package unblock ဖြစ်ပြီ။ `stdlib_catalog` entry များ Smith go-ahead စောင့်ဆဲ။
 - **P0 — Compiler correctness:** arbitrary-program parser completeness၊ complete type inference (generic semantics အပါအဝင်)၊ general typed-IR production၊ Rust reference နှင့် diagnostic parity။
   - Owned-parser nesting parity (next-11): 64-level cap သည် `bootstrap/b1/parser.zp` တွင် block (indentation) နှင့် generic type-annotation (`list<...>`) nesting ကိုပါ ဖုံးအုပ်ပြီး canonical `parse_general` entry point သည် nesting diagnostic ကို bypass မလုပ်တော့ဘဲ run သည်။ Message များသည် Rust reference နှင့် ကိုက်ညီသည် (`block nesting too deep`, `type annotation nesting too deep`)။ Expression-chain length နှင့် direct sequence/token entry point များ deferred ကျန်ရှိသည်။
+  - Parser arbitrary completeness (next-15): Rust reference သည် `elif` chain များကို parse လုပ်နိုင်ပြီ (nested `if` အဖြစ် desugar, branch 256 cap, owned parser node shape နှင့် ကိုက်ညီ)။ Bare reserved keyword (`say`, `import`, `let` စသည်) နှင့် malformed unquoted import path (`import 123`) များသည် `check`-valid undefined name မဟုတ်တော့ဘဲ syntax diagnostic ဖြစ်သည်။ Postfix chain cap သည် binary chain ကဲ့သို့ link 256 အတိအကျ လက်ခံသည်။ Owned parser တွင် flat operator/postfix chain နှင့် `elif` run ကို `nesting_diagnostic` ၌ 256 cap လုပ်ပြီး comment-line filtering ကို source line တိုင်း recurse မလုပ်တော့ဘဲ iterative လုပ်ထားသည်။ Direct sequence/token entry point များ deferred ကျန်ရှိသည်။
+  - Owned-parser delimiter diagnostics (next-16): `delimiter_diagnostics` stack-based ဖြစ်ပြီး mismatched pair (`([)]`, `{"a": [1}]`) နှင့် unclosed brace များ silent accept မဟုတ်ဘဲ diagnostic ဖြစ်သည်။ Span များသည် hard-coded 1:6/1:4 အစား Rust reference ကဲ့သို့ expression-relative ဖြစ်ပြီး unmatched closer များသည် `expected expression, got RBracket/RBrace/RParen` ဟု report လုပ်သည်။ Gate: `scripts/bootstrap/verify_b1_delimiter_diagnostics.sh` (CI မချိတ်ရသေး)။
 - **P1 — Runtime/package reliability:** opcode coverage အပြင် VM semantic completeness၊ package/build ownership၊ reproducible compiler build၊ v2.11.19 native release asset များ ဖြည့်ခြင်း။
 - **P2 — AI-native interface နှင့် stdlib:** versioned machine-readable diagnostics (`zepa check --json` schema)၊ project inspection၊ audit log ပါသော permission-aware agent tool များ၊ `stdlib_catalog` သည် ၎င်း၏ go-ahead၊ test plan နှင့် compatibility requirement များ ပြီးမှသာ။
 - **P3 — Real-world validation နှင့် community:** Zepa ဖြင့် တည်ဆောက်သော CLI/database/Web application များ၊ ထို့နောက် adoption အလုပ်။ Language အလုပ် ပိုတိုးတက်လာသည်အထိ Web framework ကို ခဏဖယ်ထားသည်။

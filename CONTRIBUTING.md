@@ -6,7 +6,7 @@ applications, built and deployed as native binaries.
 
 ## Current status (read this first)
 
-- Latest release: **v2.12.0 — first Zepa-named release** (`zepa`
+- Latest release: **v2.13.0** (`zepa`
   binary; legacy `zap.toml`/`ZAP_*` fallbacks). B4 acceptance-contract
   certification was earned under the former Zap name (v2.11.19,
   Zap-named assets/binary); genuine seed evidence passed on Linux,

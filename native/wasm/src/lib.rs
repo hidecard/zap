@@ -17,6 +17,6 @@ pub fn zepa_wasm_version() -> String {
     format!(
         "zepa-wasm {} (zepa-native {})",
         env!("CARGO_PKG_VERSION"),
-        "2.12.0"
+        "2.13.0"
     )
 }

@@ -31,6 +31,83 @@ Zepa ၏ version အလိုက် ပြောင်းလဲမှုမျ�
 ### Documentation
 - TODO.md P0 follow-up "temporary file cleanup via trap + CI assertion" flipped from `[ ]` to `[x]`; the matching English/Myanmar current-status pages were updated to mention the new cleanliness gate.
 
+## [2.13.0] - 2026-12-26
+
+Package-registry release ဖြစ်သည်။ Zepa တွင် အလုပ်လုပ်သော registry CLI
+နှင့် `.pkg` package extraction/import ရရှိလာပြီး ပထမဆုံး package များ
+ပါဝင်သော live registry က ထောက်ပံ့ထားသည်။ ထို့အပြင်
+compiler-maturity phase မှ parser၊ type-inference၊ diagnostics နှင့်
+guest-builtin လုပ်ငန်းများ ပါဝင်သည်။
+
+### Package registry / CLI
+- Registry CLI: `zepa search`, `info`, `add`, `remove`,
+  `clean` နှင့် `publish --dry-run` (upload မလုပ်ဘဲ publish ကို
+  စစ်ဆေးခြင်း)။
+- `.pkg` archive များကို extract လုပ်ပြီး import လုပ်နိုင်ပြီဖြစ်သဖြင့်
+  fetch လုပ်ထားသော package ၏ module များကို project မှ
+  သုံးနိုင်သည်။
+- Live registry: official package ငါးခု — `test`, `json`, `log`,
+  `sqlite`, `jwt` (0.1.0) — ကို publish လုပ်ထားပြီး CLI ဖြင့် fetch
+  လုပ်နိုင်သည် (`sqlite`/`jwt` အတွက် `zepa >=2.13.0` လိုသည်)။
+- Package signing **ကျန်သေးသည်**။ Registry package များကို
+  လက်မှတ်မထိုးရသေးဘဲ ဤ release တွင် ထိုးပြီးဟု မဆိုပါ။
+
+### Language / runtime
+- Parser nesting guard: 64-level nesting cap သည် owned parser တွင်
+  block (indentation) နှင့် generic type-annotation (`list<...>`)
+  nesting ကိုပါ ဖုံးအုပ်လာပြီး canonical `parse_general` entry point
+  သည် nesting diagnostic ကို ကျော်မသွားဘဲ ပြေးစေသည်။ Message များသည်
+  Rust reference နှင့် တူညီသည် (`block nesting too deep`,
+  `type annotation nesting too deep`)။
+- Type-inference ပြင်ဆင်ချက်များ: parameter များသည် call checking
+  scope တွင် ရှိလာပြီး unary/comparison return များ infer ဖြစ်လာသည်။
+  Map literal များသည် entry တိုင်းမှ infer လုပ်ပြီး (`{}` သည် context
+  type ကို ယူသည်) nested `map<text,map<...>>` index type များ
+  အပြည့်အစုံ parse ဖြစ်လာကာ `is_some(m) or flag` သည် unsound
+  narrowing မဖြစ်တော့ပါ။
+- Diagnostics parity: embedded parser/lexer `at L:C` span များသည် CLI
+  JSON/LSP line/column အဖြစ် ပေါ်လာပြီ (1:1 တွင် ပိတ်မထားတော့ပါ)။
+  Lexer failure များကို `SyntaxError`/`ZEPA-SYNTAX-001` အဖြစ်
+  ခွဲခြားပြီး parity gate သည် missing bracket, unterminated string,
+  invalid integer, return mismatch နှင့် call arity တို့ကို ဖုံးအုပ်သည်။
+- Typed IR: `inferred_type` သည် homogeneous `list<T>`/`map<text,T>`
+  (heterogeneous ဖြစ်ပါက `list<any>`/`map<text,any>` အတိုင်းထား)၊
+  ရှေ့မှ declaration များ၊ function return type များ၊ indexing၊
+  conditional (`option<T>` အပါအဝင်) နှင့် propagation တို့ကို resolve
+  လုပ်လာပြီး assignment များတွင်ပါ `inferred_type` ပါလာသည်။
+  `and`/`or` သည် bool operand များအတွက်သာ `bool` infer လုပ်ပြီး
+  owned producer သည် `number` အစား unknown default သုံးကာ map entry
+  တိုင်းကို စစ်သည်။ Nested-block/member/await inference partial ဖြစ်သည်။
+- Guest builtin — SQLite: `db_open` / `db_exec` / `db_query` /
+  `db_close` (capability-gated၊ workspace-confined path၊ bound
+  parameter၊ authorizer နှင့် cap များ၊ browser build တွင်
+  fail-closed)။
+- Guest builtin — crypto: `sha256`, `hmac_sha256`,
+  `hmac_sha256_base64url`, `base64url_encode`, `base64url_decode` နှင့်
+  `constant_time_equals` (pure text၊ JWT HS256 အဆင်သင့်)။ SQLite
+  builtin များနှင့်အတူ `sqlite`/`jwt` package များကို unblock
+  ဖြစ်စေသည်။
+
+- Parser completeness + delimiter diagnostics: Rust reference တွင် `elif` chain parse ရပြီ (branch 256 cap)။ Bare reserved keyword နှင့် malformed unquoted import path များသည် syntax diagnostic ဖြစ်သည်။ Owned parser တွင် flat-chain/`elif` cap (256) နှင့် stack-based delimiter diagnostic ပါပြီး mismatched/unclosed delimiter များကို silent accept မလုပ်တော့ပါ။
+- try/except သည် `raise` သာမက runtime/builtin error (invalid JSON၊ division by zero၊ failed `assert`) ကိုပါ ဖမ်းသည်။ Resource limit များသည် ဆက်လက် propagate ဖြစ်သည်။
+- Generic method များ run ရပြီ (method type parameter များကို generic function ကဲ့သို့ substitute လုပ်သည်)။ Named argument များကို static checking တွင် parameter name ဖြင့် bind လုပ်သည်။
+### B4 / CI
+- Zap အမည်ဖြင့် (v2.11.19) ပထမရရှိခဲ့ပြီး v2.12.0 အတွက် အချိန်မီ
+  ပြန်မရရှိခဲ့သော B4 acceptance-contract certification ကို Zepa
+  အမည်ဖြင့် ပြန်ရရှိပြီ ဖြစ်သည်။ Full-evidence CI #1231 သည်
+  **20/20** အောင်မြင်ခဲ့ပြီး (0 failed / 0 cancelled / 0 skipped)
+  Linux, Windows, macOS တို့တွင် B4 platform evidence ပါဝင်ကာ
+  full-evidence CI #1257 သည်လည်း **20/20** ထပ်မံ အောင်မြင်ခဲ့သည်။
+
+### ရိုးသားစွာ ဖော်ပြချက်
+- B4 certification သည် B4 acceptance contract ကိုသာ ဖုံးအုပ်ပြီး
+  production Zepa-only ownership ကို မဆိုလိုပါ။ Shipped CLI သည် Rust
+  reference ပင် ဖြစ်သည်။ `self_hosted=false`။ Zepa သည် မိမိကိုယ်ကို
+  မတည်ဆောက်နိုင်သေးပါ။
+- Package signing ကျန်သေးသည် (အထက်တွင် ကြည့်ပါ)။ Guest builtin
+  အသစ်များအတွက် `stdlib_catalog` entry များသည် သီးခြား go-ahead
+  စောင့်ဆိုင်းဆဲ ဖြစ်သည်။
+
 ## [2.12.0] - 2026-12-23
 
 **Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည်။ အရင် Zap ဟု ခေါ်သော language ကို

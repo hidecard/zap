@@ -1,6 +1,6 @@
 # Parser fuzz corpus
 
-Release line: v2.12.0
+Release line: v2.13.0
 
 ## 1. Contract
 Source bytes ဘာပဲဖြစ်ဖြစ် `zepa check --json <project>` က မြန်မြန်

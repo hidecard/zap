@@ -1,4 +1,7 @@
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, HashMap},
+    path::Path,
+};
 
 use serde_json::{json, Value as JsonValue};
 
@@ -108,80 +111,202 @@ pub(crate) fn typed_ir_json(path: &Path) -> ZepaResult<String> {
 }
 
 fn typed_ir_program(program: &Program) -> JsonValue {
-    obj(vec![(
-        "nodes",
-        JsonValue::Array(program.statements.iter().map(typed_ir_statement).collect()),
-    )])
+    // Function return types are collected first so calls can resolve
+    // regardless of declaration order; variables resolve sequentially.
+    let mut functions: HashMap<String, String> = HashMap::new();
+    for statement in &program.statements {
+        if let Stmt::Function {
+            name,
+            return_type: Some(return_type),
+            ..
+        } = &statement.node
+        {
+            functions.insert(name.clone(), return_type.clone());
+        }
+    }
+    let mut variables: HashMap<String, String> = HashMap::new();
+    let mut nodes = Vec::new();
+    for statement in &program.statements {
+        nodes.push(typed_ir_statement(statement, &variables, &functions));
+        match &statement.node {
+            Stmt::Declaration {
+                name,
+                annotation,
+                value,
+                ..
+            } => {
+                let ty = annotation
+                    .clone()
+                    .unwrap_or_else(|| inferred_expr_type(value, &variables, &functions));
+                variables.insert(name.clone(), ty);
+            }
+            Stmt::Assignment { name, value } => {
+                let ty = inferred_expr_type(value, &variables, &functions);
+                if ty != "unknown" {
+                    variables.insert(name.clone(), ty);
+                }
+            }
+            _ => {}
+        }
+    }
+    obj(vec![("nodes", JsonValue::Array(nodes))])
 }
 
-fn typed_ir_statement(statement: &Spanned<Stmt>) -> JsonValue {
+fn typed_ir_statement(
+    statement: &Spanned<Stmt>,
+    variables: &HashMap<String, String>,
+    functions: &HashMap<String, String>,
+) -> JsonValue {
     let mut fields = match stmt_json(statement) {
         JsonValue::Object(fields) => fields,
         _ => unreachable!("statement serializer must return an object"),
     };
-    if let Stmt::Declaration {
-        annotation, value, ..
-    } = &statement.node
-    {
-        fields.insert(
-            "inferred_type".into(),
-            json!(annotation
-                .clone()
-                .unwrap_or_else(|| inferred_expr_type(value).to_string())),
-        );
+    match &statement.node {
+        Stmt::Declaration {
+            annotation, value, ..
+        } => {
+            fields.insert(
+                "inferred_type".into(),
+                json!(annotation
+                    .clone()
+                    .unwrap_or_else(|| { inferred_expr_type(value, variables, functions) })),
+            );
+        }
+        Stmt::Assignment { value, .. } => {
+            fields.insert(
+                "inferred_type".into(),
+                json!(inferred_expr_type(value, variables, functions)),
+            );
+        }
+        _ => {}
     }
     fields.insert("ir_schema_version".into(), json!(TYPED_IR_SCHEMA_VERSION));
     JsonValue::Object(fields)
 }
 
-fn inferred_expr_type(expression: &Spanned<Expr>) -> &'static str {
+fn homogeneous(types: &[String]) -> Option<String> {
+    let first = types.first()?;
+    if first == "unknown" || types.iter().any(|ty| ty != first) {
+        return None;
+    }
+    Some(first.clone())
+}
+
+/// Split `list<T>` / `map<text,T>` payloads without truncating nested
+/// generics at inner commas.
+fn generic_payload<'a>(ty: &'a str, head: &str) -> Option<&'a str> {
+    ty.strip_prefix(head)?.strip_suffix('>')
+}
+
+fn inferred_expr_type(
+    expression: &Spanned<Expr>,
+    variables: &HashMap<String, String>,
+    functions: &HashMap<String, String>,
+) -> String {
+    let infer = |expr: &Spanned<Expr>| inferred_expr_type(expr, variables, functions);
     match &expression.node {
-        Expr::Literal(Literal::Number(_)) => "number",
-        Expr::Literal(Literal::Text(_)) => "text",
-        Expr::Literal(Literal::Bool(_)) => "bool",
-        Expr::Literal(Literal::None) => "none",
-        Expr::List(_) => "list<any>",
-        Expr::Map(_) => "map<any, any>",
-        Expr::Name(_) => "unknown",
+        Expr::Literal(Literal::Number(_)) => "number".into(),
+        Expr::Literal(Literal::Text(_)) => "text".into(),
+        Expr::Literal(Literal::Bool(_)) => "bool".into(),
+        Expr::Literal(Literal::None) => "none".into(),
+        Expr::List(values) => {
+            let types: Vec<String> = values.iter().map(&infer).collect();
+            match homogeneous(&types) {
+                Some(element) => format!("list<{element}>"),
+                None => "list<any>".into(),
+            }
+        }
+        Expr::Map(entries) => {
+            if entries.is_empty() {
+                return "map<text,any>".into();
+            }
+            let keys_text = entries.iter().all(|(key, _)| infer(key) == "text");
+            let types: Vec<String> = entries.iter().map(|(_, value)| infer(value)).collect();
+            match (keys_text, homogeneous(&types)) {
+                (true, Some(value)) => format!("map<text,{value}>"),
+                (true, None) => "map<text,any>".into(),
+                _ => "unknown".into(),
+            }
+        }
+        Expr::Name(name) => variables
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| "unknown".into()),
         Expr::Unary { op, value } => match op {
-            UnaryOp::Not => "bool",
-            UnaryOp::Negate if inferred_expr_type(value) == "number" => "number",
-            UnaryOp::Negate => "unknown",
+            UnaryOp::Not => "bool".into(),
+            UnaryOp::Negate if infer(value) == "number" => "number".into(),
+            UnaryOp::Negate => "unknown".into(),
         },
-        Expr::Binary { left, op, right } => match op {
-            BinaryOp::Equal
-            | BinaryOp::NotEqual
-            | BinaryOp::Less
-            | BinaryOp::Greater
-            | BinaryOp::LessEqual
-            | BinaryOp::GreaterEqual
-            | BinaryOp::And
-            | BinaryOp::Or => "bool",
-            BinaryOp::Add
-            | BinaryOp::Subtract
-            | BinaryOp::Multiply
-            | BinaryOp::Divide
-            | BinaryOp::Remainder
-                if inferred_expr_type(left) == "number"
-                    && inferred_expr_type(right) == "number" =>
-            {
-                "number"
+        Expr::Binary { left, op, right } => {
+            let (left_ty, right_ty) = (infer(left), infer(right));
+            match op {
+                BinaryOp::Equal
+                | BinaryOp::NotEqual
+                | BinaryOp::Less
+                | BinaryOp::Greater
+                | BinaryOp::LessEqual
+                | BinaryOp::GreaterEqual => "bool".into(),
+                BinaryOp::And | BinaryOp::Or => {
+                    if left_ty == "bool" && right_ty == "bool" {
+                        "bool".into()
+                    } else {
+                        "unknown".into()
+                    }
+                }
+                BinaryOp::Add if left_ty == right_ty && left_ty != "unknown" => left_ty,
+                BinaryOp::Subtract
+                | BinaryOp::Multiply
+                | BinaryOp::Divide
+                | BinaryOp::Remainder
+                    if left_ty == "number" && right_ty == "number" =>
+                {
+                    "number".into()
+                }
+                _ => "unknown".into(),
             }
-            BinaryOp::Add
-                if inferred_expr_type(left) == "text" && inferred_expr_type(right) == "text" =>
-            {
-                "text"
+        }
+        Expr::Conditional {
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            let (then_ty, else_ty) = (infer(then_branch), infer(else_branch));
+            if then_ty == else_ty && then_ty != "unknown" {
+                then_ty
+            } else if then_ty == "none" && else_ty != "unknown" {
+                format!("option<{else_ty}>")
+            } else if else_ty == "none" && then_ty != "unknown" {
+                format!("option<{then_ty}>")
+            } else {
+                "unknown".into()
             }
-            BinaryOp::Add
-            | BinaryOp::Subtract
-            | BinaryOp::Multiply
-            | BinaryOp::Divide
-            | BinaryOp::Remainder => "unknown",
+        }
+        Expr::Call { callee, .. } => match &callee.node {
+            Expr::Name(name) => functions
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| "unknown".into()),
+            _ => "unknown".into(),
         },
-        Expr::Conditional { .. } => "unknown",
-        Expr::Call { .. } | Expr::Await(_) => "unknown",
-        Expr::Propagate(_) => "unknown",
-        Expr::Member { .. } | Expr::Index { .. } => "unknown",
+        Expr::Index { target, .. } => {
+            let target_ty = infer(target);
+            if let Some(element) = generic_payload(&target_ty, "list<") {
+                element.to_string()
+            } else if let Some(value) = generic_payload(&target_ty, "map<text,") {
+                value.to_string()
+            } else {
+                "unknown".into()
+            }
+        }
+        Expr::Propagate(value) => {
+            let inner = infer(value);
+            generic_payload(&inner, "result<")
+                .and_then(|payload| payload.rsplit_once(',').map(|(ok, _)| ok.trim()))
+                .or_else(|| generic_payload(&inner, "option<"))
+                .map(str::to_string)
+                .unwrap_or_else(|| "unknown".into())
+        }
+        Expr::Await(_) | Expr::Member { .. } => "unknown".into(),
     }
 }
 
@@ -682,6 +807,35 @@ mod tests {
         assert_eq!(artifact["nodes"][0]["ir_schema_version"], 1);
         assert_eq!(artifact["nodes"][0]["inferred_type"], "number");
         assert_eq!(artifact["nodes"][0]["kind"], "declaration");
+    }
+
+    #[test]
+    fn typed_ir_infers_collections_names_calls_and_conditionals() {
+        let source = "fn score(x: number) -> number:\n    return x\nlet nums = [1, 2]\nlet mixed = [1, \"x\"]\nlet table = {\"a\": 1, \"b\": 2}\nlet hetero = {\"a\": 1, \"b\": \"x\"}\nlet total = nums[0] + score(7)\nlet label = \"a\" + \"b\"\nlet picked = if total > 0 then total else 0\nlet maybe = if total > 0 then none else total\nlet flag = true and false\nlet bad_logic = 1 and 2\nnums = [3, 4]\n";
+        let program = crate::ast::parse_program(source).expect("parse");
+        let artifact = typed_ir_program(&program);
+        let types: Vec<&str> = artifact["nodes"]
+            .as_array()
+            .expect("nodes")
+            .iter()
+            .filter_map(|node| node["inferred_type"].as_str())
+            .collect();
+        assert_eq!(
+            types,
+            vec![
+                "list<number>",
+                "list<any>",
+                "map<text,number>",
+                "map<text,any>",
+                "number",
+                "text",
+                "number",
+                "option<number>",
+                "bool",
+                "unknown",
+                "list<number>",
+            ]
+        );
     }
 
     #[test]

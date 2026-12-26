@@ -146,12 +146,26 @@ export fn inferred_type_for(expression):
         return "bool"
     if value == "none":
         return "none"
+    if starts_with(value, "not "):
+        return "bool"
+    if contains(value, " == ") or contains(value, " != ") or contains(value, " <= ") or contains(value, " >= ") or contains(value, " < ") or contains(value, " > "):
+        return "bool"
+    if contains(value, " and ") or contains(value, " or "):
+        let parts = split(value, " and ")
+        if len(parts) < 2:
+            parts = split(value, " or ")
+        for part in parts:
+            if inferred_type_for(part) != "bool":
+                return "unknown"
+        return "bool"
     if starts_with(value, "["):
         let inner = trim(substring(value, 1, len(value) - 1))
         if inner == "":
             return "list<any>"
         let parts = split(inner, ",")
         let element_type = inferred_type_for(parts[0])
+        if element_type == "unknown":
+            return "list<any>"
         for part in parts:
             if inferred_type_for(part) != element_type:
                 return "list<any>"
@@ -159,12 +173,31 @@ export fn inferred_type_for(expression):
     if starts_with(value, "{"):
         let inner = trim(substring(value, 1, len(value) - 1))
         if inner == "":
-            return "map<any,any>"
-        let pair = split(inner, ":")
-        if len(pair) == 2:
-            return "map<text," + inferred_type_for(pair[1]) + ">"
-        return "map<any,any>"
-    return "number"
+            return "map<text,any>"
+        let value_type = "unknown"
+        for item in split(inner, ","):
+            let pair = split(item, ":")
+            if len(pair) != 2:
+                return "map<text,any>"
+            let item_type = inferred_type_for(pair[1])
+            if value_type == "unknown":
+                value_type = item_type
+            else:
+                if item_type != value_type:
+                    return "map<text,any>"
+        if value_type == "unknown":
+            return "map<text,any>"
+        return "map<text," + value_type + ">"
+    if typed_ir_number_literal(value):
+        return "number"
+    if contains(value, " + "):
+        let parts = split(value, " + ")
+        if len(parts) == 2:
+            let left_type = inferred_type_for(parts[0])
+            if left_type != "unknown" and left_type == inferred_type_for(parts[1]):
+                return left_type
+        return "unknown"
+    return "unknown"
 
 export fn generic_parameters(signature):
     let parts = split(trim(signature), "<")

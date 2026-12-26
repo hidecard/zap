@@ -29,6 +29,76 @@
 - Rewrote `scripts/bootstrap/assert_clean_repo_root.sh` to use the same before/after diff: snapshots `.zepa-*` files at run start, executes the primary+secondary subsets and the forced-failure path, and only flags files appearing in the AFTER snapshot but not in the BEFORE snapshot. The gate now stays correct in environments where `zepa lsp` creates its own scratch files. A mid-run planted-file negative test confirmed the gate still detects real leaks and exits nonzero.
 - Wired the two new P0 release-hygiene gates (`scripts/bootstrap/assert_clean_repo_root.sh` and `scripts/bootstrap/run_zepa_refactor_smoke.sh`) into `.github/workflows/ci.yml` so they run on every push and PR alongside `scripts/test_validate_release_version.sh`.
 
+## [2.13.0] - 2026-12-26
+
+Package-registry release. Zepa gains a working registry CLI and `.pkg`
+package extraction/import, backed by a live registry with its first
+packages, plus parser, type-inference, diagnostics, and guest-builtin
+work from the compiler-maturity phase.
+
+### Package registry / CLI
+- Registry CLI: `zepa search`, `info`, `add`, `remove`,
+  `clean`, and `publish --dry-run` (validate a publish without
+  uploading).
+- `.pkg` archives can now be extracted and imported, so a fetched
+  package's modules are usable from a project.
+- Live registry: five official packages — `test`, `json`, `log`,
+  `sqlite`, and `jwt` (0.1.0) — are published and fetchable through
+  the CLI (`sqlite`/`jwt` require `zepa >=2.13.0`).
+- Package signing is **pending**; registry packages are not yet signed
+  and this release does not claim otherwise.
+
+### Language / runtime
+- Parser nesting guard: the 64-level nesting cap now also covers block
+  (indentation) and generic type-annotation (`list<...>`) nesting in
+  the owned parser, and the canonical `parse_general` entry point runs
+  the nesting diagnostic instead of bypassing it. Messages match the
+  Rust reference (`block nesting too deep`,
+  `type annotation nesting too deep`).
+- Type-inference fixes: parameters are in scope for call checking,
+  unary/comparison returns infer, map literals infer from every entry
+  (`{}` takes the context type), nested `map<text,map<...>>` index
+  types parse fully, and `is_some(m) or flag` no longer unsoundly
+  narrows.
+- Diagnostics parity: embedded parser/lexer `at L:C` spans now surface
+  as CLI JSON/LSP line/column (not pinned 1:1); lexer failures classify
+  as `SyntaxError`/`ZEPA-SYNTAX-001`; the parity gate covers missing
+  bracket, unterminated string, invalid integer, return mismatch, and
+  call arity.
+- Typed IR: `inferred_type` resolves homogeneous
+  `list<T>`/`map<text,T>` (heterogeneous stays `list<any>`/
+  `map<text,any>`), earlier declarations, function return types,
+  indexing, conditionals (incl. `option<T>`), and propagation;
+  assignments carry `inferred_type`; `and`/`or` infer `bool` only for
+  bool operands; the owned producer defaults unknown instead of
+  `number` and checks every map entry. Nested-block/member/await
+  inference remains partial.
+- Guest builtins — SQLite: `db_open` / `db_exec` / `db_query` /
+  `db_close` (capability-gated, workspace-confined paths, bound
+  parameters, authorizer and caps, fail-closed in the browser build).
+- Guest builtins — crypto: `sha256`, `hmac_sha256`,
+  `hmac_sha256_base64url`, `base64url_encode`, `base64url_decode`, and
+  `constant_time_equals` (pure text, JWT HS256 ready). Together with
+  the SQLite builtins these unblock the `sqlite`/`jwt` packages.
+
+- Parser completeness + delimiter diagnostics: `elif` chains parse in the Rust reference (256-branch cap); bare reserved keywords and malformed unquoted import paths are syntax diagnostics; owned-parser flat-chain/`elif` caps (256) and stack-based delimiter diagnostics — mismatched/unclosed delimiters are no longer silent accepts.
+- try/except catches runtime/builtin errors (invalid JSON, division by zero, failed `assert`), not only `raise`; resource limits still propagate.
+- Generic methods run (method type parameters substitute like generic functions); named arguments bind by parameter name in static checking (unknown/duplicate/positional-after-named/missing-required match runtime wording).
+### B4 / CI
+- B4 acceptance-contract certification, first earned under the Zap name
+  (v2.11.19) and not re-earned in time for v2.12.0, is now re-earned
+  under the Zepa name: full-evidence CI #1231 passed **20/20**
+  (0 failed / 0 cancelled / 0 skipped), including B4 platform evidence
+  on Linux, Windows, and macOS, and full-evidence CI #1257 again
+  passed **20/20**.
+
+### Honest boundaries
+- B4 certification covers the B4 acceptance contract, not production
+  Zepa-only ownership. The shipped CLI remains the Rust reference;
+  `self_hosted=false`. Zepa does not yet build itself.
+- Package signing is pending (see above). `stdlib_catalog` entries for
+  the new guest builtins are still held pending their own go-ahead.
+
 ## [2.12.0] - 2026-12-23
 
 First **Zepa-named** release. The language formerly named Zap was renamed to

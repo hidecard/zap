@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.12.0
+**လက်ရှိ release line:** v2.13.0
 # Zepa Language Specification
 
 **ရည်ရွယ်ချက်:** Zepa ၏ syntax၊ typing၊ runtime behavior၊ diagnostics၊ compatibility နှင့် version decision များအတွက် canonical normative owner ဖြစ်သည်။

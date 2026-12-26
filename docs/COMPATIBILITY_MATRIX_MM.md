@@ -6,11 +6,11 @@
 
 | အစိတ်အပိုင်း | ဗားရှင် | မှတ်ချက် |
 |--------------|---------|----------|
-| Compiler | 2.12.0 | Native Rust implementation |
-| Language | 2.12.0 | AST schema v1 |
-| Standard Library | 2.12.0 | 9 ဒိုမိန်းအတွက် 68 entries |
-| Package Format | 2.12.0 | `zepa.toml` manifest |
-| LSP | 2.12.0 | `zepa lsp` |
+| Compiler | 2.13.0 | Native Rust implementation |
+| Language | 2.13.0 | AST schema v1 |
+| Standard Library | 2.13.0 | 9 ဒိုမိန်းအတွက် 68 entries |
+| Package Format | 2.13.0 | `zepa.toml` manifest |
+| LSP | 2.13.0 | `zepa lsp` |
 | Bootstrap Stage | B4 certified | Acceptance-contract scope; genuine Zepa-produced-seed evidence Linux/Windows/macOS အောင်ပြီး, CI run 50457457324; Rust က reference owner ဆက်ရှိ |
 
 ## ပလတ်ဖောင်း ထောက်ခံမှု

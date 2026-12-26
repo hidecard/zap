@@ -1,4 +1,4 @@
-**Current release line:** v2.12.0
+**Current release line:** v2.13.0
 # Zepa Traits and Composition RFC
 
 **Verified baseline:** Zepa v2.11.18

@@ -20,7 +20,7 @@ Zepa သည် native executable အဖြစ် ဖြန့်ချိထာ�
 
 | အချက် | အခြေအနေ |
 |---|---|
-| လက်ရှိ release line | `v2.12.0` |
+| လက်ရှိ release line | `v2.13.0` |
 | Source file | `.zp`၊ အများအားဖြင့် `main.zp` |
 | Project manifest | `zepa.toml` |
 | Lockfile | `zepa.lock` |
@@ -39,12 +39,12 @@ Zepa ၏ AI-native roadmap သည် Phase 0 B4 self-hosting/certification က�
 
 > **v2.12.0 အမည်မှတ်ချက်:** v2.12.0 သည် **Zepa** အမည်ဖြင့် ပထမဆုံး release ဖြစ်သည် (`zepa-2.12.0-…` archive၊ `zepa` executable)။ ယခင် release v2.11.19 ကို အရင် **Zap** အမည်ဖြင့် publish လုပ်ထားသည် (`zap-2.11.19-…` / `zap`)။ အဟောင်း `zap.toml`/`ZAP_*` ကို fallback အဖြစ် ဆက်ဖတ်နိုင်သည်။ VS Code extension မှာ **ZepaLang for VS Code 0.1.1** ဖြစ်သည် (extension ID မပြောင်း)။
 
-သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.12.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.12.0) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.12.0 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
+သင့် operating system နှင့် CPU architecture ကိုက်ညီသော archive ကို [v2.13.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.13.0) မှ download လုပ်ပြီး checksum/signature verify လုပ်ကာ extract လုပ်ပါ။ Linux x86_64, macOS ARM64, Windows x86_64 အတွက် native archive များ SHA-256 checksum, detached signature, manifest, signed provenance နှင့် publish ပြီးပြီ။ v2.13.0 တွင် macOS x64 archive မပါ — Intel Mac သုံးသူများ source မှ build လုပ်ပါ (အောက်ပါ Development)။
 
 ### Linux
 
 ```bash
-tar -xzf zepa-2.12.0-linux-x86_64.tar.gz
+tar -xzf zepa-2.13.0-linux-x86_64.tar.gz
 cd zepa
 bash install.sh
 zepa --version
@@ -53,7 +53,7 @@ zepa --version
 ### macOS ARM64
 
 ```bash
-tar -xzf zepa-2.12.0-macos-arm64.tar.gz
+tar -xzf zepa-2.13.0-macos-arm64.tar.gz
 cd zepa
 chmod +x install.sh
 ./install.sh
@@ -62,7 +62,7 @@ zepa --version
 
 ### Windows
 
-မျှော်မှန်းထားသော archive သည် `zepa-2.12.0-windows-x86_64.zip` ဖြစ်ပါသည်။
+မျှော်မှန်းထားသော archive သည် `zepa-2.13.0-windows-x86_64.zip` ဖြစ်ပါသည်။
 
 ```bat
 cd C:\Zepa
@@ -218,7 +218,7 @@ Local validation မစတင်မီ `make doctor` ကို run လုပ်�
 
 ## Release provenance
 
-လက်ရှိ source baseline သည် v2.12.0 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zepa/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
+လက်ရှိ source baseline သည် v2.13.0 ဖြစ်သည်။ [Canonical current-status page](docs/CURRENT_STATUS_MM.md) တွင် လက်ရှိ B0 boundary နှင့် နောက်ဆုံး publish လုပ်ထားသော release ၏ signed provenance fields များကို မှတ်တမ်းတင်ထားပါသည်။ v2.3.0၊ v2.2.7 နှင့် အစောပိုင်း release record များကို [GitHub Releases](https://github.com/hidecard/zepa/releases) နှင့် bilingual `CHANGELOG` file များတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။ Release artifact များကို version consistency၊ native test၊ cross-platform build၊ security check၊ documentation check နှင့် installer verification များ pass ပြီးမှသာ publish လုပ်ပါသည်။
 
 Zepa သည် ယခု **compiler maturity phase** တွင်ရှိသည်: P0 parser completeness၊ complete type inference၊ general typed-IR production နှင့် diagnostic parity၊ ထို့နောက် P1 runtime/package reliability နှင့် reproducible build၊ P2 machine-readable AI interface နှင့် stdlib၊ P3 real-world validation နှင့် community။
 
@@ -228,7 +228,7 @@ Zepa ကို [MIT License](LICENSE) အောက်တွင် ဖြန့�
 
 ## SDK များ (v0.2.0, live)
 
-Official SDK များသည် `zepa` CLI ကို wrap လုပ်ထားသည် (Zepa v2.12.0 ကို အရင် install လုပ်ပါ; SDK ထဲတွင် binary မပါပါ):
+Official SDK များသည် `zepa` CLI ကို wrap လုပ်ထားသည် (Zepa v2.13.0 ကို အရင် install လုပ်ပါ; SDK ထဲတွင် binary မပါပါ):
 
 | Language | Install | Registry |
 | --- | --- | --- |

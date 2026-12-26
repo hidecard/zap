@@ -23,6 +23,7 @@ use crate::ast::{
 };
 use crate::async_runtime::{AdapterLimits, ThreadRuntimeLimits};
 use crate::lexer::{tokenize, Token};
+use crate::parser::parse_function_name_and_type_parameters;
 use crate::stdlib::{checked_integer_pow, MAX_SLEEP_MILLISECONDS};
 use crate::value::{
     collect_bounded_values, try_values_equal, MAX_RUNTIME_COLLECTION_ITEMS, MAX_RUNTIME_VALUE_NODES,
@@ -4626,22 +4627,60 @@ fn call_method_with_arguments(
             return Err(format!("unknown named argument: {name}"));
         }
     }
+    // Generic methods substitute type parameters from the actual
+    // arguments exactly like generic functions; without this the
+    // raw `T` annotation reached the coercion check and every
+    // generic method call failed at runtime.
+    let mut generic_bindings = HashMap::new();
     for param in callable_params {
-        let v = if let Some(value) = named.remove(&param.name) {
+        let mut v = if let Some(value) = named.remove(&param.name) {
             value
         } else if let Some(default) = &param.default {
             ast_default_with_context(default, &local, ast_frame.as_ref(), funcs, context)?
         } else {
             return Err(format!("missing required argument: {}", param.name));
         };
-        let v = match &param.annotation {
-            Some(annotation) => coerce_annotation_value(&param.name, annotation, v)?,
-            None => v,
-        };
+        if let Some(annotation) = &param.annotation {
+            let annotation = if f.type_params.is_empty() {
+                annotation.clone()
+            } else {
+                let actual = runtime_annotation(&v, 0);
+                if !infer_runtime_substitution(
+                    annotation,
+                    &actual,
+                    &f.type_params,
+                    &mut generic_bindings,
+                    0,
+                ) {
+                    return Err(format!(
+                        "generic argument substitution for '{}' is inconsistent",
+                        f.type_params.join(", ")
+                    ));
+                }
+                substitute_runtime_annotation(annotation, &generic_bindings, 0).ok_or_else(
+                    || {
+                        format!(
+                            "generic argument substitution for '{}' exceeds the recursion limit",
+                            f.type_params.join(", ")
+                        )
+                    },
+                )?
+            };
+            v = coerce_annotation_value(&param.name, &annotation, v)?;
+        }
         local.insert(param.name.clone(), v.clone());
         if let Some(frame) = &ast_frame {
             frame.try_insert_local(param.name.clone(), v)?;
         }
+    }
+    if f.type_params
+        .iter()
+        .any(|parameter| !generic_bindings.contains_key(parameter))
+    {
+        return Err(format!(
+            "generic argument substitution for '{}' is incomplete",
+            f.type_params.join(", ")
+        ));
     }
     let mut local_funcs = funcs.clone();
     let (flow, use_snapshot_sync) = if let Some(body) = &f.ast_body {
@@ -4684,7 +4723,21 @@ fn call_method_with_arguments(
         f.closure.try_sync_captured(&captured_keys, &local)?;
     }
     let value = match &f.return_annotation {
-        Some(annotation) => coerce_annotation_value("return", annotation, value)?,
+        Some(annotation) => {
+            let annotation = if f.type_params.is_empty() {
+                annotation.clone()
+            } else {
+                substitute_runtime_annotation(annotation, &generic_bindings, 0).ok_or_else(
+                    || {
+                        format!(
+                            "generic return substitution for '{}' exceeds the recursion limit",
+                            f.type_params.join(", ")
+                        )
+                    },
+                )?
+            };
+            coerce_annotation_value("return", &annotation, value)?
+        }
         None => value,
     };
     if f.is_async {
@@ -5237,6 +5290,7 @@ fn register_ast_class(
             field_index += 1;
         } else if let Stmt::Function {
             name: method,
+            type_params,
             params,
             return_type,
             body,
@@ -5288,7 +5342,7 @@ fn register_ast_class(
                 Rc::new(Function {
                     visibility: visibility.clone(),
                     params: method_params,
-                    type_params: Vec::new(),
+                    type_params: type_params.clone(),
                     return_annotation: return_type.clone(),
                     is_async: *is_async,
                     body: Vec::new(),
@@ -5447,6 +5501,19 @@ fn assign_to_place(
     }
 }
 
+/// Errors try/except must not catch: interpreter bugs and
+/// resource-limit exhaustion (retrying past a limit must stay
+/// impossible). Everything else a program can trigger at runtime
+/// is catchable, binding the message text.
+fn is_uncatchable_error(message: &str) -> bool {
+    message.starts_with("internal error")
+        || message.starts_with("loop limit exceeded")
+        || message.starts_with("execution depth limit exceeded")
+        || message.starts_with("memory limit exceeded")
+        || message.starts_with("source line limit exceeded")
+        || message.starts_with("break/continue cannot be used")
+}
+
 fn execute_ast_program_with_frame(
     program: &Program,
     vars: &mut HashMap<String, Value>,
@@ -5565,9 +5632,14 @@ fn execute_ast_program_with_frame(
                 // A raise in this body travels as Flow::Raise; a raise
                 // inside a called function unwinds through expression
                 // evaluation as the `raised error: ...` string error
-                // with the original value in pending_raise. Both are
-                // caught here; other errors (undefined name, type
-                // errors, ...) still propagate.
+                // with the original value in pending_raise. Runtime
+                // errors (builtin failures such as from_json, type and
+                // name errors, division by zero, ...) are caught too,
+                // binding the error message text, so packages can
+                // guard fallible builtins with try/except. Only
+                // internal errors and resource-limit exhaustion still
+                // propagate: catching those could mask interpreter
+                // bugs or let a program retry past its limits.
                 let outcome =
                     execute_ast_program_with_frame(body, vars, funcs, context, base, frame);
                 let raised = match outcome {
@@ -5575,7 +5647,8 @@ fn execute_ast_program_with_frame(
                     Ok(flow) => Ok(flow),
                     Err(message) => match context.state_mut().take_pending_raise() {
                         Some(error) if message.starts_with("raised error: ") => Err(error),
-                        _ => return Err(message),
+                        _ if is_uncatchable_error(&message) => return Err(message),
+                        _ => Err(Value::Text(message)),
                     },
                 };
                 match raised {
@@ -6027,7 +6100,9 @@ pub(crate) fn execute_lines_with_context(
                     let (method_name, args) = method_head
                         .split_once('(')
                         .ok_or("method syntax: fn name(self):".to_string())?;
-                    if method_name.trim() == "init" {
+                    let (method_name, method_type_params) =
+                        parse_function_name_and_type_parameters(method_name.trim())?;
+                    if method_name == "init" {
                         funcs.insert(
                             format!("{class_name}.__own_init__"),
                             Rc::new(Function {
@@ -6059,11 +6134,11 @@ pub(crate) fn execute_lines_with_context(
                     method_closure
                         .insert("__zepa_owner_class".into(), Value::Text(class_name.clone()));
                     funcs.insert(
-                        format!("{class_name}.{}", method_name.trim()),
+                        format!("{class_name}.{method_name}"),
                         Rc::new(Function {
                             visibility: visibility.into(),
                             params,
-                            type_params: Vec::new(),
+                            type_params: method_type_params,
                             return_annotation,
                             is_async: false,
                             body: method_body,
@@ -6105,14 +6180,14 @@ pub(crate) fn execute_lines_with_context(
                 .split_once('(')
                 .ok_or("function syntax: fn name(a, b):".to_string())?;
             let (args, return_annotation) = parse_signature(args)?;
-            let name = name.trim().to_string();
+            let (name, type_params) = parse_function_name_and_type_parameters(name.trim())?;
             let (body, end) = indented(lines, i + 1);
             funcs.insert(
                 name.clone(),
                 Rc::new(Function {
                     visibility: "public".into(),
                     params: args,
-                    type_params: Vec::new(),
+                    type_params,
                     return_annotation,
                     is_async: false,
                     body,
@@ -6414,6 +6489,42 @@ mod tests {
             vars.get("caught"),
             Some(&Value::Text("caught:boom".to_string()))
         );
+    }
+
+    #[test]
+    fn try_catches_runtime_and_builtin_errors() {
+        // Regression (json package, pre-v2.13): json_is_valid guarded
+        // from_json with try/except, but only `raise` was catchable,
+        // so invalid JSON aborted instead of returning false.
+        let program = parse_program(
+            "fn is_valid(text):\n    let valid = true\n    try:\n        from_json(text)\n    except error:\n        valid = false\n    return valid\nlet bad = is_valid(\"{nope\")\nlet good = is_valid(\"{\\\"a\\\":1}\")\nlet caught = \"\"\ntry:\n    let x = 1 / 0\nexcept e:\n    caught = e\nlet asserted = \"\"\ntry:\n    assert(false, \"nope\")\nexcept e:\n    asserted = e\n",
+        )
+        .expect("valid try program");
+        let mut vars = HashMap::<String, Value>::new();
+        let mut funcs = HashMap::<String, Rc<Function>>::new();
+        execute_ast_program(&program, &mut vars, &mut funcs, Path::new("."))
+            .expect("caught runtime errors should not abort execution");
+        assert_eq!(vars.get("bad"), Some(&Value::Bool(false)));
+        assert_eq!(vars.get("good"), Some(&Value::Bool(true)));
+        assert_eq!(
+            vars.get("caught"),
+            Some(&Value::Text("division by zero".to_string()))
+        );
+        assert_eq!(
+            vars.get("asserted"),
+            Some(&Value::Text("nope: expected true, got false".to_string()))
+        );
+    }
+
+    #[test]
+    fn try_does_not_catch_resource_limits() {
+        assert!(super::is_uncatchable_error(
+            "loop limit exceeded: maximum is 1"
+        ));
+        assert!(super::is_uncatchable_error("internal error: missing frame"));
+        assert!(!super::is_uncatchable_error(
+            "from_json failed: key must be a string at line 1 column 2"
+        ));
     }
 
     #[test]

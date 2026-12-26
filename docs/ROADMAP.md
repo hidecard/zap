@@ -1,6 +1,6 @@
 # Zepa Roadmap
 
-Honest status: v2.12.0 released; B4 contract certified (CI #1231, 20/20,
+Honest status: v2.13.0 prepared (pending tag), v2.12.0 latest published; B4 contract certified (CI #1231, 20/20,
 2026-12-25); shipped CLI is still the Rust reference (`self_hosted=false`).
 Language first — compiler correctness before ecosystem features.
 

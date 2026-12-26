@@ -2,7 +2,7 @@
 
 **Status:** Baseline for the PDF-driven follow-up roadmap
 **Verified baseline:** published v2.11.18
-**Release line:** v2.12.0 (type-check baseline unchanged in this release)
+**Release line:** v2.13.0 (type-check baseline unchanged in this release)
 **Scope:** Static checking, control-flow narrowing, diagnostics, and conformance fixtures
 
 This document defines the acceptance boundary for the next type-system workstream. It deliberately separates behavior that is already implemented from work that still requires a design decision or implementation. Its active metadata is published v2.11.18; the failed v2.11.12 tag remains historical evidence, and this release does not reopen the completed async runtime, registry, or release-engineering work.

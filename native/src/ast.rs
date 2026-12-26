@@ -469,13 +469,25 @@ impl AstParser {
         // Postfix chains also build a left-deep AST iteratively.
         let mut chain = 0usize;
         loop {
-            chain += 1;
-            if chain > MAX_EXPRESSION_CHAIN {
-                return Err(format!(
-                    "expression chain too long at {}:{}",
-                    self.current().span.line,
-                    self.current().span.column
-                ));
+            // Count only actual postfix links: checking before the
+            // match rejected a chain of exactly MAX_EXPRESSION_CHAIN
+            // links on the final, non-postfix iteration, while the
+            // binary-operator chain accepts exactly that many.
+            if matches!(
+                self.current().token,
+                crate::lexer::Token::LParen
+                    | crate::lexer::Token::Dot
+                    | crate::lexer::Token::Question
+                    | crate::lexer::Token::LBracket
+            ) {
+                chain += 1;
+                if chain > MAX_EXPRESSION_CHAIN {
+                    return Err(format!(
+                        "expression chain too long at {}:{}",
+                        self.current().span.line,
+                        self.current().span.column
+                    ));
+                }
             }
             match self.current().token {
                 crate::lexer::Token::LParen => {
@@ -734,6 +746,27 @@ pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
     if trimmed == "raise" {
         return Err("raise expects an expression".to_string());
     }
+    // A bare reserved statement keyword is not a name expression:
+    // these words cannot be bound (validate_binding_name rejects
+    // them), so `say` / `import` / `let` alone used to parse as a
+    // variable reference and only fail later as an undefined name,
+    // with `check` calling the source valid. Contextual names that
+    // can be bound (`class`, `use`, `module`, `async`, `def`,
+    // `finally`, `then`, `extends`) stay valid expressions.
+    let bare_keyword = match trimmed {
+        "say" => Some("'say' expects an expression"),
+        "import" | "export" => Some("'import'/'export' expects a declaration or module path"),
+        "let" => Some("'let' expects a declaration"),
+        "fn" => Some("'fn' expects a function declaration"),
+        "try" => Some("'try' expects an indented block and a catch clause"),
+        "while" | "for" | "elif" => Some("control-flow keyword expects a condition and a block"),
+        "else" | "catch" | "except" => Some("unexpected clause keyword without a matching block"),
+        "public" | "private" | "protected" => Some("visibility keyword expects a declaration"),
+        _ => None,
+    };
+    if let Some(message) = bare_keyword {
+        return Err(message.to_string());
+    }
     if let Some(rest) = trimmed.strip_prefix("raise ") {
         let value = rest.trim();
         if value.is_empty() {
@@ -773,9 +806,37 @@ pub(crate) fn parse_statement(source: &str) -> Result<Spanned<Stmt>, String> {
                 .map_or((clause, None), |(path, alias)| {
                     (path.trim(), Some(alias.trim()))
                 });
+            let quoted =
+                path_text.len() >= 2 && path_text.starts_with('"') && path_text.ends_with('"');
             let path = path_text.trim_matches('"').trim();
             if path.is_empty() {
-                return Err(format!("{}expects a module path", keyword.trim()));
+                return Err(format!("{} expects a module path", keyword.trim()));
+            }
+            // Unquoted paths are dotted identifiers (`import
+            // my_module`); file paths must be quoted
+            // (`import "bootstrap/b1/parser.zp"`). Without this,
+            // `import 123` / `import a..b` passed `check` and only
+            // failed as a missing module at run time.
+            if !quoted
+                && !path.split('.').all(|part| {
+                    !part.is_empty()
+                        && part.chars().enumerate().all(|(index, character)| {
+                            character == '_'
+                                || character.is_ascii_alphanumeric()
+                                    && (index > 0 || character.is_ascii_alphabetic())
+                        })
+                })
+            {
+                // Keep the security wording for parent traversal so
+                // `import ../outside` is rejected with the same
+                // diagnostic the runtime module loader used.
+                if path.split(['/', '\\']).any(|part| part == "..") {
+                    return Err("module paths may not traverse parent directories".to_string());
+                }
+                return Err(format!(
+                    "{} expects a dotted identifier or a quoted module path",
+                    keyword.trim()
+                ));
             }
             if let Some(alias) = alias {
                 let valid_alias = !alias.is_empty()
@@ -1174,6 +1235,9 @@ fn parse_control_header(text: &str) -> Option<(&str, &str)> {
     if let Some(condition) = header.strip_prefix("if ") {
         return Some(("if", condition.trim()));
     }
+    if let Some(condition) = header.strip_prefix("elif ") {
+        return Some(("elif", condition.trim()));
+    }
     if let Some(condition) = header.strip_prefix("while ") {
         return Some(("while", condition.trim()));
     }
@@ -1303,6 +1367,7 @@ fn parse_block(
         let line_number = line.number;
         let text = line.text.clone();
         if text == "else:"
+            || text.starts_with("elif ")
             || text == "catch:"
             || text.starts_with("catch ")
             || text == "except:"
@@ -1450,26 +1515,79 @@ fn parse_block(
                 parse_expression(header)?
             };
             let statement = if kind == "if" {
-                let else_branch = if *cursor < lines.len()
-                    && lines[*cursor].indent == indent
-                    && lines[*cursor].text == "else:"
-                {
+                // `elif` desugars to a nested If in the else branch,
+                // matching the owned parser's node shape. The chain
+                // is collected iteratively and folded back-to-front
+                // so parsing never recurses per branch; the cap
+                // bounds the nested-AST depth evaluation/drop walk,
+                // aligned with the expression-chain cap.
+                let mut branches = vec![(condition_or_iterable, body, line_number)];
+                let mut final_else = None;
+                loop {
+                    if *cursor >= lines.len() || lines[*cursor].indent != indent {
+                        break;
+                    }
+                    let clause = lines[*cursor].text.clone();
+                    let clause_line = lines[*cursor].number;
+                    if clause == "else:" {
+                        *cursor += 1;
+                        if *cursor >= lines.len() || lines[*cursor].indent <= indent {
+                            return Err(format!(
+                                "else requires an indented block at line {clause_line}"
+                            ));
+                        }
+                        let else_indent = lines[*cursor].indent;
+                        final_else = Some(parse_block(lines, cursor, else_indent, depth + 1)?);
+                        break;
+                    }
+                    let Some(("elif", condition)) = parse_control_header(&clause) else {
+                        break;
+                    };
+                    if condition.is_empty() {
+                        return Err(format!("missing elif condition at line {clause_line}"));
+                    }
+                    if branches.len() > MAX_EXPRESSION_CHAIN {
+                        return Err(format!("elif chain too long at line {clause_line}"));
+                    }
+                    let condition = parse_expression(condition)?;
                     *cursor += 1;
                     if *cursor >= lines.len() || lines[*cursor].indent <= indent {
                         return Err(format!(
-                            "else requires an indented block at line {line_number}"
+                            "elif requires an indented block at line {clause_line}"
                         ));
                     }
-                    let else_indent = lines[*cursor].indent;
-                    Some(parse_block(lines, cursor, else_indent, depth + 1)?)
-                } else {
-                    None
-                };
-                Stmt::If {
-                    condition: condition_or_iterable,
-                    then_branch: body,
-                    else_branch,
+                    let branch_indent = lines[*cursor].indent;
+                    let branch_body = parse_block(lines, cursor, branch_indent, depth + 1)?;
+                    branches.push((condition, branch_body, clause_line));
                 }
+                let mut else_branch = final_else;
+                let mut statement = None;
+                while let Some((condition, then_branch, branch_line)) = branches.pop() {
+                    let node = Stmt::If {
+                        condition,
+                        then_branch,
+                        else_branch: else_branch.take(),
+                    };
+                    if branches.is_empty() {
+                        statement = Some(node);
+                    } else {
+                        else_branch = Some(Program {
+                            statements: vec![Spanned::new(
+                                node,
+                                SourceSpan {
+                                    line: branch_line,
+                                    column: indent * 4 + 1,
+                                    length: 4,
+                                },
+                            )],
+                        });
+                    }
+                }
+                statement.expect("at least the if branch")
+            } else if kind == "elif" {
+                return Err(format!(
+                    "unexpected 'elif' without a matching 'if' at line {line_number}"
+                ));
             } else {
                 Stmt::While {
                     condition: condition_or_iterable,
@@ -2045,5 +2163,85 @@ mod tests {
         blocks.push_str(&" ".repeat(300 * 4));
         blocks.push_str("say 1\n");
         assert!(parse_program(&blocks).is_err());
+    }
+
+    #[test]
+    fn elif_chains_desugar_to_nested_if() {
+        let program = parse_program(
+            "if a:\n    value = 1\nelif b:\n    value = 2\nelif c:\n    value = 3\nelse:\n    value = 4\n",
+        )
+        .expect("elif chain parses");
+        assert_eq!(program.statements.len(), 1);
+        let Stmt::If { else_branch, .. } = &program.statements[0].node else {
+            panic!("expected if");
+        };
+        let else_branch = else_branch.as_ref().expect("elif branch");
+        assert_eq!(else_branch.statements.len(), 1);
+        assert!(matches!(
+            else_branch.statements[0].node,
+            Stmt::If {
+                else_branch: Some(_),
+                ..
+            }
+        ));
+        // Stray elif and over-long chains are diagnostics.
+        assert!(parse_program("elif true:\n    say 1\n").is_err());
+        let mut long = String::from("if false:\n    say 0\n");
+        for _ in 0..300 {
+            long.push_str("elif false:\n    say 1\n");
+        }
+        let error = parse_program(&long).expect_err("long elif chain must fail");
+        assert!(error.contains("elif chain too long"), "{error}");
+    }
+
+    #[test]
+    fn bare_reserved_keywords_and_bad_import_paths_are_diagnostics() {
+        for source in [
+            "say",
+            "import",
+            "export",
+            "let",
+            "fn",
+            "try",
+            "while",
+            "for",
+            "else",
+            "elif",
+            "catch",
+            "except",
+            "public",
+            "export let",
+            "import 123",
+            "import a..b",
+            "import a.",
+            "import .a",
+            "use 123",
+        ] {
+            assert!(parse_statement(source).is_err(), "{source:?} must fail");
+        }
+        // Contextual names that can be bound stay expressions, and
+        // both import path forms keep parsing.
+        for source in [
+            "class",
+            "use",
+            "module",
+            "import my_module",
+            "import \"a/b.zp\"",
+        ] {
+            assert!(parse_statement(source).is_ok(), "{source:?} must parse");
+        }
+    }
+
+    #[test]
+    fn postfix_chain_cap_matches_binary_chain_cap() {
+        // Exactly MAX_EXPRESSION_CHAIN links parse in both shapes;
+        // one more is a diagnostic in both shapes.
+        let binary = vec!["1"; MAX_EXPRESSION_CHAIN + 1].join(" + ");
+        assert!(parse_expression(&binary).is_ok());
+        let postfix = format!("value{}", ".field".repeat(MAX_EXPRESSION_CHAIN));
+        assert!(parse_expression(&postfix).is_ok());
+        let postfix_long = format!("value{}", ".field".repeat(MAX_EXPRESSION_CHAIN + 1));
+        let error = parse_expression(&postfix_long).expect_err("long postfix must fail");
+        assert!(error.contains("expression chain too long"), "{error}");
     }
 }

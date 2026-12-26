@@ -22,7 +22,7 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
 
 | Item | Status |
 |---|---|
-| Current release line | `v2.12.0` |
+| Current release line | `v2.13.0` |
 | Source files | `.zp`, commonly `main.zp` |
 | Project manifest | `zepa.toml` |
 | Lockfile | `zepa.lock` |
@@ -39,12 +39,12 @@ Zepa is distributed as a native executable. After Zepa is installed, a project c
 
 > **v2.12.0 naming note:** v2.12.0 is the first **Zepa**-named release (`zepa-2.12.0-…` archives, `zepa` executable). The previous release, v2.11.19, was published under the former **Zap** name (`zap-2.11.19-…` / `zap`). Legacy `zap.toml`/`ZAP_*` remain readable as fallbacks. The VS Code extension is **ZepaLang for VS Code 0.1.1** on the Marketplace (extension ID unchanged).
 
-Download the archive matching your operating system and CPU architecture from the [v2.12.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.12.0), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.12.0; Intel Mac users build from source (Development below).
+Download the archive matching your operating system and CPU architecture from the [v2.13.0 release page](https://github.com/hidecard/zepa/releases/tag/v2.13.0), verify its checksum and signature, extract it, and place the `zepa` executable on `PATH`. Native archives are published for Linux x86_64, macOS ARM64 and Windows x86_64 with SHA-256 checksums, detached signatures, a manifest and signed provenance. There is no macOS x64 archive in v2.13.0; Intel Mac users build from source (Development below).
 
 ### Linux
 
 ```bash
-tar -xzf zepa-2.12.0-linux-x86_64.tar.gz
+tar -xzf zepa-2.13.0-linux-x86_64.tar.gz
 cd zepa
 bash install.sh
 zepa --version
@@ -53,7 +53,7 @@ zepa --version
 ### macOS ARM64
 
 ```bash
-tar -xzf zepa-2.12.0-macos-arm64.tar.gz
+tar -xzf zepa-2.13.0-macos-arm64.tar.gz
 cd zepa
 chmod +x install.sh
 ./install.sh
@@ -62,7 +62,7 @@ zepa --version
 
 ### Windows
 
-The expected archive is `zepa-2.12.0-windows-x86_64.zip`.
+The expected archive is `zepa-2.13.0-windows-x86_64.zip`.
 
 ```bat
 cd C:\Zepa
@@ -161,7 +161,7 @@ Zepa follows an AI-native development roadmap: first complete compiler correctne
 
 ## SDKs (v0.2.0, live)
 
-Official SDKs wrap the `zepa` CLI (install Zepa v2.12.0 first; SDKs do not bundle the binary):
+Official SDKs wrap the `zepa` CLI (install Zepa v2.13.0 first; SDKs do not bundle the binary):
 
 | Language | Install | Registry |
 | --- | --- | --- |
@@ -283,7 +283,7 @@ Contributions are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md), the
 
 ## Release provenance
 
-The current source baseline is v2.12.0. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zepa/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
+The current source baseline is v2.13.0. The [canonical current-status page](docs/CURRENT_STATUS_EN.md) records the active B0 boundary and the signed provenance fields for the latest published release. The preceding v2.3.0, v2.2.7, and earlier release records remain available in [GitHub Releases](https://github.com/hidecard/zepa/releases) and the bilingual `CHANGELOG` files. Release artifacts are published only after version consistency, native tests, cross-platform builds, security checks, documentation checks, and installer verification pass.
 
 ## License
 

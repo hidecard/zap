@@ -1,4 +1,4 @@
-**လက်ရှိ release line:** v2.12.0
+**လက်ရှိ release line:** v2.13.0
 # Zepa Framework လမ်းညွှန်
 
 **စစ်ဆေးထားသော baseline:** Zepa v2.11.18
