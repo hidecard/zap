@@ -1,0 +1,29 @@
+name: zepa-apply
+on:
+  push:
+    branches: [master]
+    paths: [mega-4.patch]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Apply mega-4
+        run: |
+          set -eu
+          for f in *.patch; do
+            [ -e "$f" ] || continue
+            if [ "$f" != "mega-4.patch" ]; then git rm -f --ignore-unmatch "$f"; fi
+          done
+          test -f mega-4.patch
+          git apply --index mega-4.patch
+          git rm -f --ignore-unmatch mega-4.patch
+          git rm -f --ignore-unmatch .github/workflows/zepa-apply.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat: v2.13.0 registry CLI, typed IR, parser/diagnostics/type fixes"
+          git push origin HEAD:master
