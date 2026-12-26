@@ -84,6 +84,31 @@ Browser boundary သည် ရိုးရိုး file များကို�
 
 `web_static` builtin သည် asset များကို project root အတွင်းတွင်သာ ချုပ်ထားပြီး traversal နှင့် unsupported extension များကို reject လုပ်ကာ binary asset များကို bounded response representation ဖြင့် ပြန်ပေးပါသည်။ `web_static_spa(asset, root, fallback)` သည် requested asset သို့မဟုတ် client-side route အတွက် validated entry document ကို serve လုပ်ပါသည်။ နောက်ဆုံး `*name` wildcard သည် `/assets/chunks/app.js` ကဲ့သို့ nested path များကို support လုပ်ပြီး API နှင့် asset path များကို SPA fallback မတိုင်မီ ထားရမည်။ Cache fingerprint၊ server-side rendering သို့မဟုတ် production static CDN များသည် deployment concern များအဖြစ် ဆက်ရှိပါသည်။
 
+## File တစ်ခုတည်းဖြင့် JSON API ဥပမာ
+
+[`examples/http_json_hello.zp`](../examples/http_json_hello.zp) သည် အသေးဆုံး JSON API ဥပမာ ဖြစ်ပါသည်။ `GET` route နှစ်ခု (`/hello` နှင့် `/hello/:name`) ပါဝင်ပြီး handler များက `status`၊ `content_type` နှင့် JSON `body` ကို ပြန်ပေးပါသည်။ Port မသတ်မှတ်ဘဲ `zepa run examples/http_json_hello.zp` ကို run လျှင် handler များကို တိုက်ရိုက်ခေါ်ပြီး socket မဖွင့်ပါ။ `ZEPA_HELLO_PORT` သတ်မှတ်လျှင် ထို route များကို native `web_serve` development server က `127.0.0.1` ပေါ်တွင် serve လုပ်ပါသည် (loopback သာ၊ project scaffold မလိုပါ၊ production server မဟုတ်ပါ)။
+
+```bash
+ZEPA_HELLO_PORT=3000 zepa run examples/http_json_hello.zp
+curl -i http://127.0.0.1:3000/hello/Mingalar
+```
+
+အမှန်တကယ် ရရှိသော response (v2.12.0)။
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Content-Length: 52
+Connection: close
+X-Content-Type-Options: nosniff
+Cache-Control: no-store
+X-Request-Id: zepa-2
+
+{"message":"Hello, Mingalar!","request_id":"zepa-2"}
+```
+
+မသိသော path များအတွက် `404 not_found` နှင့် သိသော path ပေါ်ရှိ အခြား method များအတွက် `405 method_not_allowed` ကို JSON ဖြင့် ပြန်ပေးပါသည်။ Request အရေအတွက် သတ်မှတ်ပြီးနောက် server ကို ရပ်စေလိုလျှင် `ZEPA_HELLO_MAX_REQUESTS` ကို သတ်မှတ်ပါ။
+
 ## လက်ရှိ route declaration contract
 
 လက်ရှိ Zepa parser တွင် first-class `route GET "/..." fn(req)` statement မရှိသေးပါ။ ထို့ကြောင့် scaffold သည် ရိုးရိုး exported Zepa function တစ်ခုက route table ပြန်ပေးသည့်ပုံစံကို အသုံးပြုထားပါသည်။

@@ -1,0 +1,55 @@
+# HTTP JSON API hello: two GET routes that return JSON.
+#
+#   zepa run examples/http_json_hello.zp
+#       Calls the handlers directly with request maps and prints each
+#       response (status / content_type / body). No socket is opened.
+#
+#   ZEPA_HELLO_PORT=3000 zepa run examples/http_json_hello.zp
+#       Also serves the same routes on 127.0.0.1:3000 with the built-in
+#       native `web_serve` (development server, loopback only). Stop with
+#       Ctrl-C, or set ZEPA_HELLO_MAX_REQUESTS to exit after N requests.
+#
+#   curl -i http://127.0.0.1:3000/hello
+#   curl -i http://127.0.0.1:3000/hello/Mingalar
+
+fn respond(status, payload):
+    return {"status": status, "content_type": "application/json; charset=utf-8", "body": json(payload)}
+
+fn hello(request):
+    return respond(200, {"message": "Hello from Zepa!", "request_id": request["request_id"]})
+
+fn hello_name(request):
+    let name = request["params"]["name"]
+    if len(name) > 64:
+        return respond(400, {"error": "name_too_long", "request_id": request["request_id"]})
+    return respond(200, {"message": "Hello, " + name + "!", "request_id": request["request_id"]})
+
+fn routes():
+    let plain = {"method": "GET", "path": "/hello", "handler": "hello", "scope": ""}
+    let named = {"method": "GET", "path": "/hello/:name", "handler": "hello_name", "scope": ""}
+    return [plain, named]
+
+fn fake_request(path, params):
+    return {"method": "GET", "path": path, "body": "", "request_id": "local-test", "headers": {}, "params": params}
+
+fn show(label, response):
+    say label + " -> " + str(response["status"]) + " " + response["content_type"]
+    say "  " + response["body"]
+
+# Handler-level checks: the same functions the server calls.
+let plain = hello(fake_request("/hello", {}))
+let named = hello_name(fake_request("/hello/Mingalar", {"name": "Mingalar"}))
+assert(plain["status"] == 200, "GET /hello returns 200")
+assert(from_json(plain["body"])["message"] == "Hello from Zepa!", "GET /hello message")
+assert(named["status"] == 200, "GET /hello/:name returns 200")
+assert(from_json(named["body"])["message"] == "Hello, Mingalar!", "GET /hello/:name message")
+show("GET /hello", plain)
+show("GET /hello/Mingalar", named)
+
+let port = env_get("ZEPA_HELLO_PORT", "")
+if port == "":
+    say "handler checks passed; set ZEPA_HELLO_PORT to serve over HTTP"
+else:
+    say "serving on http://127.0.0.1:" + port
+    let result = web_serve(routes(), from_json(port), from_json(env_get("ZEPA_HELLO_MAX_REQUESTS", "0")))
+    say json(result)
