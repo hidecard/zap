@@ -1,0 +1,26 @@
+name: Zepa apply patches (one-time)
+on:
+  push:
+    branches: [master]
+    paths: ['*.patch']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Apply one-time patches
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for p in *.patch; do
+            echo "Applying $p"
+            git apply --binary "$p"
+          done
+          rm -f *.patch .github/workflows/zepa-apply-once.yml
+          git add -A
+          git commit -m "feat: registry CLI + type inference + diagnostics parity + guest crypto/sqlite builtins + docs"
+          git push origin master
